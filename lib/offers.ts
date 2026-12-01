@@ -1,6 +1,6 @@
 /**
  * Single source of truth for offers: names, prices,
- * descriptions, booking links, and the Black Friday sale.
+ * descriptions and booking links.
  *
  * Booking links come from env vars (one Google Calendar appointment schedule
  * per offer, each with its own Stripe price). An offer whose link isn't set
@@ -163,30 +163,6 @@ export const OFFER_GROUPS: OfferGroup[] = [
   },
 ];
 
-/**
- * Black Friday: Guided at a lower price for everyone. Lives on its own
- * branch: it's on the site exactly while this code is deployed.
- *
- * The Guided Stripe Payment Link keeps its normal price. The discount is a
- * Stripe promotion code, prefilled by the site's Guided buy links, so the
- * Payment Link must have "Allow promotion codes" on, and the code must take
- * the price down to `price`. The code's own expiry in Stripe ends the
- * discount even if this branch is still deployed.
- */
-export const BLACK_FRIDAY = {
-  offerId: "guided",
-  price: 47,
-  /** Stripe promotion code (customer-facing code, not the coupon id). */
-  promoCode: "BFRIDAY50",
-  /** Last day of the sale, as shown on the site: "through Monday" */
-  endsOn: "Monday",
-} as const;
-
-/** What an offer costs right now: the sale price while it's on sale. */
-export function currentPrice(offer: Offer): number {
-  return offer.id === BLACK_FRIDAY.offerId ? BLACK_FRIDAY.price : offer.price;
-}
-
 export function findOffer(id: string): Offer | undefined {
   for (const group of OFFER_GROUPS) {
     const offer = group.offers.find((o) => o.id === id);
@@ -206,11 +182,7 @@ export function isPayFirst(offer: Offer): boolean {
  */
 export function offerBuyUrl(offer: Offer, subscriberId?: string | null): string | undefined {
   if (!isPayFirst(offer) || !offer.buyUrl) return undefined;
-  const url = withClientReference(offer.buyUrl, subscriberId);
-  if (offer.id !== BLACK_FRIDAY.offerId) return url;
-  const withPromo = new URL(url);
-  withPromo.searchParams.set("prefilled_promo_code", BLACK_FRIDAY.promoCode);
-  return withPromo.toString();
+  return withClientReference(offer.buyUrl, subscriberId);
 }
 
 function withClientReference(buyUrl: string, subscriberId?: string | null): string {

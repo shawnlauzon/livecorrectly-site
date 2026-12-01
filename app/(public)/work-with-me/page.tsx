@@ -7,8 +7,6 @@ import { getSubscriberById } from "@/lib/db";
 import { isSubscriberId } from "@/lib/subscriber-cookie";
 import { getRememberedSubscriberId } from "@/lib/subscriber-cookie-server";
 import {
-  BLACK_FRIDAY,
-  currentPrice,
   FREE_CALL_URL,
   GUIDE_VALUE,
   OFFER_GROUPS,
@@ -66,11 +64,6 @@ export default async function WorkWithMePage({
                   key={offer.id}
                   offer={offer}
                   subscriberId={subscriberId}
-                  salePrice={
-                    offer.id === BLACK_FRIDAY.offerId
-                      ? BLACK_FRIDAY.price
-                      : undefined
-                  }
                 />
               ))}
             </ul>
@@ -119,15 +112,7 @@ export default async function WorkWithMePage({
   );
 }
 
-function OfferItem({
-  offer,
-  subscriberId,
-  salePrice,
-}: {
-  offer: Offer;
-  subscriberId: string | null;
-  salePrice?: number;
-}) {
+function OfferItem({ offer, subscriberId }: { offer: Offer; subscriberId: string | null }) {
   const includes = [
     offer.guides === 1 &&
       `Includes your personalized guide to living correctly ($${GUIDE_VALUE} value)`,
@@ -141,22 +126,9 @@ function OfferItem({
       <div className={styles.offerHead}>
         <h3 className={styles.h3}>{offer.name}</h3>
         <p className={styles.price}>
-          {salePrice != null ? (
-            <>
-              <s className={styles.oldPrice}>${offer.price}</s> ${salePrice}
-              <span className={styles.saleNote}> through {BLACK_FRIDAY.endsOn}</span>
-            </>
-          ) : (
-            <>${offer.price}</>
-          )}
+          ${offer.price}
         </p>
       </div>
-      {salePrice != null && (
-        <p className={styles.saleCode}>
-          Use code <strong className={styles.saleCodeValue}>{BLACK_FRIDAY.promoCode}</strong>
-          {" "}at checkout. It&rsquo;s filled in for you.
-        </p>
-      )}
       <p className={styles.description}>{offer.description}</p>
       {offer.details && <p className={styles.details}>{offer.details}</p>}
       {includes.length > 0 && (
@@ -172,7 +144,7 @@ function OfferItem({
             className={styles.book}
             href={offerBuyUrl(offer, subscriberId)}
             offerId={offer.id}
-            checkout={{ name: offer.name, price: currentPrice(offer) }}
+            checkout={{ name: offer.name, price: offer.price }}
           >
             {offer.cta}
           </OfferLink>
