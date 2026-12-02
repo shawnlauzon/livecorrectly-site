@@ -4,6 +4,7 @@ import { functionToCenterIndex } from '@/lib/hd-chart/constants';
 import type { LiquidSectionMap } from './loader';
 import { LIBRARY_URL_VAR, replaceLibraryBlock, replaceLibraryUrl } from './library-block';
 import { SHARE_URL_VAR, replaceShareUrl } from './share';
+import { replaceIssueLinks } from './issue-link';
 import type { NewsletterEngagementFlags } from '@/lib/db';
 
 // =============================================================================
@@ -841,7 +842,8 @@ export function resolveRelativeLinks(
  * Resolve newsletter HTML through the full pipeline:
  * 1. Resolve Liquid conditionals and output tags
  * 2. Resolve {{{contact.key}}} variables
- * 3. Resolve data-relative links, {{library_url}}, {{share_url}} and the library block
+ * 3. Resolve data-relative links, links to other issues, {{library_url}},
+ *    {{share_url}} and the library block
  *
  * This replaces the duplicated 3-step pipeline in web.ts and preview/route.ts.
  */
@@ -877,6 +879,13 @@ export async function resolveNewsletterHtml(
     result,
     options.subscriberId,
     options.newsletterNumber ?? 0,
+  );
+
+  result = replaceIssueLinks(
+    result,
+    options.subscriberId,
+    options.newsletterNumber ?? 0,
+    options.mode ?? 'email',
   );
 
   result = replaceLibraryUrl(

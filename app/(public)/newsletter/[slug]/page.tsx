@@ -17,6 +17,7 @@ import AdminEditLink from '../AdminEditLink';
 import RememberSubscriber from '@/components/remember-subscriber';
 import { isSubscriberId } from '@/lib/subscriber-cookie';
 import { getRememberedSubscriberId } from '@/lib/subscriber-cookie-server';
+import { carryQuery } from '@/lib/newsletter/issue-link';
 import styles from './page.module.css';
 
 interface Props {
@@ -30,12 +31,13 @@ export async function generateStaticParams() {
   return [...current, ...oldSlugs];
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params;
   const issue = await getWebNewsletter(slug);
   if (!issue) {
     const redirectSlug = (await getSlugRedirects()).get(slug);
-    if (redirectSlug) permanentRedirect(`/newsletter/${redirectSlug}`);
+    // Same target as the page's own redirect, whichever the browser gets first
+    if (redirectSlug) permanentRedirect(`/newsletter/${redirectSlug}${carryQuery(await searchParams)}`);
     return {};
   }
 
@@ -115,8 +117,8 @@ export default async function NewsletterIssuePage({
     // Check if this is an old slug that should redirect
     const redirectSlug = (await getSlugRedirects()).get(slug);
     if (redirectSlug) {
-      const qs = subscriberParam ? `?s=${subscriberParam}` : '';
-      permanentRedirect(`/newsletter/${redirectSlug}${qs}`);
+      // Keep the whole query: an email link carries the subscriber and its UTMs
+      permanentRedirect(`/newsletter/${redirectSlug}${carryQuery(resolvedSearchParams)}`);
     }
     notFound();
   }

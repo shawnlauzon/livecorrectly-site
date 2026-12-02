@@ -1,3 +1,5 @@
+import { issueUrl } from './issue-link';
+
 /**
  * Replace {{variable}} placeholders in a string with values from a map.
  * Unused variables in the template are left as-is (harmless).
@@ -100,8 +102,7 @@ export function replaceDesignedCta(
     return stripped;
   }
 
-  const appUrl = process.env.APP_URL ?? 'https://www.livecorrectly.com';
-  const baseUrl = `${appUrl}/newsletter/${slug}?s=${subscriberId}&utm_source=livecorrectly&utm_medium=email&utm_campaign=newsletter_${newsletterNumber}`;
+  const baseUrl = issueUrl(slug, subscriberId, newsletterNumber);
 
   return html.replace(pattern, (_match, raw: string) => {
     const hashIndex = raw.indexOf('#');

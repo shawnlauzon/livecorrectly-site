@@ -1,28 +1,92 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { PluginKey } from '@tiptap/pm/state';
 import { useCurrentEditor } from '@tiptap/react';
 import { BubbleMenu, bubbleMenuTriggers, useBubbleMenuContext } from '@react-email/editor/ui';
 import styles from './editor.module.css';
 import { validateLinkHref } from './link-href';
+import { applyLinkToSelection } from './link-commands';
+import {
+  fetchNewsletterIssues,
+  getCachedNewsletterIssues,
+  issueLinkOptions,
+  type EditorIssue,
+  type IssueLinkOption,
+} from './issue-list';
 
 const linkBubblePluginKey = new PluginKey('relativeLinkBubbleMenu');
 const textBubblePluginKey = new PluginKey('textBubbleMenu');
 
 /**
- * Custom link form that adds a "Relative to chart page" checkbox.
+ * The issues a link can point at, loaded the first time a link box opens
+ * (`active`) and shared with the editor's other pickers.
+ */
+function useIssueLinkOptions(currentNumber: number, active: boolean): IssueLinkOption[] {
+  const [issues, setIssues] = useState<EditorIssue[]>(() => getCachedNewsletterIssues() ?? []);
+
+  useEffect(() => {
+    if (!active) return;
+    let cancelled = false;
+    fetchNewsletterIssues().then((result) => {
+      if (!cancelled) setIssues(result);
+    });
+    return () => { cancelled = true; };
+  }, [active]);
+
+  return useMemo(() => issueLinkOptions(issues, currentNumber), [issues, currentNumber]);
+}
+
+/**
+ * "Link to an issue" row for a link box: choosing an issue hands back its
+ * plain web address, which replaceIssueLinks() upgrades when the issue is sent.
+ * Hidden when there's no other issue on the web to link to.
+ */
+function IssueLinkPicker({
+  options,
+  onPick,
+}: {
+  options: IssueLinkOption[];
+  onPick: (url: string) => void;
+}) {
+  if (options.length === 0) return null;
+  return (
+    <div className={styles.issueLinkRow}>
+      {/* Always shows its first option: a choice is applied, not kept */}
+      <select
+        className={styles.issueLinkSelect}
+        aria-label="Link to an issue"
+        value=""
+        onChange={(e) => {
+          if (e.target.value) onPick(e.target.value);
+        }}
+      >
+        <option value="">Link to an issue</option>
+        {options.map((option) => (
+          <option key={option.url} value={option.url}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+/**
+ * Custom link form that adds a "Relative to chart page" checkbox and the
+ * "Link to an issue" picker.
  *
  * Replaces `BubbleMenu.LinkForm` — reads `href` and `data-relative` from the
- * active link mark, and writes both back via `setMark()`.
+ * active link mark, and writes both back via applyLinkToSelection().
  */
-function LinkFormWithRelative() {
+function LinkFormWithRelative({ currentNumber }: { currentNumber: number }) {
   const { editor, isEditing, setIsEditing } = useBubbleMenuContext();
 
   const [inputValue, setInputValue] = useState('');
   const [isRelative, setIsRelative] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const issueOptions = useIssueLinkOptions(currentNumber, isEditing);
 
   // Sync form state from the active link mark when entering edit mode
   // Uses the derive-during-render pattern to avoid synchronous setState in effects
@@ -68,17 +132,20 @@ function LinkFormWithRelative() {
       finalHref = `/${finalHref}`;
     }
 
-    editor
-      .chain()
-      .extendMarkRange('link')
-      .setMark('link', {
-        href: finalHref,
-        'data-relative': isRelative ? 'true' : null,
-      })
-      .run();
-
+    applyLinkToSelection(editor, finalHref, isRelative);
     setIsEditing(false);
   }, [editor, inputValue, isRelative, setIsEditing]);
+
+  // A link that already has an address shows Remove where Apply would be, so
+  // a chosen issue is applied at once rather than left waiting in the input.
+  const handleIssuePick = useCallback(
+    (url: string) => {
+      if (!editor) return;
+      applyLinkToSelection(editor, url, false);
+      setIsEditing(false);
+    },
+    [editor, setIsEditing],
+  );
 
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {
@@ -137,6 +204,7 @@ function LinkFormWithRelative() {
           Relative to chart page
         </label>
       </div>
+      <IssueLinkPicker options={issueOptions} onPick={handleIssuePick} />
       {displayHref ? (
         <button type="button" data-re-link-bm-unlink="" onClick={handleUnlink}>
           Remove
@@ -152,10 +220,12 @@ function LinkFormWithRelative() {
 
 /**
  * Custom link bubble menu that extends the default with a "relative link"
- * checkbox. Composes the same library primitives as BubbleMenu.LinkDefault
- * but swaps the form.
+ * checkbox and the issue picker. Composes the same library primitives as
+ * BubbleMenu.LinkDefault but swaps the form.
+ *
+ * `currentNumber` is the issue being edited (left out of the picker).
  */
-export function LinkBubble() {
+export function LinkBubble({ currentNumber }: { currentNumber: number }) {
   return (
     <BubbleMenu.Root
       pluginKey={linkBubblePluginKey}
@@ -167,20 +237,23 @@ export function LinkBubble() {
         <BubbleMenu.LinkOpenLink />
         <BubbleMenu.LinkUnlink />
       </BubbleMenu.LinkToolbar>
-      <LinkFormWithRelative />
+      <LinkFormWithRelative currentNumber={currentNumber} />
     </BubbleMenu.Root>
   );
 }
 
 /**
- * Composed text bubble menu with a "Relative to chart page" checkbox in the
- * link selector. Uses refs to avoid stale closures — BubbleMenu.LinkSelector
+ * Composed text bubble menu with a "Relative to chart page" checkbox and the
+ * "Link to an issue" picker in the link selector. Uses refs to avoid stale closures — BubbleMenu.LinkSelector
  * captures callback references internally, so we read the latest `isRelative`
  * and `editor` from refs rather than closure captures.
  */
-export function TextBubbleMenu() {
+export function TextBubbleMenu({ currentNumber }: { currentNumber: number }) {
   const { editor } = useCurrentEditor();
   const [isRelative, setIsRelative] = useState(false);
+  // Controlled so that choosing an issue can close the link selector
+  const [linkOpen, setLinkOpen] = useState(false);
+  const issueOptions = useIssueLinkOptions(currentNumber, linkOpen);
 
   // Refs to break stale closures in BubbleMenu.LinkSelector callbacks
   const isRelativeRef = useRef(false);
@@ -195,18 +268,16 @@ export function TextBubbleMenu() {
     [],
   );
 
-  const handleLinkApply = useCallback((_href: string) => {
+  // The library has just set the address; write it again with the relative
+  // flag stated either way (see applyLinkToSelection()).
+  const handleLinkApply = useCallback((href: string) => {
     const ed = editorRef.current;
     if (!ed) return;
-    if (isRelativeRef.current) {
-      ed.chain()
-        .extendMarkRange('link')
-        .updateAttributes('link', { 'data-relative': 'true' })
-        .run();
-    }
+    applyLinkToSelection(ed, href, isRelativeRef.current);
   }, []);
 
   const handleOpenChange = useCallback((open: boolean) => {
+    setLinkOpen(open);
     if (open) {
       // When link selector opens, read current link's data-relative attribute
       const ed = editorRef.current;
@@ -219,6 +290,17 @@ export function TextBubbleMenu() {
     }
   }, []);
 
+  // The selector's address input is the library's own, so a chosen issue is
+  // applied to the selection directly and the selector closed.
+  const handleIssuePick = useCallback((url: string) => {
+    const ed = editorRef.current;
+    if (!ed) return;
+    applyLinkToSelection(ed, url, false);
+    ed.commands.focus();
+    setIsRelative(false);
+    setLinkOpen(false);
+  }, []);
+
   return (
     <BubbleMenu.Root
       pluginKey={textBubblePluginKey}
@@ -227,6 +309,7 @@ export function TextBubbleMenu() {
     >
       <BubbleMenu.NodeSelector />
       <BubbleMenu.LinkSelector
+        open={linkOpen}
         validateUrl={validateUrl}
         onLinkApply={handleLinkApply}
         onOpenChange={handleOpenChange}
@@ -243,6 +326,7 @@ export function TextBubbleMenu() {
             Relative to chart page
           </label>
         </div>
+        <IssueLinkPicker options={issueOptions} onPick={handleIssuePick} />
       </BubbleMenu.LinkSelector>
       <BubbleMenu.ItemGroup>
         <BubbleMenu.Bold />

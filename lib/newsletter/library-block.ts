@@ -27,13 +27,14 @@ const TOKEN_PARAGRAPH_RE =
   /<p\b[^>]*>\s*\[\[newsletter-library\]\]\s*<\/p\s*>/g;
 
 /**
- * The newsletter library URL — the single source for the block and `{{library_url}}`.
+ * The newsletter library URL — the single source for the block, `{{library_url}}`
+ * and plain links to the newsletter index (replaceIssueLinks()).
  *
  * In email it carries the subscriber id (so the library knows who's reading)
  * and the email UTMs. On the web the reader is already on the site, so it's
  * the plain index.
  */
-function libraryUrl(
+export function libraryUrl(
   subscriberId: string | undefined,
   newsletterNumber: number,
   mode: "web" | "email",

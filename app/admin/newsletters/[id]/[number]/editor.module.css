@@ -541,6 +541,30 @@
   white-space: nowrap;
 }
 
+/* "Link to an issue" picker row, under the relative-link checkbox */
+.issueLinkRow {
+  padding: 2px 0;
+}
+
+.issueLinkSelect {
+  width: 100%;
+  min-width: 0;
+  font-family: var(--body);
+  font-size: 0.6875rem;
+  color: var(--ink-soft);
+  background: #FFFFFF;
+  border: 1px solid var(--stone-line);
+  border-radius: 4px;
+  padding: 2px 4px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+
+.issueLinkSelect:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 1px;
+}
+
 .previewEmpty {
   font-family: var(--body);
   font-size: 0.875rem;

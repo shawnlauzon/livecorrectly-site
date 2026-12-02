@@ -7,13 +7,14 @@ import { Extension, InputRule, type Content, type Editor, type JSONContent } fro
 import { PluginKey } from '@tiptap/pm/state';
 import { EditorProvider, useCurrentEditor } from '@tiptap/react';
 import { Placeholder } from '@tiptap/extension-placeholder';
-import { StarterKit, Link } from '@react-email/editor/extensions';
+import { StarterKit } from '@react-email/editor/extensions';
 import { EmailTheming, extendTheme, useEditorImage, imageSlashCommand } from '@react-email/editor/plugins';
 import { BubbleMenu, SlashCommand, defaultSlashCommands } from '@react-email/editor/ui';
 import { composeReactEmail } from '@react-email/editor/core';
 import { toast, Toaster } from 'sonner';
 import { EmailNewsletter } from '@/components/admin/email-newsletter';
 import { LinkBubble, TextBubbleMenu } from './link-bubble';
+import { RelativeLink } from './relative-link';
 import '@react-email/editor/themes/default.css';
 import styles from './editor.module.css';
 import { EMAIL_BODY_FONT, EMAIL_HEADING_FONT } from '@/lib/email/fonts';
@@ -119,22 +120,6 @@ const BraceShortcuts = Extension.create({
 });
 
 const variableBubblePluginKey = new PluginKey('variableBubbleMenu');
-
-/** Extend the editor's Link mark to store a `data-relative` attribute. */
-const RelativeLink = Link.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      'data-relative': {
-        default: null,
-        parseHTML: (el: HTMLElement) =>
-          el.getAttribute('data-relative') === 'true' ? 'true' : null,
-        renderHTML: (attrs: Record<string, unknown>) =>
-          attrs['data-relative'] === 'true' ? { 'data-relative': 'true' } : {},
-      },
-    };
-  },
-});
 
 /**
  * Walk a TipTap JSON tree and collect hrefs that have `data-relative: "true"`.
@@ -465,8 +450,8 @@ function EditorPanel({
           }}
         >
           <RefBridge editorRef={editorRef} onUpdate={() => { setDirty(true); onEditorUpdate(); }} />
-          <TextBubbleMenu />
-          <LinkBubble />
+          <TextBubbleMenu currentNumber={num} />
+          <LinkBubble currentNumber={num} />
           <BubbleMenu.ButtonDefault />
           <BubbleMenu.ImageDefault />
           <BubbleMenu

@@ -24,7 +24,7 @@ import {
   DEFINITION_OPERATORS,
 } from './condition-syntax';
 import type { NewsletterEngagementProperty } from './condition-syntax';
-import { getAdminPassword } from '@/lib/admin-client-auth';
+import { fetchNewsletterIssues, getCachedNewsletterIssues, type EditorIssue } from './issue-list';
 
 // ---------------------------------------------------------------------------
 // Chart condition fields — shared EMAIL_FIELDS + conditional-only `shadows` / `qualities`
@@ -74,41 +74,6 @@ const selectStyle = (borderColor: string): React.CSSProperties => ({
   background: '#fff',
   outline: 'none',
 });
-
-// ---------------------------------------------------------------------------
-// Newsletter issue cache — shared across all branch views, fetched on demand
-// ---------------------------------------------------------------------------
-
-/** Cached newsletter issues fetched from the API. */
-let nlIssueCache: { number: number; subject: string }[] | null = null;
-let nlIssueFetchPromise: Promise<{ number: number; subject: string }[]> | null = null;
-
-/** Lazily fetch newsletter issues (cached for the page lifetime). */
-function fetchNewsletterIssues(): Promise<{ number: number; subject: string }[]> {
-  if (nlIssueCache) return Promise.resolve(nlIssueCache);
-  if (nlIssueFetchPromise) return nlIssueFetchPromise;
-
-  nlIssueFetchPromise = (async () => {
-    try {
-      const pwd = getAdminPassword();
-      if (!pwd) return [];
-      const res = await fetch('/api/admin/newsletters/issues', {
-        headers: { Authorization: `Bearer ${pwd}` },
-      });
-      if (!res.ok) return [];
-      const data = await res.json();
-      nlIssueCache = data.issues ?? [];
-      return nlIssueCache!;
-    } catch {
-      // Non-critical — dropdown will be empty
-      return [];
-    } finally {
-      nlIssueFetchPromise = null;
-    }
-  })();
-
-  return nlIssueFetchPromise;
-}
 
 // ---------------------------------------------------------------------------
 // ConditionalBranchView — React NodeView for a single branch
@@ -205,13 +170,13 @@ function EngagementConditionSelectors({
   colors: { border: string };
   onUpdate: (num: number, prop: string, neg: boolean) => void;
 }) {
-  const [issues, setIssues] = React.useState<{ number: number; subject: string }[]>(
-    nlIssueCache ?? [],
+  const [issues, setIssues] = React.useState<EditorIssue[]>(
+    () => getCachedNewsletterIssues() ?? [],
   );
-  const [loading, setLoading] = React.useState(!nlIssueCache);
+  const [loading, setLoading] = React.useState(() => !getCachedNewsletterIssues());
 
   React.useEffect(() => {
-    if (nlIssueCache) return;
+    if (getCachedNewsletterIssues()) return;
     let cancelled = false;
     fetchNewsletterIssues().then((result) => {
       if (!cancelled) {
