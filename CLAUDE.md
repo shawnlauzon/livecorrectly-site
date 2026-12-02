@@ -59,6 +59,7 @@ subscribers
   last_name       text null          -- optional; don't gate anything on it
   birth_input     jsonb not null       -- { date, time, timeUnknown, city, country }
   chart           jsonb              -- engine output, VERBATIM. identity fields never go in here.
+  birthdate       timestamptz generated  -- moment of birth in UTC, read from chart.meta.birthData.time.utc; noon local when birth_input.timeUnknown
   next_step       int default 0      -- next email to send (0 = welcome0 is next, 4 = welcome done, 4+ = newsletter progression)
   email_status    text default 'active'  -- active | unsubscribed | bounced | complained | failed | suppressed
   email_status_at timestamptz null
