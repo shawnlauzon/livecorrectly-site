@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { ChartRecord } from '@/lib/types/chart';
 import {
+  formatDuration,
   formatRelativeDate,
   formatReturnDate,
   getLargeCycleDates,
@@ -70,9 +71,9 @@ describe('getNearbyLargeCycles', () => {
       },
     });
     expect(getNearbyLargeCycles(chart, NOW)).toEqual([
-      { name: 'Saturn Return', date: new Date('2023-05-01T00:00:00Z') },
-      { name: 'Chiron Return', date: new Date('2027-01-15T00:00:00Z') },
-      { name: 'Uranus Opposition', date: new Date('2030-03-01T00:00:00Z') },
+      { name: 'Saturn Return', bg5Name: '30 Year', date: new Date('2023-05-01T00:00:00Z') },
+      { name: 'Chiron Return', bg5Name: '50 Year', date: new Date('2027-01-15T00:00:00Z') },
+      { name: 'Uranus Opposition', bg5Name: '40 Year', date: new Date('2030-03-01T00:00:00Z') },
     ]);
   });
 
@@ -103,5 +104,23 @@ describe('formatting', () => {
     expect(formatRelativeDate(new Date('2026-07-01T12:00:00Z'), NOW)).toBe('3 months ago');
     expect(formatRelativeDate(new Date('2026-10-12T12:00:00Z'), NOW)).toBe('in 10 days');
     expect(formatRelativeDate(new Date('2026-10-02T18:00:00Z'), NOW)).toBe('today');
+  });
+});
+
+describe('formatDuration', () => {
+  it('gives years and months, without "in" or "ago"', () => {
+    expect(formatDuration(new Date('2027-12-15T12:00:00Z'), NOW)).toBe('1 year, 2 months');
+    expect(formatDuration(new Date('2026-10-12T12:00:00Z'), NOW)).toBe('10 days');
+  });
+
+  it('rounds to the nearest month, not down', () => {
+    // 147 days ≈ 4.8 months
+    expect(formatDuration(new Date('2027-02-26T12:00:00Z'), NOW)).toBe('5 months');
+    // 11.8 months rounds up into a whole year
+    expect(formatDuration(new Date('2027-09-25T12:00:00Z'), NOW)).toBe('1 year');
+  });
+
+  it('counts days under a month', () => {
+    expect(formatDuration(new Date('2026-10-30T12:00:00Z'), NOW)).toBe('28 days');
   });
 });

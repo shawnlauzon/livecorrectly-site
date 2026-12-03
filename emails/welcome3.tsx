@@ -153,6 +153,7 @@ Welcome3.PreviewProps = {
     openFunctions: [],
     hasChannelBridge: false,
     bridgeDescriptions: [],
+    cycles: null,
   },
   unsubscribeUrl: 'https://www.livecorrectly.com/api/unsubscribe?token=test',
 } satisfies Welcome3Props;

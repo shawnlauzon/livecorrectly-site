@@ -6,16 +6,22 @@ export const SOLAR_WINDOW_MONTHS = 3;
 /** A large cycle this many months away, before or after now, counts as "near" (3.5 years). */
 export const LARGE_CYCLE_WINDOW_MONTHS = 42;
 
-/** The once-in-a-lifetime transits the engine reports in `chart.cycles`. */
-export const LARGE_CYCLES: { key: keyof Cycles; name: string }[] = [
-  { key: 'saturn', name: 'Saturn Return' },
-  { key: 'chiron', name: 'Chiron Return' },
-  { key: 'uranus', name: 'Uranus Opposition' },
-  { key: 'secondSaturn', name: 'Second Saturn Return' },
+/**
+ * The once-in-a-lifetime transits the engine reports in `chart.cycles`, in age
+ * order. `name` is the Human Design term; `bg5Name` the BG5 term.
+ */
+export const LARGE_CYCLES: { key: keyof Cycles; name: string; bg5Name: string }[] = [
+  { key: 'saturn', name: 'Saturn Return', bg5Name: '30 Year' },
+  { key: 'uranus', name: 'Uranus Opposition', bg5Name: '40 Year' },
+  { key: 'chiron', name: 'Chiron Return', bg5Name: '50 Year' },
+  { key: 'secondSaturn', name: 'Second Saturn Return', bg5Name: '60 Year' },
 ];
 
 export interface CycleDate {
+  /** Human Design name, e.g. "Saturn Return" */
   name: string;
+  /** BG5 name, e.g. "30 Year" */
+  bg5Name: string;
   date: Date;
 }
 
@@ -34,15 +40,18 @@ export function getNextAnnualReturn(isoTimestamp: string, now: Date = new Date()
 
 /** All large-cycle dates in the chart, past and future, skipping missing/invalid values. */
 export function getLargeCycleDates(chart: ChartRecord | null | undefined): CycleDate[] {
-  const cycles = chart?.chart?.cycles;
+  return getCycleDates(chart?.chart?.cycles);
+}
+
+function getCycleDates(cycles: Cycles | null | undefined): CycleDate[] {
   if (!cycles) return [];
 
   const result: CycleDate[] = [];
-  for (const { key, name } of LARGE_CYCLES) {
+  for (const { key, name, bg5Name } of LARGE_CYCLES) {
     const value = cycles[key];
     if (!value) continue;
     const date = new Date(value);
-    if (!isNaN(date.getTime())) result.push({ name, date });
+    if (!isNaN(date.getTime())) result.push({ name, bg5Name, date });
   }
   return result;
 }
@@ -79,6 +88,24 @@ export function getNearbyLargeCycles(
     .sort((a, b) => a.date.getTime() - b.date.getTime());
 }
 
+/**
+ * The large cycle a person is "in": the next one once it is `months` away or
+ * less, otherwise the most recent past one. Before the first cycle that is the
+ * first cycle, however far off; after the last, the last. Null only when the
+ * chart has no cycle dates.
+ */
+export function getNearestLargeCycle(
+  cycles: Cycles | null | undefined,
+  now: Date = new Date(),
+  months: number = LARGE_CYCLE_WINDOW_MONTHS,
+): CycleDate | null {
+  const dates = getCycleDates(cycles).sort((a, b) => a.date.getTime() - b.date.getTime());
+  const next = dates.find(({ date }) => date > now);
+  const previous = dates.filter(({ date }) => date <= now).at(-1);
+  if (next && (!previous || next.date <= addUtcMonths(now, months))) return next;
+  return previous ?? null;
+}
+
 /** "Mar 5, 2027" — UTC so the calendar day matches the engine's timestamp. */
 export function formatReturnDate(date: Date): string {
   return date.toLocaleDateString('en-US', {
@@ -89,25 +116,34 @@ export function formatReturnDate(date: Date): string {
   });
 }
 
-/** "in 1 year, 2 months" / "3 months ago" / "today". */
-export function formatRelativeDate(date: Date, now: Date = new Date()): string {
-  const diffMs = date.getTime() - now.getTime();
-  const isPast = diffMs < 0;
-  const absDiffMs = Math.abs(diffMs);
+/** Average days in a month (365.25 / 12). */
+const DAYS_PER_MONTH = 30.4375;
 
-  const totalDays = Math.floor(absDiffMs / (1000 * 60 * 60 * 24));
-  const years = Math.floor(totalDays / 365.25);
-  const remainingDays = totalDays - Math.floor(years * 365.25);
-  const months = Math.floor(remainingDays / 30.44);
+/**
+ * "2 years, 5 months" / "4 months" / "28 days" between now and `date`, either
+ * direction, rounded to the nearest month (or day, under a month); '' when under half a day.
+ */
+export function formatDuration(date: Date, now: Date = new Date()): string {
+  const days = Math.abs(date.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
+
+  if (days < DAYS_PER_MONTH) {
+    const wholeDays = Math.round(days);
+    return wholeDays > 0 ? `${wholeDays} ${wholeDays === 1 ? 'day' : 'days'}` : '';
+  }
+
+  const totalMonths = Math.round(days / DAYS_PER_MONTH);
+  const years = Math.floor(totalMonths / 12);
+  const months = totalMonths % 12;
 
   const parts: string[] = [];
   if (years > 0) parts.push(`${years} ${years === 1 ? 'year' : 'years'}`);
   if (months > 0) parts.push(`${months} ${months === 1 ? 'month' : 'months'}`);
-  if (parts.length === 0) {
-    if (totalDays === 0) return 'today';
-    parts.push(`${totalDays} ${totalDays === 1 ? 'day' : 'days'}`);
-  }
+  return parts.join(', ');
+}
 
-  const label = parts.join(', ');
-  return isPast ? `${label} ago` : `in ${label}`;
+/** "in 1 year, 2 months" / "3 months ago" / "today". */
+export function formatRelativeDate(date: Date, now: Date = new Date()): string {
+  const label = formatDuration(date, now);
+  if (!label) return 'today';
+  return date < now ? `${label} ago` : `in ${label}`;
 }

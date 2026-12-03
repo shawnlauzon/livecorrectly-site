@@ -1,4 +1,4 @@
-import { Chart } from '../types/chart';
+import type { Chart, Cycles } from '../types/chart';
 import {
   types,
   strategies,
@@ -89,6 +89,8 @@ export interface EmailChartData {
     strength: string;
     description: string;
   }>;
+  /** Major-cycle dates from the engine (chart.cycles), or null if the chart has none */
+  cycles: Cycles | null;
 }
 
 /**
@@ -191,6 +193,7 @@ export function parseChartForEmail(chart: Chart): EmailChartData {
     openFunctions: functionsWhere(isCenterOpen),
     hasChannelBridge: !chart.bridges?.bridgingGates?.length
       && !!chart.bridges?.bridgingChannels?.length,
-    bridgeDescriptions
+    bridgeDescriptions,
+    cycles: chart.cycles ?? null,
   };
 }

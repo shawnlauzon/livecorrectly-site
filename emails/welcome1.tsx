@@ -258,6 +258,7 @@ Welcome1.PreviewProps = {
     openFunctions: [],
     hasChannelBridge: false,
     bridgeDescriptions: [],
+    cycles: null,
   },
   unsubscribeUrl: 'https://www.livecorrectly.com/api/unsubscribe?token=test',
   chartUrl: 'https://www.livecorrectly.com/see-your-design/test-id',

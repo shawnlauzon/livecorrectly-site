@@ -21,6 +21,7 @@ import {
   bridgeShadowVariants,
   profileLineNames,
 } from '@/lib/hd-chart/constants';
+import { LARGE_CYCLES } from '@/lib/returns';
 import { SOMETHING_MISSING } from './condition-syntax';
 
 /** Deduplicate an indexed array into unique values (preserving order). */
@@ -79,4 +80,7 @@ export const EMAIL_FIELDS: EmailField[] = [
   { key: 'quality_unconscious_name', label: 'Unconscious Quality', values: QUALITY_NAMES },
   { key: 'quality_unconscious', label: 'Unconscious Quality (number)', values: QUALITY_NUMBERS },
   { key: 'decision_making_strategy', label: 'Decision-making Strategy' },
+  { key: 'nearest_milestone', label: 'Nearest Milestone', values: LARGE_CYCLES.map(c => c.bg5Name) },
+  { key: 'nearest_milestone_timing', label: 'Nearest Milestone Timing', values: ['upcoming', 'past'] },
+  { key: 'time_to_nearest_milestone', label: 'Time to Nearest Milestone' },
 ];

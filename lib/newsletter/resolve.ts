@@ -1,6 +1,7 @@
 import { Liquid } from 'liquidjs';
 import type { EmailChartData } from '@/lib/hd-chart/parse-for-email';
 import { functionToCenterIndex } from '@/lib/hd-chart/constants';
+import { formatDuration, getNearestLargeCycle } from '@/lib/returns';
 import type { LiquidSectionMap } from './loader';
 import { LIBRARY_URL_VAR, replaceLibraryBlock, replaceLibraryUrl } from './library-block';
 import { SHARE_URL_VAR, replaceShareUrl } from './share';
@@ -54,6 +55,23 @@ function topShadowFunction(chart: EmailChartData): string {
 }
 
 /**
+ * The nearest milestone as of the moment this runs: the next one once it is
+ * 3.5 years away or less, otherwise the one just passed (see
+ * getNearestLargeCycle). Its BG5 name ("30 Year"), whether it is "upcoming"
+ * or "past", and the time until or since it. Every chart with cycle dates has
+ * one. Time-dependent, so a value is only as fresh as the render or contact sync.
+ */
+function milestoneValues(chart: EmailChartData) {
+  const now = new Date();
+  const nearest = getNearestLargeCycle(chart.cycles, now);
+  return {
+    nearest_milestone: nearest?.bg5Name ?? '',
+    nearest_milestone_timing: nearest ? (nearest.date > now ? 'upcoming' : 'past') : '',
+    time_to_nearest_milestone: nearest ? formatDuration(nearest.date, now) : '',
+  };
+}
+
+/**
  * Contact property registry for {{{contact.key}}} template variables in newsletter markdown.
  *
  * Each key becomes a Resend contact property (synced before newsletter sends)
@@ -80,6 +98,9 @@ const contactProperties: Record<string, (chart: EmailChartData) => string> = {
   quality_conscious_name:      chart => chart.qualityConsciousName ?? '',
   quality_unconscious:         chart => chart.qualityUnconscious?.toString() ?? '',
   quality_unconscious_name:    chart => chart.qualityUnconsciousName ?? '',
+  nearest_milestone:           chart => milestoneValues(chart).nearest_milestone,
+  nearest_milestone_timing:    chart => milestoneValues(chart).nearest_milestone_timing,
+  time_to_nearest_milestone:   chart => milestoneValues(chart).time_to_nearest_milestone,
 };
 
 export default contactProperties;
@@ -539,6 +560,7 @@ export function buildLiquidContext(
     quality_conscious_name: chart.qualityConsciousName ?? '',
     quality_unconscious: chart.qualityUnconscious?.toString() ?? '',
     quality_unconscious_name: chart.qualityUnconsciousName ?? '',
+    ...milestoneValues(chart),
 
     // Both quality names, for `{% if qualities contains "Influencer" %}`
     // (true whether the quality is conscious or unconscious)
