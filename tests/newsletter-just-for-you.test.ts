@@ -137,3 +137,11 @@ describe('Just for you sections', () => {
     expect(Object.values(props).join('')).toContain('Just for you (Initiator)');
   });
 });
+
+describe('Just for you box color', () => {
+  it('is its own color, not the plum-soft of the library block and callouts', async () => {
+    const html = await resolveLiquid(section('x'), { chart: initiator });
+    expect(html).toContain('background-color:#E3EFED');
+    expect(html).not.toContain('#F0E6EB');
+  });
+});

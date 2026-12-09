@@ -10,6 +10,7 @@
   --plum-soft: #F0E6EB;
   --action: #0F6F65;
   --action-hover: #0B5A52;
+  --action-soft: #E3EFED;
 
   --display: var(--font-display), Georgia, serif;
   --body: var(--font-body), system-ui, -apple-system, sans-serif;

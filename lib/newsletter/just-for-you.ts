@@ -1,6 +1,6 @@
 /**
  * "Just for you" boxes: every conditional section that depends on the
- * reader's design is shown in a soft plum box labeled with what it matched,
+ * reader's design is shown in a soft teal box labeled with what it matched,
  * e.g. "Just for you (Initiator)" or, for an else, "Just for you (Evaluator)".
  *
  * Only whole sections (branches holding block elements) are boxed; a few
@@ -130,8 +130,8 @@ function box(content: string, label: string, mode: 'web' | 'email'): string {
   }
   // A table, not a div: Outlook ignores a div's background and padding.
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="just-for-you" style="margin:16px 0">`
-    + `<tr><td style="background-color:${EMAIL_COLORS.plumSoft};border-radius:8px;padding:8px 20px">`
-    + `<p style="margin:0;padding-top:8px;font-size:0.8em;font-weight:bold;color:${EMAIL_COLORS.plum}">${title}</p>`
+    + `<tr><td style="background-color:${EMAIL_COLORS.actionSoft};border-radius:8px;padding:8px 20px">`
+    + `<p style="margin:0;padding-top:8px;font-size:0.8em;font-weight:bold;color:${EMAIL_COLORS.action}">${title}</p>`
     + `${content}</td></tr></table>`;
 }
 

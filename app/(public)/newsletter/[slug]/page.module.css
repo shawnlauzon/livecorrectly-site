@@ -243,7 +243,7 @@
 
 /* "Just for you" box around a conditional section (lib/newsletter/just-for-you.ts) */
 .page :global(.just-for-you) {
-  background: var(--plum-soft);
+  background: var(--action-soft);
   border-radius: 8px;
   padding: 0.75rem 1.25rem;
   margin: 1.5rem 0;
@@ -253,15 +253,11 @@
   margin: 0;
   font-size: 0.8em;
   font-weight: 700;
-  color: var(--plum);
+  color: var(--action);
 }
 
 .page :global(.just-for-you > :last-child) {
   margin-bottom: 0;
-}
-
-.page :global(.just-for-you mark.sample-value) {
-  background: var(--card);
 }
 
 /* Hover tooltip on sample values */

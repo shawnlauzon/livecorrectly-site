@@ -10,4 +10,5 @@ export const EMAIL_COLORS = {
   plum: '#8C4A6B', // --plum
   plumSoft: '#F0E6EB', // --plum-soft
   action: '#0F6F65', // --action
+  actionSoft: '#E3EFED', // --action-soft
 } as const;
