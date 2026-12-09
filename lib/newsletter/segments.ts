@@ -36,8 +36,13 @@ export interface SegmentContact {
 }
 
 /**
- * List every contact in a Resend segment, following pagination (Resend returns
- * at most 100 contacts per page). Throws if Resend reports an error.
+ * List the contacts in a Resend segment who can receive a broadcast, following
+ * pagination (Resend returns at most 100 contacts per page). Throws if Resend
+ * reports an error.
+ *
+ * Unsubscribing, bouncing or being suppressed doesn't take anyone out of a
+ * segment; it marks the contact unsubscribed, and broadcasts skip them. They
+ * are left out here, so the list matches who the segment actually reaches.
  */
 export async function listSegmentContacts(resendSegmentId: string): Promise<SegmentContact[]> {
   const client = getResendClient();
@@ -53,6 +58,7 @@ export async function listSegmentContacts(resendSegmentId: string): Promise<Segm
       throw new Error(`Failed to list contacts in segment ${resendSegmentId}: ${JSON.stringify(error)}`);
     }
     for (const c of data.data ?? []) {
+      if (c.unsubscribed) continue;
       contacts.push({ email: c.email ?? '', firstName: c.first_name ?? '', lastName: c.last_name ?? null });
     }
     const last = data.data?.at(-1);
