@@ -11,7 +11,7 @@ import {
 import type { ReactNodeViewProps } from '@tiptap/react';
 import type { SlashCommandItem } from '@react-email/editor/ui';
 import { TextSelection } from '@tiptap/pm/state';
-import { EMAIL_FIELDS, SHADOW_NAMES, QUALITY_NAMES, FUNCTION_NAMES } from './email-fields';
+import { EMAIL_FIELDS, SHADOW_NAMES, QUALITY_NAMES, FUNCTION_NAMES } from '@/lib/newsletter/email-fields';
 import {
   NEWSLETTER_ENGAGEMENT_PROPERTIES,
   NEWSLETTER_FIELDS,
@@ -22,8 +22,8 @@ import {
   composeModeCondition,
   DEFINITION_FIELD,
   DEFINITION_OPERATORS,
-} from './condition-syntax';
-import type { NewsletterEngagementProperty } from './condition-syntax';
+} from '@/lib/newsletter/condition-syntax';
+import type { NewsletterEngagementProperty } from '@/lib/newsletter/condition-syntax';
 import { fetchNewsletterIssues, getCachedNewsletterIssues, type EditorIssue } from './issue-list';
 
 // ---------------------------------------------------------------------------

@@ -6,6 +6,7 @@ import type { LiquidSectionMap } from './loader';
 import { LIBRARY_URL_VAR, replaceLibraryBlock, replaceLibraryUrl } from './library-block';
 import { SHARE_URL_VAR, replaceShareUrl } from './share';
 import { replaceIssueLinks } from './issue-link';
+import { boxConditionalSections } from './just-for-you';
 import type { NewsletterEngagementFlags } from '@/lib/db';
 
 // =============================================================================
@@ -710,7 +711,7 @@ export async function resolveLiquid(
   // Liquid can't parse HTML entities inside its tags, so decode them first.
   // Only decode inside Liquid delimiters ({{ }}, {% %}) to avoid altering
   // the surrounding HTML.
-  const decoded = protectTemplateVars(normalizeLiquidTags(html));
+  const decoded = protectTemplateVars(boxConditionalSections(normalizeLiquidTags(html), options?.mode ?? 'email'));
   const template = options?.highlightChartValues ? highlightChartOutputTags(decoded) : decoded;
 
   return engine.parseAndRender(template, ctx);
@@ -730,7 +731,7 @@ export async function renderDynamicSection(
   engagement?: EngagementData | null,
 ): Promise<string> {
   const context = buildLiquidContext(chart, 'email', engagement);
-  const decoded = protectTemplateVars(normalizeLiquidTags(sectionHtml));
+  const decoded = protectTemplateVars(boxConditionalSections(normalizeLiquidTags(sectionHtml), 'email'));
   const resolved = await engine.parseAndRender(decoded, context);
 
   // If all conditionals resolved to empty, skip rendering

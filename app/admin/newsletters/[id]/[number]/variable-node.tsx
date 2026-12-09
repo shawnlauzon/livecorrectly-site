@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { EmailNode } from '@react-email/editor/core';
 import { useCurrentEditor, useEditorState } from '@tiptap/react';
 import type { SlashCommandItem } from '@react-email/editor/ui';
-import { EMAIL_FIELDS } from './email-fields';
+import { EMAIL_FIELDS } from '@/lib/newsletter/email-fields';
 
 const KNOWN_PROPERTIES = EMAIL_FIELDS.map(f => ({ label: f.label, value: f.key }));
 

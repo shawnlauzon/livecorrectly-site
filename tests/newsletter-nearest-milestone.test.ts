@@ -3,7 +3,7 @@ import { resolveLiquid, buildContactPropertyValues } from '@/lib/newsletter/reso
 import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
 import { getNearestLargeCycle, LARGE_CYCLES } from '@/lib/returns';
 import type { ChartRecord, Cycles } from '@/lib/types/chart';
-import { EMAIL_FIELDS } from '@/app/admin/newsletters/[id]/[number]/email-fields';
+import { EMAIL_FIELDS } from '@/lib/newsletter/email-fields';
 import shawnsChartData from './fixtures/shawns-chart.json';
 
 // Shawn's cycles: Saturn 2003, Uranus 2017, Chiron 2024-04-22, Second Saturn 2032-07-07.

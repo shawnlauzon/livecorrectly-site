@@ -8,8 +8,8 @@ import {
   composeCondition,
   DEFINITION_FIELD,
   DEFINITION_OPERATORS,
-} from '@/app/admin/newsletters/[id]/[number]/condition-syntax';
-import { FUNCTION_NAMES } from '@/app/admin/newsletters/[id]/[number]/email-fields';
+} from '@/lib/newsletter/condition-syntax';
+import { FUNCTION_NAMES } from '@/lib/newsletter/email-fields';
 import shawnsChartData from './fixtures/shawns-chart.json';
 
 // Shawn's centers: Root, Sacral, Spleen and G are defined; Solar Plexus, Ego and

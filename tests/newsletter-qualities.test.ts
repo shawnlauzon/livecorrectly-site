@@ -3,7 +3,7 @@ import { resolveLiquid, buildContactPropertyValues } from '@/lib/newsletter/reso
 import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
 import { profileLineNames } from '@/lib/hd-chart/constants';
 import type { ChartRecord } from '@/lib/types/chart';
-import { EMAIL_FIELDS, QUALITY_NAMES } from '@/app/admin/newsletters/[id]/[number]/email-fields';
+import { EMAIL_FIELDS, QUALITY_NAMES } from '@/lib/newsletter/email-fields';
 import shawnsChartData from './fixtures/shawns-chart.json';
 
 // Shawn's profile is 3/5: conscious Pioneer (3), unconscious Messenger (5).

@@ -14,7 +14,7 @@ afterEach(() => { editor?.destroy(); editor = undefined; });
 function editorWith(html: string): Editor {
   editor = new Editor({
     element: document.createElement('div'),
-    extensions: [StarterKit.configure({ link: false }), RelativeLink],
+    extensions: [StarterKit.configure({ Link: false }), RelativeLink],
     content: html,
   });
   return editor;

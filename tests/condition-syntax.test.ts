@@ -4,8 +4,8 @@ import {
   composeCondition,
   composeNewsletterCondition,
   composeModeCondition,
-} from '@/app/admin/newsletters/[id]/[number]/condition-syntax';
-import { EMAIL_FIELDS } from '@/app/admin/newsletters/[id]/[number]/email-fields';
+} from '@/lib/newsletter/condition-syntax';
+import { EMAIL_FIELDS } from '@/lib/newsletter/email-fields';
 
 describe('shadows chart field', () => {
   it('composes contains / not contains', () => {
