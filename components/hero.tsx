@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Wrap from './wrap';
 import CtaPair from './cta-pair';
 import styles from './hero.module.css';
+import { HOME_HEADING } from '@/lib/home-heading';
 
 let hasAnimated = false;
 
@@ -43,9 +44,9 @@ export default function Hero({ subscriber = false }: { subscriber?: boolean }) {
           </ul>
 
           <h1 className={styles.h1}>
-            You&rsquo;ve tried it their way.
+            {HOME_HEADING.first}
             <span className={styles.turnClip}>
-              <span className={`${styles.turn}${done}`}>Now do it yours.</span>
+              <span className={`${styles.turn}${done}`}>{HOME_HEADING.turn}</span>
             </span>
           </h1>
 

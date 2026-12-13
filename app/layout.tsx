@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Fraunces, Karla, Source_Sans_3 } from "next/font/google";
 import "./globals.css";
+import { PRODUCTION_URL } from "@/lib/site-url";
 
 const fraunces = Fraunces({
   subsets: ["latin"],
@@ -26,6 +27,8 @@ const sourceSans = Source_Sans_3({
 });
 
 export const metadata: Metadata = {
+  // Makes link-preview image addresses absolute, which LinkedIn and others need
+  metadataBase: new URL(PRODUCTION_URL),
   title: "Live Correctly — Human Design",
   description:
     "Advice built for someone else's wiring won't hold. Human Design shows you how yours actually works.",
@@ -35,7 +38,7 @@ export const metadata: Metadata = {
       "Advice built for someone else's wiring won't hold. Human Design shows you how yours actually works.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Live Correctly — Human Design",
     description:
       "Advice built for someone else's wiring won't hold. Human Design shows you how yours actually works.",
