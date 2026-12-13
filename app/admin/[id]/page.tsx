@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Subscriber, EmailSend, EmailEvent } from '@/lib/types/subscriber';
 import ChartHero from '@/components/chart-hero';
+import { signupSummary } from '@/lib/signup-summary';
 import hdChart from '@/lib/hd-chart';
 import {
   shadowNames,
@@ -144,6 +145,7 @@ export default function AdminDetailPage({
           {subscriber.last_name ? subscriber.last_name : ''}
         </h1>
         <p className={styles.subtitle}>{subscriber.email}</p>
+        <p className={styles.subtitle}>{signupSummary(subscriber)}</p>
         <Link
           href={`/see-your-design/${subscriber.id}?preview=true`}
           className={styles.publicLink}
