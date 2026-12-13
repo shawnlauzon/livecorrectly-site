@@ -11,6 +11,7 @@ import { track } from "@/lib/analytics";
 import ChartLinkRequest from "@/components/chart-link-request";
 import TrackedLink from "@/components/tracked-link";
 import { offerThanksPath, STARTER } from "@/lib/offers";
+import { attributionFromSearch, type LandingPage } from "@/lib/attribution";
 
 /** Shape returned by the Maia Mechanics places API: { [timezone]: city[] } */
 interface TimeZoneCities {
@@ -39,11 +40,19 @@ async function generateChart(details: BirthDetails): Promise<ChartRecord> {
  * (the details are already there) rather than an error. Without `offer` it's
  * the guide (/guide/thanks); with one it's a pay-first offer: the buyer is
  * offered the offer's schedule and, once saved, sent on to its thank-you page.
+ *
+ * `page` is set on a landing page (/work, /design): the form shows the Austin
+ * checkbox and records where the visitor came from (UTM values from the
+ * address, read at submit time). `id` goes on the <form>, for links to it.
  */
 export default function ChartForm({
   purchase,
+  page,
+  id,
 }: {
   purchase?: { sessionId: string | null; offer?: { id: string; scheduleUrl: string } };
+  page?: LandingPage;
+  id?: string;
 } = {}) {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
@@ -51,6 +60,7 @@ export default function ChartForm({
   // The email that already has a chart, or null
   const [emailTaken, setEmailTaken] = useState<string | null>(null);
   const [timeUnknown, setTimeUnknown] = useState(false);
+  const [austinLocal, setAustinLocal] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Set<string>>(new Set());
   const clearFieldError = (field: string) =>
     setFieldErrors((prev) => {
@@ -278,6 +288,11 @@ export default function ChartForm({
       country: birthInput.country,
     };
     try {
+      const signup = page && {
+        page,
+        ...attributionFromSearch(window.location.search),
+        austin_local: austinLocal,
+      };
       const result = await generateChart(chartDetails);
       const hd = hdChart(result.chart);
 
@@ -290,6 +305,7 @@ export default function ChartForm({
           last_name: lastName || null,
           birth_input: birthInput,
           chart: result,
+          ...(signup && { signup }),
           ...(purchase && {
             guide_purchase: {
               session_id: purchase.sessionId,
@@ -312,6 +328,7 @@ export default function ChartForm({
       track("generate_lead", {
         type: hd.type(),
         time_unknown: birthInput.timeUnknown,
+        ...(signup && { page: signup.page, utm_source: signup.utm_source }),
       });
 
       router.push(
@@ -332,6 +349,7 @@ export default function ChartForm({
   return (
     <>
       <form
+        id={id}
         className={`${styles.card} ${styles.formCard}`}
         noValidate
         onSubmit={handleBirthSubmit}
@@ -537,6 +555,22 @@ export default function ChartForm({
               </p>
             )}
           </div>
+          {page && (
+            <div className={styles.field}>
+              <div className={styles.checkrow}>
+                <input
+                  className={styles.checkbox}
+                  type="checkbox"
+                  id="austin"
+                  checked={austinLocal}
+                  onChange={(e) => setAustinLocal(e.target.checked)}
+                />
+                <label className={styles.checkLabel} htmlFor="austin">
+                  I live in or near Austin. Tell me about local events.
+                </label>
+              </div>
+            </div>
+          )}
         <button className={styles.btn} type="submit" disabled={submitting}>
           {submitting
             ? "Reading your design\u2026"

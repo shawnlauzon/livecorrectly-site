@@ -1,0 +1,158 @@
+// @vitest-environment happy-dom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { track } from '@/lib/analytics';
+import ChartForm from '@/components/chart-form';
+
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock('@/lib/analytics', () => ({ track: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+vi.mock('@/lib/generate-chart', () => ({
+  generateChart: vi.fn(async () => ({ chart: {} })),
+}));
+vi.mock('@/lib/hd-chart', () => ({ default: () => ({ type: () => 'Generator' }) }));
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const SAVED_ID = '123e4567-e89b-42d3-a456-426614174000';
+
+let container: HTMLDivElement;
+let root: Root;
+let fetchMock: ReturnType<typeof vi.fn>;
+
+function stubFetch(exists: boolean) {
+  fetchMock = vi.fn(async (input: string | URL | Request) => {
+    const url = String(input);
+    const json = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
+    if (url.includes('maiamechanics')) return json({ 'America/Chicago': ['Austin'] });
+    if (url.startsWith('/api/subscribers/check-email')) return json({ exists });
+    if (url === '/api/subscribers') return json({ id: SAVED_ID });
+    if (url === '/api/guide/purchase') return json({ ok: true });
+    throw new Error(`Unexpected fetch ${url}`);
+  });
+  vi.stubGlobal('fetch', fetchMock);
+}
+
+beforeEach(() => {
+  vi.mocked(track).mockClear();
+  push.mockClear();
+  container = document.createElement('div');
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+  vi.unstubAllGlobals();
+});
+
+const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0)); });
+
+function setValue(el: HTMLInputElement, value: string) {
+  el.value = value;
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+
+const AUSTIN_LABEL = 'I live in or near Austin. Tell me about local events.';
+
+function austinBox(): HTMLInputElement | null {
+  const label = Array.from(container.querySelectorAll('label')).find((l) => l.textContent === AUSTIN_LABEL);
+  return label ? container.querySelector<HTMLInputElement>(`#${label.htmlFor}`) : null;
+}
+
+async function fillAndSubmit(element: React.ReactElement, beforeSubmit?: () => void) {
+  act(() => root.render(element));
+  const q = (sel: string) => container.querySelector<HTMLInputElement>(sel)!;
+  setValue(q('#fname'), 'Ada');
+  setValue(q('#email'), 'ada@example.com');
+  setValue(q('#bdate'), '1990-01-02');
+  setValue(q('#btime'), '10:30');
+
+  const cityInput = q('[aria-label="Birth city"]');
+  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+  act(() => {
+    setter.call(cityInput, 'Austin');
+    cityInput.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await flush();
+  act(() => {
+    container
+      .querySelector('[role="option"]')!
+      .dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+  });
+  if (beforeSubmit) act(beforeSubmit);
+
+  act(() => {
+    container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+  });
+  await flush();
+  await flush();
+}
+
+function bodyOf(url: string): Record<string, unknown> {
+  const call = fetchMock.mock.calls.find((c) => c[0] === url)!;
+  return JSON.parse((call[1] as { body: string }).body);
+}
+
+describe('ChartForm on a landing page', () => {
+  beforeEach(() => {
+    window.history.replaceState({}, '', '/design?src=LinkedIn');
+  });
+
+  it('shows the Austin checkbox, unticked', () => {
+    act(() => root.render(<ChartForm page="design" />));
+    expect(austinBox()).not.toBeNull();
+    expect(austinBox()!.checked).toBe(false);
+  });
+
+  it('sends page, attribution and an unticked Austin box as false', async () => {
+    stubFetch(false);
+    await fillAndSubmit(<ChartForm page="design" />);
+    expect(bodyOf('/api/subscribers').signup).toEqual({
+      page: 'design',
+      utm_source: 'linkedin',
+      utm_medium: null,
+      utm_campaign: null,
+      austin_local: false,
+    });
+  });
+
+  it('sends austin_local true when ticked', async () => {
+    stubFetch(false);
+    await fillAndSubmit(<ChartForm page="design" />, () => austinBox()!.click());
+    expect((bodyOf('/api/subscribers').signup as { austin_local: boolean }).austin_local).toBe(true);
+  });
+
+  it('adds page and source to generate_lead', async () => {
+    stubFetch(false);
+    await fillAndSubmit(<ChartForm page="design" />);
+    expect(track).toHaveBeenCalledWith(
+      'generate_lead',
+      expect.objectContaining({ page: 'design', utm_source: 'linkedin' }),
+    );
+  });
+
+  it('still goes to the design page after saving', async () => {
+    stubFetch(false);
+    await fillAndSubmit(<ChartForm page="work" />);
+    expect(push).toHaveBeenCalledWith(`/see-your-design/${SAVED_ID}?from=form`);
+  });
+
+  it('puts the given id on the form', () => {
+    act(() => root.render(<ChartForm page="work" id="signup" />));
+    expect(container.querySelector('form')!.id).toBe('signup');
+  });
+});
+
+describe('ChartForm on a purchase thank-you page', () => {
+  it('has no Austin checkbox and sends no signup fields', async () => {
+    stubFetch(false);
+    await fillAndSubmit(<ChartForm purchase={{ sessionId: 'cs_test_abc' }} />);
+    expect(austinBox()).toBeNull();
+    expect(bodyOf('/api/subscribers')).not.toHaveProperty('signup');
+    expect(track).toHaveBeenCalledWith('generate_lead', { type: 'Generator', time_unknown: false });
+  });
+});
