@@ -153,7 +153,7 @@ describe('ChartForm while saving', () => {
     window.history.replaceState({}, '', '/design');
     // Hold the save open so the button stays in its busy state
     const pending = new Promise(() => {});
-    const base = fetchMock.getMockImplementation()!;
+    const base = fetchMock.getMockImplementation() as (input: string | URL | Request, init?: RequestInit) => unknown;
     fetchMock.mockImplementation((input: string | URL | Request, init?: RequestInit) =>
       String(input) === '/api/subscribers' ? pending : base(input, init),
     );
