@@ -7,6 +7,7 @@ import { getWelcomeEmail } from '@/lib/email/welcome';
 import { syncContactToResend } from '@/lib/resend/contacts';
 import { isCheckoutSessionId, findOffer, isPayFirst } from '@/lib/offers';
 import { confirmPurchase } from '@/lib/email/purchase';
+import { signupFieldsFromBody } from '@/lib/attribution';
 
 export async function POST(request: NextRequest) {
   try {
@@ -60,6 +61,7 @@ export async function POST(request: NextRequest) {
         country: birth_input.country,
       },
       chart,
+      signup: signupFieldsFromBody(body.signup),
     });
 
     // Parse chart once — used for both Resend contact sync and welcome email

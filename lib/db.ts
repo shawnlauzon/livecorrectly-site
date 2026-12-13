@@ -4,6 +4,7 @@ import { BirthInput, EmailStatus, Subscriber, EmailSend, EmailEvent, EmailEventT
 import type { ChartGroup, ChartRecord } from './types/chart';
 import type { RawNewsletterIssue, LiquidSectionMap } from '@/lib/newsletter/loader';
 import { ONE_OFF_NUMBER_BASE } from '@/lib/newsletter/one-off';
+import type { SignupFields } from '@/lib/attribution';
 
 /** A redirect rule mapping a slug + chart property to a destination URL. */
 export interface RedirectRule {
@@ -159,15 +160,22 @@ export async function createSubscriber(data: {
   last_name: string | null;
   birth_input: BirthInput;
   chart: unknown;
+  /** Landing-page attribution and Austin opt-in; null for other signups. */
+  signup: SignupFields | null;
 }): Promise<Subscriber> {
   const db = getDb();
   const result = await db`
     INSERT INTO subscribers (
-      email, first_name, last_name, birth_input, chart, next_step
+      email, first_name, last_name, birth_input, chart, next_step,
+      utm_source, utm_medium, utm_campaign, page, austin_local
     ) VALUES (
       ${data.email}, ${data.first_name}, ${data.last_name},
-      ${JSON.stringify(data.birth_input)}, ${JSON.stringify(data.chart)}, 1
+      ${JSON.stringify(data.birth_input)}, ${JSON.stringify(data.chart)}, 1,
+      ${data.signup?.utm_source ?? null}, ${data.signup?.utm_medium ?? null},
+      ${data.signup?.utm_campaign ?? null}, ${data.signup?.page ?? null},
+      ${data.signup?.austin_local ?? null}
     )
+    -- utm_*, page and austin_local are left out on purpose: the first answer wins
     ON CONFLICT (email) DO UPDATE SET
       first_name = EXCLUDED.first_name,
       last_name = EXCLUDED.last_name,

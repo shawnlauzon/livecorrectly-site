@@ -15,6 +15,11 @@ const subscriber: Subscriber = {
   email_status_at: null,
   unsub_token: '22222222-2222-2222-2222-222222222222',
   created_at: '2026-01-01T00:00:00Z',
+  utm_source: 'linkedin',
+  utm_medium: 'social',
+  utm_campaign: null,
+  page: 'work',
+  austin_local: true,
 };
 
 describe('toPublicSubscriber', () => {
