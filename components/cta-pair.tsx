@@ -49,7 +49,7 @@ export default function CtaPair({
     <>
       <Link
         className="btn"
-        href="/see-your-design"
+        href="/design"
         onClick={() => track('cta_click', { location })}
       >
         See how you&rsquo;re designed (free)

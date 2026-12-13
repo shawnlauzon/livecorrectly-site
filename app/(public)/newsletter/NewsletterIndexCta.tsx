@@ -28,7 +28,7 @@ export default function NewsletterIndexCta({ sendDay, subscribed }: NewsletterIn
       <p>
         {cadence}{" "}
         <Link
-          href="/see-your-design"
+          href="/design"
           onClick={() => track("cta_click", { location: "newsletter_index" })}
         >
           Get your free chart

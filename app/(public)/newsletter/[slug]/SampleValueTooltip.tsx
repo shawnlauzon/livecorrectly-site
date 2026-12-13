@@ -93,7 +93,7 @@ export default function SampleValueTooltip({ html, sampleCareerDesign }: SampleV
         >
           Written for a sample {sampleCareerDesign}.{' '}
           <Link
-            href="/see-your-design"
+            href="/design"
             onClick={() => track('cta_click', { location: 'newsletter_sample_tooltip' })}
           >
             Get your free chart

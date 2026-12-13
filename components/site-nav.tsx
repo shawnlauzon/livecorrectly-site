@@ -61,7 +61,7 @@ export default async function SiteNav({
             ) : (
               <TrackedLink
                 className={styles.button}
-                href="/see-your-design"
+                href="/design"
                 event="cta_click"
                 params={{ location: "nav" }}
               >

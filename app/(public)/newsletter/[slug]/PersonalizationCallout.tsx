@@ -23,7 +23,7 @@ export default function PersonalizationCallout({ sampleCareerDesign, slug }: Per
       </p>
       <p>
         <Link
-          href="/see-your-design"
+          href="/design"
           onClick={() => track('cta_click', { location: 'newsletter_sample_banner' })}
         >
           Get your free chart

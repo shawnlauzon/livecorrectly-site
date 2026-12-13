@@ -74,7 +74,7 @@ export default async function WorkWithMePage({
                 ) : (
                   <>
                     Not sure where you are?{" "}
-                    <Link className="link" href="/see-your-design">
+                    <Link className="link" href="/design">
                       See how you&rsquo;re designed
                     </Link>
                     , and I&rsquo;ll email you when your dates come up.

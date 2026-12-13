@@ -14,7 +14,7 @@ export default function NewsletterCta() {
       </p>
       <Link
         className="btn"
-        href="/see-your-design"
+        href="/design"
         onClick={() => track("cta_click", { location: "newsletter_issue" })}
       >
         Get your free chart

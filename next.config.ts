@@ -42,10 +42,18 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      // The signup now lives at /design. Exact paths only: the design pages
+      // at /see-your-design/<id> stay where they are. Next keeps the query
+      // string, so ?src= and UTM values survive the redirect.
       {
         source: '/chart',
-        destination: '/see-your-design',
-        permanent: false,
+        destination: '/design',
+        permanent: true,
+      },
+      {
+        source: '/see-your-design',
+        destination: '/design',
+        permanent: true,
       },
     ];
   },
