@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { existsSync } from 'node:fs';
 
 // next/font only works inside Next's compiler; the layout only needs a class name from it.
 vi.mock('next/font/google', () => {
@@ -10,8 +11,8 @@ import { HOME_HEADING } from '@/lib/home-heading';
 import { LANDING } from '@/lib/landing/content';
 import { PRODUCTION_URL } from '@/lib/site-url';
 import { metadata } from '@/app/layout';
-import * as home from '@/app/(public)/opengraph-image';
-import * as homeTwitter from '@/app/(public)/twitter-image';
+import * as home from '@/app/(public)/(home)/opengraph-image';
+import * as homeTwitter from '@/app/(public)/(home)/twitter-image';
 import * as work from '@/app/(public)/work/opengraph-image';
 import * as workTwitter from '@/app/(public)/work/twitter-image';
 import * as design from '@/app/(public)/design/opengraph-image';
@@ -42,6 +43,13 @@ describe('link previews', () => {
       }
     });
   }
+
+  it('keeps the home image to the home page, so other pages don’t inherit it', () => {
+    // An image file in app/(public)/ would apply to every public page (newsletter issues, /privacy…)
+    for (const f of ['opengraph-image.tsx', 'twitter-image.tsx']) {
+      expect(existsSync(`app/(public)/${f}`)).toBe(false);
+    }
+  });
 
   it('renders a PNG', async () => {
     const res = await renderOgImage('Find out what you’re built for at work');
