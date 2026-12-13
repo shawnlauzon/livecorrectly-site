@@ -147,6 +147,21 @@ describe('ChartForm on a landing page', () => {
   });
 });
 
+describe('ChartForm while saving', () => {
+  it('says it is working out the design', async () => {
+    stubFetch(false);
+    window.history.replaceState({}, '', '/design');
+    // Hold the save open so the button stays in its busy state
+    const pending = new Promise(() => {});
+    const base = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation((input: string | URL | Request, init?: RequestInit) =>
+      String(input) === '/api/subscribers' ? pending : base(input, init),
+    );
+    await fillAndSubmit(<ChartForm page="design" />);
+    expect(container.querySelector('button[type="submit"]')!.textContent).toBe('Working out your design…');
+  });
+});
+
 describe('ChartForm on a purchase thank-you page', () => {
   it('has no Austin checkbox and sends no signup fields', async () => {
     stubFetch(false);

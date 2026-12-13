@@ -53,9 +53,15 @@ export default function PrivacyPage() {
               result is stored so you can view it.
             </li>
             <li>
-              <strong>Email communication.</strong> If you provide your email, we
-              may send you a short welcome series about your chart. Every email
-              includes an unsubscribe link. We use Resend as our email provider.
+              <strong>Email communication.</strong> I send you a short welcome
+              series about your design, then a weekly letter, including offers
+              timed to your design. Every email includes an unsubscribe link. We
+              use Resend as our email provider.
+            </li>
+            <li>
+              <strong>Where you came from.</strong> When you sign up, I note the
+              link that brought you (for example, LinkedIn or Instagram) so I know
+              which places people find me through.
             </li>
             <li>
               <strong>Analytics.</strong> Aggregated, anonymized analytics data

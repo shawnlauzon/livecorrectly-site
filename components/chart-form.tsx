@@ -573,7 +573,7 @@ export default function ChartForm({
           )}
         <button className={styles.btn} type="submit" disabled={submitting}>
           {submitting
-            ? "Reading your design\u2026"
+            ? "Working out your design\u2026"
             : purchase
               ? "Send my details"
               : "See my design"}
