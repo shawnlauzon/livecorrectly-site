@@ -40,7 +40,7 @@
 - `generate_lead` gets `page` and `utm_source` params.
 - Admin subscriber detail shows the four values.
 
-## Privacy page (copy branch)
+## Privacy page
 
 - "Email communication" becomes Shawn's approved wording: "I send you a short welcome series about your design, then a weekly letter, including offers timed to your design. Every email includes an unsubscribe link. We use Resend as our email provider."
 - New item "Where you came from": "When you sign up, I note the link that brought you (for example, LinkedIn or Instagram) so I know which places people find me through."
@@ -72,11 +72,9 @@
 - `opengraph-image.tsx` (and twitter image) for `/`, `/work`, `/design`, generated with `ImageResponse`, size 1200 × 627: ground background, heading in Fraunces in ink, "Live Correctly" wordmark with plum "Correctly". Heading text read from the same content object the page uses (single source). Home image uses the home heading "You've tried it their way. Now do it yours."
 - Each landing page sets its own title/description for previews.
 
-## Branches
+## Branch
 
-- `landing-pages`: the whole build above, with the brief's copy.
-- `landing-pages-copy` (on top of it): changes to existing copy — the form's loading text "Reading your design…" → "Working out your design…" (Shawn's wording), and any of Shawn's later wording changes.
-- Push both to GitHub; no merge.
+- One branch, `landing-pages`, holding the build and the copy changes (loading text "Working out your design…", privacy wording). Shawn first asked for copy on a separate branch, then chose one. Pushed to GitHub; no merge.
 
 ## Left to the builder
 
