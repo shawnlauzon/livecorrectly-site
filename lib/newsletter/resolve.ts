@@ -2,6 +2,7 @@ import { Liquid } from 'liquidjs';
 import type { EmailChartData } from '@/lib/hd-chart/parse-for-email';
 import { functionToCenterIndex } from '@/lib/hd-chart/constants';
 import { formatDuration, getNearestLargeCycle } from '@/lib/returns';
+import { getYearlyCycle } from '@/lib/yearly-cycle';
 import type { LiquidSectionMap } from './loader';
 import { LIBRARY_URL_VAR, replaceLibraryBlock, replaceLibraryUrl } from './library-block';
 import { SHARE_URL_VAR, replaceShareUrl } from './share';
@@ -56,21 +57,48 @@ function topShadowFunction(chart: EmailChartData): string {
 }
 
 /**
- * The nearest milestone as of the moment this runs: the next one once it is
- * 3.5 years away or less, otherwise the one just passed (see
- * getNearestLargeCycle). Its BG5 name ("30 Year"), whether it is "upcoming"
- * or "past", and the time until or since it. Every chart with cycle dates has
- * one. Time-dependent, so a value is only as fresh as the render or contact sync.
+ * The nearest milestone as of `asOf`: the next one once it is 3.5 years away
+ * or less, otherwise the one just passed (see getNearestLargeCycle). Its BG5
+ * name ("30 Year"), whether it is "upcoming" or "past", and the time until or
+ * since it. Every chart with cycle dates has one.
  */
-function milestoneValues(chart: EmailChartData) {
-  const now = new Date();
-  const nearest = getNearestLargeCycle(chart.cycles, now);
+function milestoneValues(chart: EmailChartData, asOf: Date) {
+  const nearest = getNearestLargeCycle(chart.cycles, asOf);
   return {
     nearest_milestone: nearest?.bg5Name ?? '',
-    nearest_milestone_timing: nearest ? (nearest.date > now ? 'upcoming' : 'past') : '',
-    time_to_nearest_milestone: nearest ? formatDuration(nearest.date, now) : '',
+    nearest_milestone_timing: nearest ? (nearest.date > asOf ? 'upcoming' : 'past') : '',
+    time_to_nearest_milestone: nearest ? formatDuration(nearest.date, asOf) : '',
   };
 }
+
+/**
+ * The yearly-cycle phase on the day of `asOf` (see getYearlyCycle), and the
+ * whole days since the birthday (in the month after it) or until the next one.
+ * Empty when the chart has no birth and Design times.
+ */
+function yearlyCycleValues(chart: EmailChartData, asOf: Date) {
+  const cycle = getYearlyCycle(chart.birthTime, asOf);
+  return {
+    yearly_cycle: cycle?.phase ?? '',
+    days_from_birthday: cycle ? String(cycle.days) : '',
+  };
+}
+
+/**
+ * Liquid variables whose value depends on the day (milestone, yearly cycle).
+ * They are not shared contact properties: a contact has one value per
+ * property, and any later sync (a manual send, a contacts sync, another
+ * schedule) would overwrite it before a scheduled broadcast goes out. In a
+ * broadcast each becomes a property of the issue instead (see
+ * replaceLiquidOutputTags), worked out as of the send time when scheduling.
+ */
+export const TIME_DEPENDENT_VARS = new Set([
+  'nearest_milestone',
+  'nearest_milestone_timing',
+  'time_to_nearest_milestone',
+  'yearly_cycle',
+  'days_from_birthday',
+]);
 
 /**
  * Contact property registry for {{{contact.key}}} template variables in newsletter markdown.
@@ -78,7 +106,8 @@ function milestoneValues(chart: EmailChartData) {
  * Each key becomes a Resend contact property (synced before newsletter sends)
  * and a web-resolvable template variable. To add a new property, just add a new entry here.
  *
- * Values are extracted from the subscriber's parsed chart data.
+ * Values are extracted from the subscriber's parsed chart data. Values that
+ * change with the day don't belong here (see TIME_DEPENDENT_VARS).
  */
 const contactProperties: Record<string, (chart: EmailChartData) => string> = {
   career_type:                 chart => chart.careerDesign,
@@ -99,9 +128,6 @@ const contactProperties: Record<string, (chart: EmailChartData) => string> = {
   quality_conscious_name:      chart => chart.qualityConsciousName ?? '',
   quality_unconscious:         chart => chart.qualityUnconscious?.toString() ?? '',
   quality_unconscious_name:    chart => chart.qualityUnconsciousName ?? '',
-  nearest_milestone:           chart => milestoneValues(chart).nearest_milestone,
-  nearest_milestone_timing:    chart => milestoneValues(chart).nearest_milestone_timing,
-  time_to_nearest_milestone:   chart => milestoneValues(chart).time_to_nearest_milestone,
 };
 
 export default contactProperties;
@@ -288,7 +314,7 @@ export interface DerivedProperty {
   propertyKey: string;
   /** Base variable name from the Liquid tag, e.g. "career_type" */
   baseVar: string;
-  /** Liquid filter name (minus default:), e.g. "capitalize" */
+  /** Liquid filter name (minus default:), e.g. "capitalize"; '' for none (a time-dependent variable) */
   filter: string;
 }
 
@@ -343,6 +369,13 @@ function parseFilterChain(filterStr: string): {
   return { defaultValue, otherFilter };
 }
 
+/** A fallback value with the tag's filter applied, for Resend's `|fallback` syntax. */
+function applyTextFilter(value: string, filter: string): string {
+  if (filter === 'capitalize') return value.charAt(0).toUpperCase() + value.slice(1);
+  if (filter === 'downcase') return value.toLowerCase();
+  return value;
+}
+
 /**
  * Replace Liquid output tags with Resend contact property syntax.
  *
@@ -354,6 +387,10 @@ function parseFilterChain(filterStr: string): {
  * - `default:` + filter: `{{ first_name | default: 'there' | capitalize }}` →
  *   `{{{contact.first_name_capitalized|There}}}` (derived property with capitalized default)
  *
+ * - A time-dependent variable (TIME_DEPENDENT_VARS) becomes a property of the
+ *   issue, filter or not: `{{ days_from_birthday }}` → `{{{contact.n1_07_days_from_birthday}}}`
+ *   (`issuePrefix` = "n1_07"), pre-computed per subscriber as of the send time.
+ *
  * Template vars (firstName, appUrl, chartUrl) are left untouched.
  *
  * @returns Updated template, any new dynamic sections, derived properties, and updated section map
@@ -361,6 +398,8 @@ function parseFilterChain(filterStr: string): {
 export function replaceLiquidOutputTags(
   template: string,
   existingMap: LiquidSectionMap,
+  /** The issue's property prefix, n{newsletterId}_{NN} */
+  issuePrefix: string,
 ): { template: string; sections: DynamicSection[]; derivedProperties: DerivedProperty[]; sectionMap: LiquidSectionMap } {
   const sections: DynamicSection[] = [];
   const derivedProperties: DerivedProperty[] = [];
@@ -373,6 +412,19 @@ export function replaceLiquidOutputTags(
   const replaced = template.replace(LIQUID_OUTPUT_RE, (match, varName: string, filterStr?: string) => {
     // Skip template variables — handled by replaceVars()
     if (TEMPLATE_VARS.has(varName)) return match;
+
+    if (TIME_DEPENDENT_VARS.has(varName)) {
+      const { defaultValue, otherFilter } = parseFilterChain(filterStr ?? '');
+      const filter = otherFilter ?? '';
+      const issueKey = `${issuePrefix}_${varName}${filter ? `_${filter}d` : ''}`;
+      if (!derivedKeysSeen.has(issueKey)) {
+        derivedKeysSeen.add(issueKey);
+        derivedProperties.push({ propertyKey: issueKey, baseVar: varName, filter });
+      }
+      return defaultValue !== undefined
+        ? `{{{contact.${issueKey}|${applyTextFilter(defaultValue, filter)}}}}`
+        : `{{{contact.${issueKey}}}}`;
+    }
 
     const resendField = RESEND_IDENTITY_MAP[varName];
     const isContactProp = KNOWN_CONTACT_KEYS.has(varName);
@@ -403,12 +455,7 @@ export function replaceLiquidOutputTags(
           derivedProperties.push({ propertyKey: derivedKey, baseVar, filter: otherFilter });
         }
         // Apply the filter to the default value for the fallback
-        const transformedDefault = otherFilter === 'capitalize'
-          ? defaultValue.charAt(0).toUpperCase() + defaultValue.slice(1)
-          : otherFilter === 'downcase'
-            ? defaultValue.toLowerCase()
-            : defaultValue;
-        return `{{{contact.${derivedKey}|${transformedDefault}}}}`;
+        return `{{{contact.${derivedKey}|${applyTextFilter(defaultValue, otherFilter)}}}}`;
       }
 
       // default: only — use Resend's native fallback syntax
@@ -508,6 +555,7 @@ export function extractDynamicSections(
   const outputResult = replaceLiquidOutputTags(
     afterConditionals,
     currentMap,
+    nlPrefix,
   );
 
   // Merge results
@@ -539,6 +587,8 @@ export function buildLiquidContext(
   chart: EmailChartData,
   mode: 'web' | 'email' = 'email',
   engagement?: EngagementData | null,
+  /** Time-dependent values (milestone, yearly cycle) are as of this moment */
+  asOf: Date = new Date(),
 ): Record<string, unknown> {
   const ctx: Record<string, unknown> = {
     mode,
@@ -561,7 +611,8 @@ export function buildLiquidContext(
     quality_conscious_name: chart.qualityConsciousName ?? '',
     quality_unconscious: chart.qualityUnconscious?.toString() ?? '',
     quality_unconscious_name: chart.qualityUnconsciousName ?? '',
-    ...milestoneValues(chart),
+    ...milestoneValues(chart, asOf),
+    ...yearlyCycleValues(chart, asOf),
 
     // Both quality names, for `{% if qualities contains "Influencer" %}`
     // (true whether the quality is conscious or unconscious)
@@ -653,7 +704,9 @@ function protectTemplateVars(html: string): string {
  */
 function highlightChartOutputTags(html: string): string {
   return html.replace(LIQUID_OUTPUT_RE, (match, varName: string) =>
-    KNOWN_CONTACT_KEYS.has(varName) ? `<mark class="sample-value">${match}</mark>` : match,
+    KNOWN_CONTACT_KEYS.has(varName) || TIME_DEPENDENT_VARS.has(varName)
+      ? `<mark class="sample-value">${match}</mark>`
+      : match,
   );
 }
 
@@ -678,6 +731,8 @@ export async function resolveLiquid(
     engagement?: EngagementData | null;
     /** Wrap chart-variable output in `<mark class="sample-value">` (sample-chart web view) */
     highlightChartValues?: boolean;
+    /** Time-dependent values are as of this moment (default: now) */
+    asOf?: Date;
   },
 ): Promise<string> {
   if (!hasLiquidConditionals(html) && !hasLiquidOutputTags(html)) {
@@ -685,7 +740,7 @@ export async function resolveLiquid(
   }
 
   const ctx: Record<string, unknown> = options?.chart
-    ? buildLiquidContext(options.chart, options?.mode ?? 'email', options?.engagement)
+    ? buildLiquidContext(options.chart, options?.mode ?? 'email', options?.engagement, options?.asOf)
     : { mode: (options?.mode ?? 'email') as string };
 
   // If no chart but engagement is provided, still add engagement flags
@@ -729,8 +784,9 @@ export async function renderDynamicSection(
   sectionHtml: string,
   chart: EmailChartData,
   engagement?: EngagementData | null,
+  asOf?: Date,
 ): Promise<string> {
-  const context = buildLiquidContext(chart, 'email', engagement);
+  const context = buildLiquidContext(chart, 'email', engagement, asOf);
   const decoded = protectTemplateVars(boxConditionalSections(normalizeLiquidTags(sectionHtml), 'email'));
   const resolved = await engine.parseAndRender(decoded, context);
 
@@ -754,6 +810,8 @@ export async function buildDynamicContactProperties(
   newsletterId: number,
   existingMap?: LiquidSectionMap | null,
   engagement?: EngagementData | null,
+  /** Time-dependent values are as of this moment: the send time when scheduling */
+  asOf?: Date,
 ): Promise<Record<string, string>> {
   const { sections } = extractDynamicSections(html, newsletterNumber, newsletterId, existingMap);
   const properties: Record<string, string> = {};
@@ -763,6 +821,7 @@ export async function buildDynamicContactProperties(
       section.source,
       chart,
       engagement,
+      asOf,
     );
   }
 
@@ -784,10 +843,12 @@ export async function computeDerivedPropertyValues(
   firstName?: string,
   lastName?: string,
   email?: string,
+  /** Time-dependent values are as of this moment: the send time when scheduling */
+  asOf?: Date,
 ): Promise<Record<string, string>> {
   if (derivedProperties.length === 0) return {};
 
-  const ctx = buildLiquidContext(chart, 'email');
+  const ctx = buildLiquidContext(chart, 'email', null, asOf);
 
   // Add identity fields
   if (firstName !== undefined) {
@@ -806,8 +867,8 @@ export async function computeDerivedPropertyValues(
   const result: Record<string, string> = {};
 
   for (const dp of derivedProperties) {
-    // Build a Liquid template that applies the filter to the base variable
-    const liquidTemplate = `{{ ${dp.baseVar} | ${dp.filter} }}`;
+    // Build a Liquid template that applies the filter (if any) to the base variable
+    const liquidTemplate = dp.filter ? `{{ ${dp.baseVar} | ${dp.filter} }}` : `{{ ${dp.baseVar} }}`;
     const value = await engine.parseAndRender(liquidTemplate, ctx);
     result[dp.propertyKey] = value.trim();
   }
@@ -884,6 +945,8 @@ export async function resolveNewsletterHtml(
     mode?: 'web' | 'email';
     engagement?: EngagementData | null;
     highlightChartValues?: boolean;
+    /** Time-dependent values are as of this moment (default: now) */
+    asOf?: Date;
   },
 ): Promise<string> {
   let result = await resolveLiquid(html, {
@@ -894,6 +957,7 @@ export async function resolveNewsletterHtml(
     email: options.email,
     engagement: options.engagement,
     highlightChartValues: options.highlightChartValues,
+    asOf: options.asOf,
   });
 
   result = resolveContactVars(result, options.chart ?? null);

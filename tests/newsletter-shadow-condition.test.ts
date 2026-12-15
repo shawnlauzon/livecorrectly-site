@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { resolveLiquid } from '@/lib/newsletter/resolve';
-import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
+import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import type { ChartRecord } from '@/lib/types/chart';
 import shawnsChartData from './fixtures/shawns-chart.json';
 
 // Shawn's shadows: Overcompensating (top), Touchy & nervous, Mentally defensive,
 // Losing focus, Trying to be the star.
 const record = shawnsChartData[0] as unknown as { chart: ChartRecord };
-const chart = parseChartForEmail(record.chart.chart);
+const chart = parseChartRecordForEmail(record.chart);
 
 const render = (condition: string) =>
   resolveLiquid(`{% if ${condition} %}YES{% else %}NO{% endif %}`, { chart });

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { resolveLiquid, buildContactPropertyValues } from '@/lib/newsletter/resolve';
-import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
+import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import { getNearestLargeCycle, LARGE_CYCLES } from '@/lib/returns';
 import type { ChartRecord, Cycles } from '@/lib/types/chart';
 import { EMAIL_FIELDS } from '@/lib/newsletter/email-fields';
@@ -8,7 +8,7 @@ import shawnsChartData from './fixtures/shawns-chart.json';
 
 // Shawn's cycles: Saturn 2003, Uranus 2017, Chiron 2024-04-22, Second Saturn 2032-07-07.
 const record = shawnsChartData[0] as unknown as { chart: ChartRecord };
-const chart = parseChartForEmail(record.chart.chart);
+const chart = parseChartRecordForEmail(record.chart);
 
 const NOW = new Date('2026-10-02T12:00:00Z');
 
@@ -73,13 +73,9 @@ describe('nearest milestone conditions', () => {
     expect(await render('nearest_milestone_timing == "upcoming"')).toBe('YES');
   });
 
-  it('are contact properties for Resend sends', () => {
+  it('are not shared contact properties (a broadcast gets them per issue, as of the send)', () => {
     vi.setSystemTime(NOW);
-    expect(buildContactPropertyValues(chart)).toMatchObject({
-      nearest_milestone: '50 Year',
-      nearest_milestone_timing: 'past',
-      time_to_nearest_milestone: '2 years, 5 months',
-    });
+    expect(buildContactPropertyValues(chart)).not.toHaveProperty('nearest_milestone');
   });
 });
 

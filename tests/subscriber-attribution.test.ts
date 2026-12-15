@@ -15,7 +15,7 @@ vi.mock('@/lib/email/send', () => ({
 }));
 vi.mock('@/lib/resend/contacts', () => ({ syncContactToResend: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('@/lib/hd-chart/parse-for-email', () => ({
-  parseChartForEmail: vi.fn(() => ({ type: 'Generator' })),
+  parseChartRecordForEmail: vi.fn(() => ({ type: 'Generator' })),
 }));
 
 const subscriber = {

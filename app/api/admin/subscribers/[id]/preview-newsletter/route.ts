@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkAdminPassword } from '@/lib/admin-auth';
 import { getSubscriberById } from '@/lib/db';
-import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
+import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import { buildUnsubscribeUrl } from '@/lib/email/send';
 import { getNewsletterHtml, getNewsletterSubject, getNewsletterIssueNumbers } from '@/lib/newsletter/email';
 import { getNewsletterIssue } from '@/lib/newsletter/email-loader';
@@ -64,7 +64,7 @@ export async function GET(
       return NextResponse.json({ error: 'Subscriber not found' }, { status: 404 });
     }
 
-    const chart = parseChartForEmail(subscriber.chart.chart);
+    const chart = parseChartRecordForEmail(subscriber.chart);
     const subject = await getNewsletterSubject(step, subscriber.first_name, subscriber.id);
     const unsubscribeUrl = buildUnsubscribeUrl(subscriber.unsub_token, `newsletter_${step}`);
 

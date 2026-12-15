@@ -33,7 +33,7 @@ import {
   getBroadcastSender,
 } from '@/lib/resend/broadcasts';
 import { getResendClient, createPropertyIfMissing, deleteNewsletterProperties } from '@/lib/resend/contacts';
-import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
+import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import { nextRegularSendAt, zonedDateString } from '@/lib/newsletter/cadence';
 import { getNoteForSend } from '@/lib/newsletter/notes';
 import { planAudience, autoSegmentName } from '@/lib/newsletter/audience';
@@ -255,14 +255,17 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  // The note for the send day is rendered into the HTML now, so the send keeps
-  // the note as it was at schedule time
-  const noteDay = isTest
+  // The send day (a test send stands in for the next regular send). Its note
+  // is rendered into the HTML now, so the send keeps the note as it was at
+  // schedule time; time-dependent values (yearly cycle, milestone) are worked
+  // out as of it, so they are right when the email arrives
+  const sendDay = isTest
     ? (publication ? nextRegularSendAt(publication) : null)
     : scheduledDate;
-  const note = noteDay
-    ? (await getNoteForSend(1, noteDay, publication?.timezone ?? timezone))?.body
+  const note = sendDay
+    ? (await getNoteForSend(1, sendDay, publication?.timezone ?? timezone))?.body
     : undefined;
+  const asOf = sendDay ?? new Date();
 
   // --- Validation passed — switch to streaming NDJSON ---
 
@@ -312,6 +315,7 @@ export async function POST(request: NextRequest) {
             subscribers,
             scheduledDate: scheduledDate!,
             note,
+            asOf,
           });
           return;
         }
@@ -393,7 +397,7 @@ export async function POST(request: NextRequest) {
               );
               continue;
             }
-            const chart = parseChartForEmail(subscriber.chart.chart);
+            const chart = parseChartRecordForEmail(subscriber.chart);
             const engagement: EngagementData = {
               newsletters: engagementBySubscriber.get(subscriber.id) ?? new Map(),
             };
@@ -404,6 +408,7 @@ export async function POST(request: NextRequest) {
               raw.newsletterId,
               storedMap,
               engagement,
+              asOf,
             );
 
             // Compute derived property values (from Liquid filters like capitalize)
@@ -413,6 +418,7 @@ export async function POST(request: NextRequest) {
               subscriber.first_name,
               subscriber.last_name ?? undefined,
               subscriber.email,
+              asOf,
             );
 
             // Sections are rendered per subscriber, so their links get the real id
@@ -730,9 +736,16 @@ async function removeEphemeralSegments(): Promise<void> {
 async function scheduleDirectSends(
   emit: (event: ScheduleEvent) => void,
   setStep: (step: ScheduleStepId) => void,
-  opts: { newsletterNumber: number; subscribers: Subscriber[]; scheduledDate: Date; note?: string },
+  opts: {
+    newsletterNumber: number;
+    subscribers: Subscriber[];
+    scheduledDate: Date;
+    note?: string;
+    /** Time-dependent values are as of this moment */
+    asOf: Date;
+  },
 ): Promise<void> {
-  const { newsletterNumber, subscribers, scheduledDate, note } = opts;
+  const { newsletterNumber, subscribers, scheduledDate, note, asOf } = opts;
   const emailLabel = `newsletter_${newsletterNumber}`;
 
   for (const [step, label] of [
@@ -750,8 +763,8 @@ async function scheduleDirectSends(
   for (let i = 0; i < subscribers.length; i++) {
     const subscriber = subscribers[i];
     emit({ step: 'templates', status: 'progress', label: 'Rendering personalized emails', current: i + 1, total: subscribers.length });
-    const chart = subscriber.chart?.chart ? parseChartForEmail(subscriber.chart.chart) : null;
-    const issue = await getNewsletterIssue(newsletterNumber, subscriber.first_name, chart, subscriber.id);
+    const chart = subscriber.chart?.chart ? parseChartRecordForEmail(subscriber.chart) : null;
+    const issue = await getNewsletterIssue(newsletterNumber, subscriber.first_name, chart, subscriber.id, null, asOf);
     if (!issue) {
       throw new Error(`Failed to build newsletter #${newsletterNumber} for ${subscriber.email}`);
     }

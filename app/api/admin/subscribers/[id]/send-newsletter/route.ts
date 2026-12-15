@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { checkAdminPassword } from '@/lib/admin-auth';
 import { getSubscriberById, getNewsletterPublication } from '@/lib/db';
 import { buildUnsubscribeUrl } from '@/lib/email/send';
-import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
+import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import { getNewsletterIssueNumbers } from '@/lib/newsletter/email';
 import { getNewsletterIssue } from '@/lib/newsletter/email-loader';
 import { renderNewsletterEmail } from '@/lib/newsletter/email-template';
@@ -63,7 +63,7 @@ export async function POST(
       );
     }
 
-    const chart = parseChartForEmail(subscriber.chart.chart);
+    const chart = parseChartRecordForEmail(subscriber.chart);
     const emailLabel = `newsletter_${step}`;
     const unsubscribeUrl = buildUnsubscribeUrl(subscriber.unsub_token, emailLabel);
 

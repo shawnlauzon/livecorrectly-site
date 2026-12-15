@@ -1,4 +1,4 @@
-import type { Chart, Cycles } from '../types/chart';
+import type { BirthTime, Chart, ChartRecord, Cycles } from '../types/chart';
 import {
   types,
   strategies,
@@ -91,13 +91,16 @@ export interface EmailChartData {
   }>;
   /** Major-cycle dates from the engine (chart.cycles), or null if the chart has none */
   cycles: Cycles | null;
+  /** Birth and Design times from the chart's meta (for the yearly cycle), or null if unknown */
+  birthTime: BirthTime | null;
 }
 
 /**
  * Parse a raw chart into flat values for email templates.
  * This mirrors the old fractalhumandesign parseChart() function.
+ * `birthTime` is the record's `meta.birthData.time`, which lives outside `chart`.
  */
-export function parseChartForEmail(chart: Chart): EmailChartData {
+export function parseChartForEmail(chart: Chart, birthTime: BirthTime | null): EmailChartData {
   const typeIndex = chart.type;
   const authorityIndex = chart.authority;
 
@@ -195,5 +198,11 @@ export function parseChartForEmail(chart: Chart): EmailChartData {
       && !!chart.bridges?.bridgingChannels?.length,
     bridgeDescriptions,
     cycles: chart.cycles ?? null,
+    birthTime,
   };
+}
+
+/** Parse a stored chart record (engine output plus meta, as in `subscribers.chart`). */
+export function parseChartRecordForEmail(record: ChartRecord): EmailChartData {
+  return parseChartForEmail(record.chart, record.meta?.birthData?.time ?? null);
 }

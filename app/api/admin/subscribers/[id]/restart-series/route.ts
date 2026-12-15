@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { checkAdminPassword } from '@/lib/admin-auth';
 import { getSubscriberById, updateEmailSeries, setWelcomeResendStep } from '@/lib/db';
 import { sendWelcomeEmail, formatEmailRecipient, sendAdminNotification, buildUnsubscribeUrl } from '@/lib/email/send';
-import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
+import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import { getWelcomeSubject } from '@/lib/email/subjects';
 import { getWelcomeEmail, WELCOME_SERIES_LENGTH } from '@/lib/email/welcome';
 import hdChart from '@/lib/hd-chart';
@@ -53,7 +53,7 @@ export async function POST(
     }
 
     // Build and send welcome1
-    const chart = parseChartForEmail(subscriber.chart.chart);
+    const chart = parseChartRecordForEmail(subscriber.chart);
     const subject = getWelcomeSubject(1);
     const appUrl = process.env.APP_URL ?? 'https://www.livecorrectly.com';
     const emailLabel = 'welcome1';

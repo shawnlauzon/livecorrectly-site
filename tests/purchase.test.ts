@@ -8,7 +8,7 @@ vi.mock('@/lib/db', () => ({
   setEmailSendResendId: vi.fn(),
 }));
 vi.mock('@/lib/hd-chart/parse-for-email', () => ({
-  parseChartForEmail: vi.fn(() => ({ type: 'Generator' })),
+  parseChartRecordForEmail: vi.fn(() => ({ type: 'Generator' })),
 }));
 vi.mock('@/lib/email/send', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/email/send')>()),

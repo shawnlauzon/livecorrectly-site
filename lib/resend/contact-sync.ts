@@ -1,5 +1,5 @@
 import type { Subscriber } from '@/lib/types/subscriber';
-import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
+import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import { buildContactPropertyValues } from '@/lib/newsletter/resolve';
 
 /**
@@ -20,7 +20,7 @@ export function computeExpectedContactValues(
 
   // Chart-derived properties (from the contact-properties registry)
   if (subscriber.chart?.chart) {
-    const chart = parseChartForEmail(subscriber.chart.chart);
+    const chart = parseChartRecordForEmail(subscriber.chart);
     Object.assign(values, buildContactPropertyValues(chart));
   }
 

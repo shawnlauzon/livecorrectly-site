@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkAdminPassword } from '@/lib/admin-auth';
 import { getSubscriberById, getNewsletterEngagement, getNewsletterPublication } from '@/lib/db';
-import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
+import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import { resolveNewsletterHtml } from '@/lib/newsletter/resolve';
 import type { EngagementData } from '@/lib/newsletter/resolve';
 import { renderNewsletterEmail } from '@/lib/newsletter/email-template';
@@ -60,8 +60,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Subscriber not found' }, { status: 404 });
   }
 
-  const chartRecord = subscriber.chart?.chart;
-  const chart = chartRecord ? parseChartForEmail(chartRecord) : null;
+  const chart = subscriber.chart?.chart ? parseChartRecordForEmail(subscriber.chart) : null;
 
   // Load engagement data for newsletter conditionals (opened/sent checks)
   const engagementMap = await getNewsletterEngagement(subscriberId);

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSubscriberById, advanceEmailSeries, setWelcomeResendStep } from '@/lib/db';
 import { sendWelcomeEmail, sendAdminNotification, formatEmailRecipient, buildUnsubscribeUrl } from '@/lib/email/send';
-import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
+import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import { getWelcomeSubject } from '@/lib/email/subjects';
 import { getWelcomeEmail, WELCOME_SERIES_LENGTH } from '@/lib/email/welcome';
 
@@ -48,7 +48,7 @@ export async function POST(
     }
 
     // Immediately send Welcome1 (matching the initial signup flow)
-    const chartData = parseChartForEmail(subscriber.chart.chart);
+    const chartData = parseChartRecordForEmail(subscriber.chart);
     const appUrl = process.env.APP_URL ?? 'https://www.livecorrectly.com';
     const chartUrl = `${appUrl}/see-your-design/${subscriber.id}`;
     const emailLabel = 'welcome1';

@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { claimRepeatableEmailSend, setEmailSendResendId } from '@/lib/db';
 import type { EmailStatus, Subscriber } from '@/lib/types/subscriber';
-import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
+import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import {
   sendAdminNotification,
   sendTransactionalEmail,
@@ -77,7 +77,7 @@ export async function confirmPurchase({
   if (!claimed) return 'already_confirmed';
 
   if (notifyAdmin) {
-    const chartType = parseChartForEmail(subscriber.chart.chart).type;
+    const chartType = parseChartRecordForEmail(subscriber.chart).type;
     // Awaited so a serverless function doesn't end before it sends, but a
     // failure here must not stop the buyer's confirmation.
     await sendAdminNotification(subscriber, chartType, false, {

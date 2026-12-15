@@ -1,11 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { replaceLiquidOutputTags, computeDerivedPropertyValues, resolveLiquid } from '@/lib/newsletter/resolve';
-import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
+import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import type { ChartRecord } from '@/lib/types/chart';
 import shawnsChartData from './fixtures/shawns-chart.json';
 
 const record = shawnsChartData[0] as unknown as { chart: ChartRecord };
-const chart = parseChartForEmail(record.chart.chart);
+const chart = parseChartRecordForEmail(record.chart);
 const emptyMap = { keys: [], nextIndex: 0 };
 
 describe('downcase filter', () => {
@@ -14,13 +14,13 @@ describe('downcase filter', () => {
   });
 
   it('becomes a derived contact property for broadcasts', () => {
-    const { template, derivedProperties } = replaceLiquidOutputTags('Hi {{ first_name | downcase }}', emptyMap);
+    const { template, derivedProperties } = replaceLiquidOutputTags('Hi {{ first_name | downcase }}', emptyMap, 'n1_07');
     expect(template).toBe('Hi {{{contact.first_name_downcased}}}');
     expect(derivedProperties).toEqual([{ propertyKey: 'first_name_downcased', baseVar: 'first_name', filter: 'downcase' }]);
   });
 
   it('lowercases the default fallback for broadcasts', () => {
-    const { template } = replaceLiquidOutputTags("Hi {{ first_name | default: 'There' | downcase }}", emptyMap);
+    const { template } = replaceLiquidOutputTags("Hi {{ first_name | default: 'There' | downcase }}", emptyMap, 'n1_07');
     expect(template).toBe('Hi {{{contact.first_name_downcased|there}}}');
   });
 

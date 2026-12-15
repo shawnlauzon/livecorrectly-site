@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkAdminPassword } from '@/lib/admin-auth';
 import { getSubscriberById } from '@/lib/db';
-import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
+import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import { getWelcomeSubject, getWelcomePreview } from '@/lib/email/subjects';
 import { getWelcomeEmail, WELCOME_SERIES_LENGTH } from '@/lib/email/welcome';
 import { renderEmail, buildUnsubscribeUrl } from '@/lib/email/send';
@@ -48,7 +48,7 @@ export async function GET(
       return NextResponse.json({ error: 'Subscriber not found' }, { status: 404 });
     }
 
-    const chart = parseChartForEmail(subscriber.chart.chart);
+    const chart = parseChartRecordForEmail(subscriber.chart);
     const subject = getWelcomeSubject(step);
     const appUrl = process.env.APP_URL ?? 'https://www.livecorrectly.com';
     const unsubscribeUrl = buildUnsubscribeUrl(subscriber.unsub_token, `welcome${step}`);

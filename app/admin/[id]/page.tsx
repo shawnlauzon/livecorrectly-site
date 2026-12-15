@@ -24,7 +24,7 @@ import {
   environmentConditions,
   cognitionNames,
 } from '@/lib/hd-chart/constants';
-import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
+import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import { hangingGateDescriptions } from '@/emails/content';
 import { formatUnsubFrom } from '../utils';
 import { formatRelativeDate, formatReturnDate, getLargeCycleDates, getNextAnnualReturn } from '@/lib/returns';
@@ -1152,7 +1152,7 @@ function EmailPreviewItem({
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const detailsRef = useRef<HTMLDetailsElement>(null);
 
-  const chart = parseChartForEmail(subscriber.chart.chart);
+  const chart = parseChartRecordForEmail(subscriber.chart);
   const shadowTag = step === 1 ? chart.topShadow : null;
 
   // Auto-open and scroll into view if autoOpen is true

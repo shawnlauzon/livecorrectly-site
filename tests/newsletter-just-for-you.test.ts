@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { branchLabels } from '@/lib/newsletter/just-for-you';
 import { resolveLiquid, buildDynamicContactProperties } from '@/lib/newsletter/resolve';
-import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
+import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import type { ChartRecord } from '@/lib/types/chart';
 import shawnsChartData from './fixtures/shawns-chart.json';
 
 const record = shawnsChartData[0] as unknown as { chart: ChartRecord };
-const chart = parseChartForEmail(record.chart.chart);
+const chart = parseChartRecordForEmail(record.chart);
 const initiator = { ...chart, careerDesign: 'Initiator' };
 
 describe('branchLabels', () => {

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import hdChart from '../lib/hd-chart/index';
-import { parseChartForEmail } from '../lib/hd-chart/parse-for-email';
+import { parseChartForEmail, parseChartRecordForEmail } from '../lib/hd-chart/parse-for-email';
 import { missingGatePhrases, bridgeShadowVariants } from '../lib/hd-chart/constants';
 import type { Chart, ChartRecord } from '../lib/types/chart';
 import shawnsChartData from './fixtures/shawns-chart.json';
@@ -936,7 +936,7 @@ describe('Bridge Shadow (split-aware Bringing Traits/Strengths)', () => {
 
   describe('parseChartForEmail', () => {
     it('simple split: yourself wording with the missing gate phrase', () => {
-      const data = parseChartForEmail(simpleChart);
+      const data = parseChartForEmail(simpleChart, null);
       expect(data.topShadow).toBe('Bringing Traits/Strengths');
       expect(data.topShadowName).toBe(bridgeShadowVariants.simple.name);
       expect(data.topShadowVerb).toBe('blame yourself');
@@ -946,7 +946,7 @@ describe('Bridge Shadow (split-aware Bringing Traits/Strengths)', () => {
     });
 
     it('wide split: other-person wording with the channel', () => {
-      const data = parseChartForEmail(wideChannelChart);
+      const data = parseChartForEmail(wideChannelChart, null);
       expect(data.topShadowName).toBe('Blaming others for something missing');
       expect(data.topShadowVerb).toBe('blame others');
       expect(data.topShadowDescription).toBe(
@@ -955,7 +955,7 @@ describe('Bridge Shadow (split-aware Bringing Traits/Strengths)', () => {
     });
 
     it('very wide split: world wording with the channel', () => {
-      const data = parseChartForEmail(veryWideChart);
+      const data = parseChartForEmail(veryWideChart, null);
       expect(data.topShadowName).toBe('Blaming the world for something missing');
       expect(data.topShadowVerb).toBe('blame the world');
       expect(data.topShadowDescription).toBe(
@@ -964,7 +964,7 @@ describe('Bridge Shadow (split-aware Bringing Traits/Strengths)', () => {
     });
 
     it('falls back to a generic missing piece without bridge data', () => {
-      const data = parseChartForEmail(makeChart({ definition: 2 }));
+      const data = parseChartForEmail(makeChart({ definition: 2 }), null);
       expect(data.topShadowDescription).toBe(
         'believing everything would be better if only you had that one missing piece',
       );
@@ -972,7 +972,7 @@ describe('Bridge Shadow (split-aware Bringing Traits/Strengths)', () => {
 
     it('leaves non-split shadows unchanged', () => {
       // definition 1, Ego undefined → top shadow Willpower
-      const data = parseChartForEmail(makeChart({ definition: 1, centers: [2, 2, 2, 2, 0, 2, 2, 2, 2] }));
+      const data = parseChartForEmail(makeChart({ definition: 1, centers: [2, 2, 2, 2, 0, 2, 2, 2, 2] }), null);
       expect(data.topShadow).toBe('Willpower');
       expect(data.topShadowName).toBe('Overcompensating');
       expect(data.topShadowVerb).toBe('overcompensate');
@@ -981,7 +981,7 @@ describe('Bridge Shadow (split-aware Bringing Traits/Strengths)', () => {
 
     it('lists every shadow name in priority order', () => {
       const record = shawnsChartData[0] as unknown as { chart: ChartRecord };
-      const data = parseChartForEmail(record.chart.chart);
+      const data = parseChartRecordForEmail(record.chart);
       expect(data.shadows).toEqual([
         'Overcompensating',
         'Touchy & nervous',
@@ -993,12 +993,12 @@ describe('Bridge Shadow (split-aware Bringing Traits/Strengths)', () => {
     });
 
     it('names the bridge shadow by its split variant in the shadow list', () => {
-      expect(parseChartForEmail(wideChannelChart).shadows[0]).toBe(bridgeShadowVariants.wide.name);
-      expect(parseChartForEmail(veryWideChart).shadows[0]).toBe(bridgeShadowVariants.veryWide.name);
+      expect(parseChartForEmail(wideChannelChart, null).shadows[0]).toBe(bridgeShadowVariants.wide.name);
+      expect(parseChartForEmail(veryWideChart, null).shadows[0]).toBe(bridgeShadowVariants.veryWide.name);
     });
 
     it('has an empty shadow list when every center is defined', () => {
-      const data = parseChartForEmail(makeChart({ definition: 1, centers: [2, 2, 2, 2, 2, 2, 2, 2, 2] }));
+      const data = parseChartForEmail(makeChart({ definition: 1, centers: [2, 2, 2, 2, 2, 2, 2, 2, 2] }), null);
       expect(data.shadows).toEqual([]);
       expect(data.topShadowName).toBeNull();
     });

@@ -4,7 +4,7 @@ import { loadNewsletterIssue } from '@/lib/newsletter/loader';
 import { replaceVariables as replaceVars } from '@/lib/newsletter/template-variables';
 import { renderNewsletterEmail } from '@/lib/newsletter/email-template';
 import { getNewsletterSubject } from '@/lib/newsletter/email';
-import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
+import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import { buildContactPropertyValues } from '@/lib/newsletter/resolve';
 import { upsertContactSyncState } from '@/lib/db';
 import type { Subscriber } from '@/lib/types/subscriber';
@@ -93,7 +93,7 @@ export async function syncContactProperties(
     const properties: Record<string, string> = {};
     // Add chart-derived properties from the contact-properties registry
     if (subscriber.chart?.chart) {
-      const chart = parseChartForEmail(subscriber.chart.chart);
+      const chart = parseChartRecordForEmail(subscriber.chart);
       Object.assign(properties, buildContactPropertyValues(chart));
     }
 

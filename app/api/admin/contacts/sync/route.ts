@@ -3,7 +3,7 @@ import { checkAdminPassword } from '@/lib/admin-auth';
 import { getAllSubscribers, getSubscriberById } from '@/lib/db';
 import { syncContactToResend } from '@/lib/resend/contacts';
 import { syncContactProperties } from '@/lib/resend/broadcasts';
-import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
+import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 
 /**
  * POST /api/admin/contacts/sync
@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
     for (const subscriber of subscribers) {
       try {
         const chart = subscriber.chart?.chart
-          ? parseChartForEmail(subscriber.chart.chart)
+          ? parseChartRecordForEmail(subscriber.chart)
           : undefined;
 
         await syncContactToResend({

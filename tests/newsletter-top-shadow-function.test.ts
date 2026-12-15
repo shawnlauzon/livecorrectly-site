@@ -1,12 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import { resolveLiquid, buildContactPropertyValues } from '@/lib/newsletter/resolve';
-import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
+import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import type { ChartRecord } from '@/lib/types/chart';
 import shawnsChartData from './fixtures/shawns-chart.json';
 
 // Shawn's top shadow is Overcompensating, whose function is Willpower.
 const record = shawnsChartData[0] as unknown as { chart: ChartRecord };
-const chart = parseChartForEmail(record.chart.chart);
+const chart = parseChartRecordForEmail(record.chart);
 
 describe('top_shadow_function variable', () => {
   it('resolves to the function name of the top shadow in Liquid', async () => {

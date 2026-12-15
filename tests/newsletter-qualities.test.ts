@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { resolveLiquid, buildContactPropertyValues } from '@/lib/newsletter/resolve';
-import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
+import { parseChartForEmail, parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import { profileLineNames } from '@/lib/hd-chart/constants';
 import type { ChartRecord } from '@/lib/types/chart';
 import { EMAIL_FIELDS, QUALITY_NAMES } from '@/lib/newsletter/email-fields';
@@ -8,7 +8,7 @@ import shawnsChartData from './fixtures/shawns-chart.json';
 
 // Shawn's profile is 3/5: conscious Pioneer (3), unconscious Messenger (5).
 const record = shawnsChartData[0] as unknown as { chart: ChartRecord };
-const chart = parseChartForEmail(record.chart.chart);
+const chart = parseChartRecordForEmail(record.chart);
 
 const render = (condition: string) =>
   resolveLiquid(`{% if ${condition} %}YES{% else %}NO{% endif %}`, { chart });
@@ -32,7 +32,7 @@ describe('quality variables', () => {
   });
 
   it('are empty when the chart has no profile', async () => {
-    const noProfile = parseChartForEmail({ ...record.chart.chart, profile: undefined as unknown as number });
+    const noProfile = parseChartForEmail({ ...record.chart.chart, profile: undefined as unknown as number }, null);
     expect(buildContactPropertyValues(noProfile)).toMatchObject({
       quality_conscious: '',
       quality_conscious_name: '',

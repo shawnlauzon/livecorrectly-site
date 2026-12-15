@@ -207,6 +207,7 @@ Welcome2.PreviewProps = {
     hasChannelBridge: false,
     bridgeDescriptions: [],
     cycles: null,
+    birthTime: null,
   },
   unsubscribeUrl: 'https://www.livecorrectly.com/api/unsubscribe?token=test',
 } satisfies Welcome2Props;

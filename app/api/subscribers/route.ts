@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSubscriber, advanceEmailSeries, recordEmailSend } from '@/lib/db';
 import { sendWelcomeEmail, sendAdminNotification, formatEmailRecipient, buildUnsubscribeUrl } from '@/lib/email/send';
-import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
+import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import { getWelcomeSubject } from '@/lib/email/subjects';
 import { getWelcomeEmail } from '@/lib/email/welcome';
 import { syncContactToResend } from '@/lib/resend/contacts';
@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Parse chart once — used for both Resend contact sync and welcome email
-    const chartData = parseChartForEmail(subscriber.chart.chart);
+    const chartData = parseChartRecordForEmail(subscriber.chart);
 
     // Sync contact to Resend for newsletter targeting — fire-and-forget, must not block signup
     if (process.env.RESEND_API_KEY) {

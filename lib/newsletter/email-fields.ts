@@ -22,6 +22,7 @@ import {
   profileLineNames,
 } from '@/lib/hd-chart/constants';
 import { LARGE_CYCLES } from '@/lib/returns';
+import { YEARLY_CYCLE_PHASES } from '@/lib/yearly-cycle';
 import { SOMETHING_MISSING } from './condition-syntax';
 
 /** Deduplicate an indexed array into unique values (preserving order). */
@@ -83,4 +84,6 @@ export const EMAIL_FIELDS: EmailField[] = [
   { key: 'nearest_milestone', label: 'Nearest Milestone', values: LARGE_CYCLES.map(c => c.bg5Name) },
   { key: 'nearest_milestone_timing', label: 'Nearest Milestone Timing', values: ['upcoming', 'past'] },
   { key: 'time_to_nearest_milestone', label: 'Time to Nearest Milestone' },
+  { key: 'yearly_cycle', label: 'Yearly Cycle', values: Object.values(YEARLY_CYCLE_PHASES) },
+  { key: 'days_from_birthday', label: 'Days to or from Birthday' },
 ];

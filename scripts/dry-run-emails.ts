@@ -15,7 +15,7 @@
  */
 
 import { getWelcomeDueSubscribers, getNewsletterDueSubscribers } from '../lib/db';
-import { parseChartForEmail } from '../lib/hd-chart/parse-for-email';
+import { parseChartRecordForEmail } from '../lib/hd-chart/parse-for-email';
 import { getWelcomeEmail, WELCOME_SERIES_LENGTH } from '../lib/email/welcome';
 import { getWelcomeSubject } from '../lib/email/subjects';
 import { getNewsletterHtml, getNewsletterSubject, getMaxNewsletterIssueNumber } from '../lib/newsletter/email';
@@ -241,7 +241,7 @@ async function run(): Promise<void> {
 
     for (const subscriber of welcomeDue) {
       const step = subscriber.next_step;
-      const chart = parseChartForEmail(subscriber.chart.chart);
+      const chart = parseChartRecordForEmail(subscriber.chart);
       const subject = getWelcomeSubject(step);
       const unsubscribeUrl = buildUnsubscribeUrl(subscriber.unsub_token, `welcome${step}`);
       const emailComponent = getWelcomeEmail(step, subscriber, chart, unsubscribeUrl);
@@ -335,7 +335,7 @@ async function run(): Promise<void> {
         continue;
       }
 
-      const chart = parseChartForEmail(subscriber.chart.chart);
+      const chart = parseChartRecordForEmail(subscriber.chart);
       const subject = await getNewsletterSubject(step, subscriber.first_name, subscriber.id);
       const unsubscribeUrl = buildUnsubscribeUrl(subscriber.unsub_token, `newsletter_${step}`);
       const html = await getNewsletterHtml(step, subscriber, chart, unsubscribeUrl);

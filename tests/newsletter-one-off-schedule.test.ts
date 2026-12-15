@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import type { RawNewsletterIssue } from '../lib/newsletter/loader';
 import type { NewsletterSegment } from '../lib/db';
@@ -7,6 +7,7 @@ const broadcastsCreate = vi.fn();
 const segmentsCreate = vi.fn();
 const segmentsList = vi.fn();
 const segmentsRemove = vi.fn();
+const contactsUpdate = vi.fn();
 
 vi.mock('../lib/admin-auth', () => ({
   checkAdminPassword: vi.fn((pwd: string) => pwd === 'secret'),
@@ -39,7 +40,7 @@ vi.mock('../lib/resend/contacts', () => ({
   getResendClient: () => ({
     broadcasts: { create: broadcastsCreate },
     segments: { create: segmentsCreate, list: segmentsList, remove: segmentsRemove },
-    contacts: { update: vi.fn() },
+    contacts: { update: contactsUpdate },
   }),
   createPropertyIfMissing: vi.fn(),
   deleteNewsletterProperties: vi.fn(),
@@ -69,6 +70,10 @@ import {
 import { loadNewsletterIssue } from '../lib/newsletter/loader';
 import { addEmailsToSegment, listSegmentContacts } from '../lib/newsletter/segments';
 import { POST } from '../app/api/admin/newsletters/schedule/route';
+import { renderNewsletterForBroadcastWithHtml } from '../lib/resend/broadcasts';
+import { nextRegularSendAt } from '../lib/newsletter/cadence';
+import { getSubscriberByEmail, getNewsletterEngagementBatch } from '../lib/db';
+import shawnsChartData from './fixtures/shawns-chart.json';
 
 function issue(overrides: Partial<RawNewsletterIssue>): RawNewsletterIssue {
   return {
@@ -141,6 +146,7 @@ beforeEach(() => {
   broadcastsCreate.mockResolvedValue({ data: { id: 'bc-1' }, error: null });
   segmentsList.mockResolvedValue({ data: { data: [] }, error: null });
   segmentsRemove.mockResolvedValue({ data: {}, error: null });
+  contactsUpdate.mockResolvedValue({ data: {}, error: null });
 });
 
 describe('scheduling a one-off issue', () => {
@@ -369,5 +375,67 @@ describe('scheduling a one-off issue to everyone', () => {
     const res = await POST(scheduleRequest({ newsletterNumber: 10001, sendAt, everyone: true }));
     expect(res.status).toBe(422);
     expect(segmentsCreate).not.toHaveBeenCalled();
+  });
+});
+
+describe('time-dependent values (yearly cycle, milestone) are as of the send time', () => {
+  // Shawn: Design date Jan 10, birthday Apr 7. Scheduled on Jan 20 (Design to
+  // birthday) for May 1 (the month after the birthday).
+  const scheduledOn = new Date('2027-01-20T17:00:00Z');
+  const sendsOn = '2027-05-01T17:00:00.000Z';
+  const shawn = {
+    id: 'sub-9',
+    email: 'shawn@example.com',
+    first_name: 'Shawn',
+    last_name: null,
+    next_step: 6,
+    chart: (shawnsChartData[0] as unknown as { chart: unknown }).chart,
+  };
+  const yearlyCycleIssue = issue({
+    bodyHtml: '<p>Hi</p><p>{% if yearly_cycle == "Month after birthday" %}AFTER{% else %}BEFORE{% endif %}</p><p>{{ days_from_birthday }} days</p>',
+  });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(scheduledOn);
+    vi.mocked(loadNewsletterIssue).mockResolvedValue(yearlyCycleIssue);
+    vi.mocked(getNewsletterSubscribersByEmails).mockResolvedValue([shawn] as never);
+    vi.mocked(renderNewsletterForBroadcastWithHtml).mockResolvedValue({ html: '<p>hi</p>', subject: 'Hello' } as never);
+    vi.mocked(getNewsletterEngagementBatch).mockResolvedValue(new Map());
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const sectionValues = () =>
+    contactsUpdate.mock.calls.flatMap(([arg]) => Object.values((arg as { properties: Record<string, string> }).properties));
+
+  it('sets values shown as text as properties of the issue, as of the send time', async () => {
+    await readEvents(await POST(scheduleRequest({ newsletterNumber: 10001, sendAt: sendsOn, segmentIds: [7] })));
+    expect(contactsUpdate).toHaveBeenCalledWith(expect.objectContaining({
+      email: 'shawn@example.com',
+      properties: expect.objectContaining({ n1_10001_days_from_birthday: '24' }),
+    }));
+  });
+
+  it('renders personalized sections as of the send time', async () => {
+    const events = await readEvents(await POST(scheduleRequest({ newsletterNumber: 10001, sendAt: sendsOn, segmentIds: [7] })));
+    expect(events.find(e => e.step === 'error')).toBeUndefined();
+    const values = sectionValues();
+    expect(values.some(v => v.includes('AFTER'))).toBe(true);
+    expect(values.some(v => v.includes('BEFORE'))).toBe(false);
+  });
+
+  it('uses the next regular send time for a test send', async () => {
+    const publication = { id: 1, name: 'Permission Slip', sendWeekday: 3, sendTime: '09:00', timezone: 'America/Chicago' };
+    vi.mocked(getNewsletterPublication).mockResolvedValue(publication);
+    vi.mocked(getSubscriberByEmail).mockResolvedValue(shawn as never);
+    await readEvents(await POST(scheduleRequest({ newsletterNumber: 10001, test: true })));
+    const nextSend = nextRegularSendAt(publication, scheduledOn)!;
+    const birthday = new Date('2027-04-07T00:00:00Z'); // Apr 7, before the next send (Jan 20 + up to a week)
+    const daysUntil = Math.round((birthday.getTime() - Date.UTC(nextSend.getUTCFullYear(), nextSend.getUTCMonth(), nextSend.getUTCDate())) / 86_400_000);
+    expect(contactsUpdate).toHaveBeenCalledWith(expect.objectContaining({
+      properties: expect.objectContaining({ n1_10001_days_from_birthday: String(daysUntil) }),
+    }));
   });
 });

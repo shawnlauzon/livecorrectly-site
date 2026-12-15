@@ -118,12 +118,14 @@ export async function getNewsletterIssue(
   chart?: EmailChartData | null,
   subscriberId?: string,
   engagement?: EngagementData | null,
+  /** Time-dependent values (yearly cycle, milestone) are as of this moment (default: now) */
+  asOf?: Date,
 ): Promise<NewsletterIssue | null> {
   const raw = await loadNewsletterIssue(step);
   if (!raw) return null;
 
   if (chart) {
-    const resolvedHtml = await resolveLiquid(raw.bodyHtml, { chart, firstName, engagement });
+    const resolvedHtml = await resolveLiquid(raw.bodyHtml, { chart, firstName, engagement, asOf });
     const ps = raw.rawPs.map(p => p.trim());
 
     const newsletter: NewsletterIssue = {

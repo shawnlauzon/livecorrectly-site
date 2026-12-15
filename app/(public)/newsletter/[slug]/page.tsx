@@ -6,7 +6,7 @@ import { getWebNewsletter, getAllSlugs, getSlugRedirects } from '@/lib/newslette
 import { getSubscriberById, getNewsletterPublication } from '@/lib/db';
 import { weekdayName } from '@/lib/newsletter/cadence';
 import ResubscribePrompt from '@/components/resubscribe-prompt';
-import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
+import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import NewsletterCta from './NewsletterCta';
 import NewsletterShare from './NewsletterShare';
 import NewsletterTracker from './NewsletterTracker';
@@ -106,7 +106,7 @@ export default async function NewsletterIssuePage({
         ? `${subscriber.first_name} ${subscriber.last_name}`
         : subscriber.first_name;
       if (subscriber.chart) {
-        chart = parseChartForEmail(subscriber.chart.chart);
+        chart = parseChartRecordForEmail(subscriber.chart);
       }
     }
   }

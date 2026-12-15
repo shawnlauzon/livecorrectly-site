@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { resolveLiquid } from '@/lib/newsletter/resolve';
-import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
+import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import { functionToCenterIndex } from '@/lib/hd-chart/constants';
 import type { ChartRecord } from '@/lib/types/chart';
 import {
@@ -16,7 +16,7 @@ import shawnsChartData from './fixtures/shawns-chart.json';
 // Throat have hanging gates only; Ajna and Head are open (no gates). Every
 // center that isn't defined is undefined, so the open ones are undefined too.
 const record = shawnsChartData[0] as unknown as { chart: ChartRecord };
-const chart = parseChartForEmail(record.chart.chart);
+const chart = parseChartRecordForEmail(record.chart);
 
 const render = (condition: string) =>
   resolveLiquid(`{% if ${condition} %}YES{% else %}NO{% endif %}`, { chart });

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getWelcomeDueSubscribers, getWelcomeResendDueSubscribers, advanceEmailSeries, setWelcomeResendStep, acquireCronLock, recordEmailSend } from '@/lib/db';
 import { sendWelcomeEmail, formatEmailRecipient, buildUnsubscribeUrl } from '@/lib/email/send';
-import { parseChartForEmail } from '@/lib/hd-chart/parse-for-email';
+import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import { getWelcomeSubject } from '@/lib/email/subjects';
 import { getWelcomeEmail, WELCOME_SERIES_LENGTH } from '@/lib/email/welcome';
 import { finalizeDueSchedules } from '@/lib/newsletter/finalize';
@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
   for (const subscriber of welcomeDue) {
     const step = subscriber.next_step;
 
-    const chart = parseChartForEmail(subscriber.chart.chart);
+    const chart = parseChartRecordForEmail(subscriber.chart);
     const subject = getWelcomeSubject(step);
     const emailLabel = `welcome${step}`;
     const unsubscribeUrl = buildUnsubscribeUrl(subscriber.unsub_token, emailLabel);
@@ -100,7 +100,7 @@ export async function GET(request: NextRequest) {
   for (const subscriber of resendDue) {
     const step = subscriber.welcome_resend_step!;
 
-    const chart = parseChartForEmail(subscriber.chart.chart);
+    const chart = parseChartRecordForEmail(subscriber.chart);
     const subject = getWelcomeSubject(step);
     const emailLabel = `welcome${step}`;
     const unsubscribeUrl = buildUnsubscribeUrl(subscriber.unsub_token, emailLabel);
