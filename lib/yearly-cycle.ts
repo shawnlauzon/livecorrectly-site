@@ -25,6 +25,8 @@ export interface YearlyCycle {
    * until the next birthday.
    */
   days: number;
+  /** The same span in whole calendar months, then days: "4 months, 3 days", "24 days", "0 days" */
+  time: string;
 }
 
 const MS_PER_HOUR = 60 * 60 * 1000;
@@ -62,6 +64,17 @@ function daysBetween(from: Day, to: Day): number {
   return Math.round((to.getTime() - from.getTime()) / MS_PER_DAY);
 }
 
+const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? '' : 's'}`;
+
+/** "4 months, 3 days" from `from` to a later day: whole calendar months, then the days left. */
+function monthsAndDays(from: Day, to: Day): string {
+  let months = (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + to.getUTCMonth() - from.getUTCMonth();
+  if (addMonths(from, months) > to) months--;
+  const days = daysBetween(addMonths(from, months), to);
+  if (months === 0) return plural(days, 'day');
+  return days === 0 ? plural(months, 'month') : `${plural(months, 'month')}, ${plural(days, 'day')}`;
+}
+
 /**
  * The person's yearly-cycle phase on the calendar day of `asOf`, with the days
  * to or from their birthday. Calendar days are counted at the birth time
@@ -84,7 +97,11 @@ export function getYearlyCycle(birthTime: BirthTime | null | undefined, asOf: Da
   if (lastBirthday > today) lastBirthday = anniversary(birth, year - 1);
 
   if (today < addMonths(lastBirthday, 1)) {
-    return { phase: YEARLY_CYCLE_PHASES.monthAfterBirthday, days: daysBetween(lastBirthday, today) };
+    return {
+      phase: YEARLY_CYCLE_PHASES.monthAfterBirthday,
+      days: daysBetween(lastBirthday, today),
+      time: monthsAndDays(lastBirthday, today),
+    };
   }
 
   const nextBirthday = anniversary(birth, lastBirthday.getUTCFullYear() + 1);
@@ -93,8 +110,8 @@ export function getYearlyCycle(birthTime: BirthTime | null | undefined, asOf: Da
   let designDate = anniversary(design, nextBirthday.getUTCFullYear());
   if (designDate >= nextBirthday) designDate = anniversary(design, nextBirthday.getUTCFullYear() - 1);
 
-  const days = daysBetween(today, nextBirthday);
-  if (today >= designDate) return { phase: YEARLY_CYCLE_PHASES.designToBirthday, days };
-  if (today >= addMonths(designDate, -1)) return { phase: YEARLY_CYCLE_PHASES.monthBeforeDesign, days };
-  return { phase: YEARLY_CYCLE_PHASES.other, days };
+  const untilBirthday = { days: daysBetween(today, nextBirthday), time: monthsAndDays(today, nextBirthday) };
+  if (today >= designDate) return { phase: YEARLY_CYCLE_PHASES.designToBirthday, ...untilBirthday };
+  if (today >= addMonths(designDate, -1)) return { phase: YEARLY_CYCLE_PHASES.monthBeforeDesign, ...untilBirthday };
+  return { phase: YEARLY_CYCLE_PHASES.other, ...untilBirthday };
 }

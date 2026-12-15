@@ -85,5 +85,5 @@ export const EMAIL_FIELDS: EmailField[] = [
   { key: 'nearest_milestone_timing', label: 'Nearest Milestone Timing', values: ['upcoming', 'past'] },
   { key: 'time_to_nearest_milestone', label: 'Time to Nearest Milestone' },
   { key: 'yearly_cycle', label: 'Yearly Cycle', values: Object.values(YEARLY_CYCLE_PHASES) },
-  { key: 'days_from_birthday', label: 'Days to or from Birthday' },
+  { key: 'time_from_birthday', label: 'Time to or from Birthday' },
 ];

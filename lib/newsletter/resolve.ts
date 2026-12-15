@@ -73,14 +73,15 @@ function milestoneValues(chart: EmailChartData, asOf: Date) {
 
 /**
  * The yearly-cycle phase on the day of `asOf` (see getYearlyCycle), and the
- * whole days since the birthday (in the month after it) or until the next one.
+ * time since the birthday (in the month after it) or until the next one, in
+ * whole calendar months, then days ("4 months, 3 days").
  * Empty when the chart has no birth and Design times.
  */
 function yearlyCycleValues(chart: EmailChartData, asOf: Date) {
   const cycle = getYearlyCycle(chart.birthTime, asOf);
   return {
     yearly_cycle: cycle?.phase ?? '',
-    days_from_birthday: cycle ? String(cycle.days) : '',
+    time_from_birthday: cycle?.time ?? '',
   };
 }
 
@@ -97,7 +98,7 @@ export const TIME_DEPENDENT_VARS = new Set([
   'nearest_milestone_timing',
   'time_to_nearest_milestone',
   'yearly_cycle',
-  'days_from_birthday',
+  'time_from_birthday',
 ]);
 
 /**
@@ -388,7 +389,7 @@ function applyTextFilter(value: string, filter: string): string {
  *   `{{{contact.first_name_capitalized|There}}}` (derived property with capitalized default)
  *
  * - A time-dependent variable (TIME_DEPENDENT_VARS) becomes a property of the
- *   issue, filter or not: `{{ days_from_birthday }}` → `{{{contact.n1_07_days_from_birthday}}}`
+ *   issue, filter or not: `{{ time_from_birthday }}` → `{{{contact.n1_07_time_from_birthday}}}`
  *   (`issuePrefix` = "n1_07"), pre-computed per subscriber as of the send time.
  *
  * Template vars (firstName, appUrl, chartUrl) are left untouched.

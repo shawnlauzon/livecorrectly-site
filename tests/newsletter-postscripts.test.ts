@@ -22,7 +22,7 @@ const MAY_1 = new Date('2027-05-01T17:00:00Z'); // 24 days after Shawn's birthda
 describe('postscripts with variables', () => {
   it('are resolved for one reader, as of the given time', async () => {
     const ps = await resolvePostscripts(
-      ['  Plain one  ', 'Hi {{ first_name }}, {{ days_from_birthday }} days since your birthday.'],
+      ['  Plain one  ', 'Hi {{ first_name }}, {{ time_from_birthday }} since your birthday.'],
       { chart, firstName: 'Shawn', asOf: MAY_1 },
     );
     expect(ps).toEqual(['Plain one', 'Hi Shawn, 24 days since your birthday.']);
@@ -54,7 +54,7 @@ describe('postscripts with variables', () => {
       slug: null,
       description: '',
       oldSlugs: [],
-      rawPs: ['Plain {{firstName}}', '{{ days_from_birthday }} days'],
+      rawPs: ['Plain {{firstName}}', '{{ time_from_birthday }} days'],
       bodyJson: {},
       bodyHtml: '<p>hi</p>',
       liquidSectionMap: null,

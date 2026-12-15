@@ -18,6 +18,7 @@ describe('getYearlyCycle', () => {
     expect(getYearlyCycle(shawn, noonCentral('2026-12-09'))).toEqual({
       phase: YEARLY_CYCLE_PHASES.other,
       days: 119,
+      time: '3 months, 29 days',
     });
   });
 
@@ -25,6 +26,7 @@ describe('getYearlyCycle', () => {
     expect(getYearlyCycle(shawn, noonCentral('2026-12-10'))).toEqual({
       phase: YEARLY_CYCLE_PHASES.monthBeforeDesign,
       days: 118,
+      time: '3 months, 28 days',
     });
   });
 
@@ -32,6 +34,7 @@ describe('getYearlyCycle', () => {
     expect(getYearlyCycle(shawn, noonCentral('2027-01-10'))).toEqual({
       phase: YEARLY_CYCLE_PHASES.designToBirthday,
       days: 87,
+      time: '2 months, 28 days',
     });
   });
 
@@ -39,6 +42,7 @@ describe('getYearlyCycle', () => {
     expect(getYearlyCycle(shawn, noonCentral('2027-04-06'))).toEqual({
       phase: YEARLY_CYCLE_PHASES.designToBirthday,
       days: 1,
+      time: '1 day',
     });
   });
 
@@ -46,10 +50,12 @@ describe('getYearlyCycle', () => {
     expect(getYearlyCycle(shawn, noonCentral('2027-04-07'))).toEqual({
       phase: YEARLY_CYCLE_PHASES.monthAfterBirthday,
       days: 0,
+      time: '0 days',
     });
     expect(getYearlyCycle(shawn, noonCentral('2027-05-06'))).toEqual({
       phase: YEARLY_CYCLE_PHASES.monthAfterBirthday,
       days: 29,
+      time: '29 days',
     });
   });
 
@@ -57,6 +63,7 @@ describe('getYearlyCycle', () => {
     expect(getYearlyCycle(shawn, noonCentral('2027-05-07'))).toEqual({
       phase: YEARLY_CYCLE_PHASES.other,
       days: 336,
+      time: '11 months',
     });
   });
 
@@ -68,6 +75,7 @@ describe('getYearlyCycle', () => {
     expect(getYearlyCycle(shawn, new Date('2027-04-07T03:00:00Z'))).toEqual({
       phase: YEARLY_CYCLE_PHASES.designToBirthday,
       days: 1,
+      time: '1 day',
     });
   });
 
@@ -78,9 +86,10 @@ describe('getYearlyCycle', () => {
       design: '1989-12-01T03:00:00Z',
       timezone: { id: 'America/Chicago', name: 'CST', offset: -6 },
     } as BirthTime;
-    expect(getYearlyCycle(evening, new Date('2027-02-28T18:00:00Z'))).toEqual({
+    expect(getYearlyCycle(evening, new Date('2027-02-28T18:00:00Z'))).toMatchObject({
       phase: YEARLY_CYCLE_PHASES.monthAfterBirthday,
       days: 0,
+      time: '0 days',
     });
   });
 
@@ -94,6 +103,7 @@ describe('getYearlyCycle', () => {
     expect(getYearlyCycle(january, new Date('2026-10-12T12:00:00Z'))).toEqual({
       phase: YEARLY_CYCLE_PHASES.designToBirthday,
       days: 90,
+      time: '2 months, 29 days',
     });
     expect(getYearlyCycle(january, new Date('2026-09-12T12:00:00Z'))?.phase)
       .toBe(YEARLY_CYCLE_PHASES.monthBeforeDesign);
@@ -108,7 +118,15 @@ describe('getYearlyCycle', () => {
     expect(getYearlyCycle(leap, new Date('2027-02-28T12:00:00Z'))).toEqual({
       phase: YEARLY_CYCLE_PHASES.monthAfterBirthday,
       days: 0,
+      time: '0 days',
     });
+  });
+
+  it('says whole calendar months, then days', () => {
+    // Apr 7 to the same day: 0 days; Jan 31 → clamps like the month boundaries
+    expect(getYearlyCycle(shawn, noonCentral('2027-03-07'))?.time).toBe('1 month');
+    expect(getYearlyCycle(shawn, noonCentral('2027-03-06'))?.time).toBe('1 month, 1 day');
+    expect(getYearlyCycle(shawn, noonCentral('2027-02-07'))?.time).toBe('2 months');
   });
 
   it('is null without valid birth times', () => {

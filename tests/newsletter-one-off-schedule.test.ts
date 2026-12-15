@@ -393,7 +393,7 @@ describe('time-dependent values (yearly cycle, milestone) are as of the send tim
     chart: (shawnsChartData[0] as unknown as { chart: unknown }).chart,
   };
   const yearlyCycleIssue = issue({
-    bodyHtml: '<p>Hi</p><p>{% if yearly_cycle == "Month after birthday" %}AFTER{% else %}BEFORE{% endif %}</p><p>{{ days_from_birthday }} days</p>',
+    bodyHtml: '<p>Hi</p><p>{% if yearly_cycle == "Month after birthday" %}AFTER{% else %}BEFORE{% endif %}</p><p>{{ time_from_birthday }}</p>',
   });
 
   beforeEach(() => {
@@ -415,7 +415,7 @@ describe('time-dependent values (yearly cycle, milestone) are as of the send tim
     await readEvents(await POST(scheduleRequest({ newsletterNumber: 10001, sendAt: sendsOn, segmentIds: [7] })));
     expect(contactsUpdate).toHaveBeenCalledWith(expect.objectContaining({
       email: 'shawn@example.com',
-      properties: expect.objectContaining({ n1_10001_days_from_birthday: '24' }),
+      properties: expect.objectContaining({ n1_10001_time_from_birthday: '24 days' }),
     }));
   });
 
@@ -430,7 +430,7 @@ describe('time-dependent values (yearly cycle, milestone) are as of the send tim
   it('renders postscripts with variables per reader, as of the send time, even with a plain body', async () => {
     vi.mocked(loadNewsletterIssue).mockResolvedValue(issue({
       bodyHtml: '<p>Hi</p>',
-      rawPs: ['Plain', "{{ first_name }}, it's been {{ days_from_birthday }} days"],
+      rawPs: ['Plain', "{{ first_name }}, it's been {{ time_from_birthday }}"],
     }));
     const events = await readEvents(await POST(scheduleRequest({ newsletterNumber: 10001, sendAt: sendsOn, segmentIds: [7] })));
     expect(events.find(e => e.step === 'error')).toBeUndefined();
@@ -447,11 +447,11 @@ describe('time-dependent values (yearly cycle, milestone) are as of the send tim
     vi.mocked(getNewsletterPublication).mockResolvedValue(publication);
     vi.mocked(getSubscriberByEmail).mockResolvedValue(shawn as never);
     await readEvents(await POST(scheduleRequest({ newsletterNumber: 10001, test: true })));
-    const nextSend = nextRegularSendAt(publication, scheduledOn)!;
-    const birthday = new Date('2027-04-07T00:00:00Z'); // Apr 7, before the next send (Jan 20 + up to a week)
-    const daysUntil = Math.round((birthday.getTime() - Date.UTC(nextSend.getUTCFullYear(), nextSend.getUTCMonth(), nextSend.getUTCDate())) / 86_400_000);
+    // The next regular send after Wed Jan 20, 11:00 Chicago is Wed Jan 27, 9:00:
+    // 2 months and 11 days before the Apr 7 birthday
+    expect(nextRegularSendAt(publication, scheduledOn)).toEqual(new Date('2027-01-27T15:00:00Z'));
     expect(contactsUpdate).toHaveBeenCalledWith(expect.objectContaining({
-      properties: expect.objectContaining({ n1_10001_days_from_birthday: String(daysUntil) }),
+      properties: expect.objectContaining({ n1_10001_time_from_birthday: '2 months, 11 days' }),
     }));
   });
 });

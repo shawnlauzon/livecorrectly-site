@@ -1,5 +1,5 @@
 /**
- * Variables (`{{ first_name }}`, `{{ days_from_birthday }}`) in postscripts.
+ * Variables (`{{ first_name }}`, `{{ time_from_birthday }}`) in postscripts.
  * Every render path resolves them like the body. In a broadcast, each
  * postscript that uses them becomes a property of the issue
  * (`n<id>_<NN>_ps<N>`) holding that reader's whole postscript, rendered when

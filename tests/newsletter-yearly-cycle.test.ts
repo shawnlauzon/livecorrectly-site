@@ -28,9 +28,9 @@ describe('yearly cycle in newsletters', () => {
 
   it('is a condition and a variable as of the given time', async () => {
     expect(await resolveLiquid(condition('yearly_cycle == "Design to birthday"'), { chart, asOf: JAN_20 })).toBe('YES');
-    expect(await resolveLiquid('{{ days_from_birthday }}', { chart, asOf: JAN_20 })).toBe('77');
+    expect(await resolveLiquid('{{ time_from_birthday }}', { chart, asOf: JAN_20 })).toBe('2 months, 18 days');
     expect(await resolveLiquid(condition('yearly_cycle == "Month after birthday"'), { chart, asOf: MAY_1 })).toBe('YES');
-    expect(await resolveLiquid('{{ days_from_birthday }}', { chart, asOf: MAY_1 })).toBe('24');
+    expect(await resolveLiquid('{{ time_from_birthday }}', { chart, asOf: MAY_1 })).toBe('24 days');
   });
 
   it('is as of now when no time is given', async () => {
@@ -41,28 +41,28 @@ describe('yearly cycle in newsletters', () => {
 
   it('is empty for a chart without birth times', async () => {
     const noTimes = parseChartForEmail(record.chart.chart, null);
-    expect(await resolveLiquid('[{{ yearly_cycle }}][{{ days_from_birthday }}]', { chart: noTimes, asOf: JAN_20 }))
+    expect(await resolveLiquid('[{{ yearly_cycle }}][{{ time_from_birthday }}]', { chart: noTimes, asOf: JAN_20 }))
       .toBe('[][]');
   });
 
   it('are not shared contact properties, which later syncs would overwrite before the send', () => {
     const values = buildContactPropertyValues(chart);
-    for (const key of ['yearly_cycle', 'days_from_birthday', 'nearest_milestone', 'nearest_milestone_timing', 'time_to_nearest_milestone']) {
+    for (const key of ['yearly_cycle', 'time_from_birthday', 'nearest_milestone', 'nearest_milestone_timing', 'time_to_nearest_milestone']) {
       expect(values).not.toHaveProperty(key);
     }
   });
 
   it('become properties of the issue in a broadcast', () => {
     const { broadcastTemplate, derivedProperties } = extractDynamicSections(
-      "<p>{{ days_from_birthday }} days, {{ yearly_cycle | downcase }}, {{ nearest_milestone | default: 'none' }}</p>",
+      "<p>{{ time_from_birthday }} days, {{ yearly_cycle | downcase }}, {{ nearest_milestone | default: 'none' }}</p>",
       7,
       1,
     );
     expect(broadcastTemplate).toBe(
-      '<p>{{{contact.n1_07_days_from_birthday}}} days, {{{contact.n1_07_yearly_cycle_downcased}}}, {{{contact.n1_07_nearest_milestone|none}}}</p>',
+      '<p>{{{contact.n1_07_time_from_birthday}}} days, {{{contact.n1_07_yearly_cycle_downcased}}}, {{{contact.n1_07_nearest_milestone|none}}}</p>',
     );
     expect(derivedProperties).toEqual([
-      { propertyKey: 'n1_07_days_from_birthday', baseVar: 'days_from_birthday', filter: '' },
+      { propertyKey: 'n1_07_time_from_birthday', baseVar: 'time_from_birthday', filter: '' },
       { propertyKey: 'n1_07_yearly_cycle_downcased', baseVar: 'yearly_cycle', filter: 'downcase' },
       { propertyKey: 'n1_07_nearest_milestone', baseVar: 'nearest_milestone', filter: '' },
     ]);
@@ -78,7 +78,7 @@ describe('yearly cycle in newsletters', () => {
     const values = await computeDerivedPropertyValues(
       [
         { baseVar: 'yearly_cycle', filter: 'upcase', propertyKey: 'yearly_cycle_upcased' },
-        { baseVar: 'days_from_birthday', filter: '', propertyKey: 'n1_07_days_from_birthday' },
+        { baseVar: 'time_from_birthday', filter: '', propertyKey: 'n1_07_time_from_birthday' },
       ],
       chart,
       undefined,
@@ -86,7 +86,7 @@ describe('yearly cycle in newsletters', () => {
       undefined,
       MAY_1,
     );
-    expect(values).toEqual({ yearly_cycle_upcased: 'MONTH AFTER BIRTHDAY', n1_07_days_from_birthday: '24' });
+    expect(values).toEqual({ yearly_cycle_upcased: 'MONTH AFTER BIRTHDAY', n1_07_time_from_birthday: '24 days' });
   });
 
   it('time the nearest milestone as of the given time too', async () => {
@@ -103,8 +103,8 @@ describe('yearly cycle fields in the editor', () => {
     expect(field('yearly_cycle')?.values).toEqual(Object.values(YEARLY_CYCLE_PHASES));
   });
 
-  it('offer the days to or from the birthday', () => {
-    expect(field('days_from_birthday')).toBeDefined();
+  it('offer the time to or from the birthday', () => {
+    expect(field('time_from_birthday')).toBeDefined();
   });
 });
 
@@ -112,9 +112,9 @@ describe('yearly cycle for the sample chart (anonymous web readers)', () => {
   it('has a Design time three months before the birth, so it has a phase', async () => {
     const { SAMPLE_CHART } = await import('@/lib/newsletter/sample-chart');
     // Born Aug 27 (UTC+12); Design May 27. Jun 1 is 87 days before the birthday.
-    expect(await resolveLiquid('{{ yearly_cycle }}, {{ days_from_birthday }}', {
+    expect(await resolveLiquid('{{ yearly_cycle }}, {{ time_from_birthday }}', {
       chart: SAMPLE_CHART,
       asOf: new Date('2027-06-01T00:00:00Z'),
-    })).toBe('Design to birthday, 87');
+    })).toBe('Design to birthday, 2 months, 26 days');
   });
 });
