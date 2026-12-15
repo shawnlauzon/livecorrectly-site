@@ -7,7 +7,7 @@ import type { LiquidSectionMap } from './loader';
 import { LIBRARY_URL_VAR, replaceLibraryBlock, replaceLibraryUrl } from './library-block';
 import { SHARE_URL_VAR, replaceShareUrl } from './share';
 import { replaceIssueLinks } from './issue-link';
-import { boxConditionalSections } from './just-for-you';
+import { boxConditionalSections, boxJustForYouBlocks } from './just-for-you';
 import type { NewsletterEngagementFlags } from '@/lib/db';
 
 // =============================================================================
@@ -1021,5 +1021,5 @@ export async function resolveNewsletterHtml(
     options.mode ?? 'email',
   );
 
-  return result;
+  return boxJustForYouBlocks(result, options.mode ?? 'email');
 }

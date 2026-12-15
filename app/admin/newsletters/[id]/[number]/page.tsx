@@ -24,6 +24,7 @@ import { ConditionalBlockNode, ConditionalBranchNode, ConditionalKeymap, IF_THEN
 import { LiquidClipboard } from './liquid-paste-extension';
 import { NEWSLETTER_LIBRARY } from './library-block-command';
 import { SHARE_LINK } from './share-link-command';
+import { JustForYouNode, JUST_FOR_YOU_COMMAND } from './just-for-you-node';
 import { ContentBlockNode } from './content-block-node';
 import { ContentBlockTrigger, filterSlashItems } from './content-block-trigger';
 import { orderForSlashMenu } from './slash-menu-order';
@@ -163,7 +164,7 @@ function injectRelativeAttrs(html: string, json: JSONContent): string {
 }
 
 const slashCommandItems = orderForSlashMenu([
-  ...defaultSlashCommands, imageSlashCommand, VARIABLE, IF_THEN_ELSE, NEWSLETTER_LIBRARY, SHARE_LINK,
+  ...defaultSlashCommands, imageSlashCommand, VARIABLE, IF_THEN_ELSE, JUST_FOR_YOU_COMMAND, NEWSLETTER_LIBRARY, SHARE_LINK,
 ]);
 
 
@@ -275,6 +276,7 @@ function EditorPanel({
     ConditionalBlockNode,
     ConditionalBranchNode,
     ConditionalKeymap,
+    JustForYouNode,
     BraceShortcuts,
     LiquidClipboard,
   ], [imageExtension]);

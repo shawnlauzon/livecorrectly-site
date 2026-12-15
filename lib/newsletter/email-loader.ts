@@ -7,6 +7,7 @@ import { resolveLiquid, resolveRelativeLinks } from '@/lib/newsletter/resolve';
 import { replaceIssueLinks } from './issue-link';
 import { replaceLibraryBlock, replaceLibraryUrl } from '@/lib/newsletter/library-block';
 import { replaceShareUrl } from '@/lib/newsletter/share';
+import { boxJustForYouBlocks } from '@/lib/newsletter/just-for-you';
 import type { EngagementData } from '@/lib/newsletter/resolve';
 import type { EmailChartData } from '@/lib/hd-chart/parse-for-email';
 import { resolvePostscripts } from './postscripts';
@@ -52,7 +53,8 @@ function renderForEmail(raw: RawNewsletterIssue): NewsletterIssue {
 /**
  * Resolve every subscriber-specific link in email body HTML: {{chart:/path}},
  * data-relative links, links to other issues, {{designed:…}} CTAs,
- * {{library_url}}, {{share_url}} and the [[newsletter-library]] block.
+ * {{library_url}}, {{share_url}} and the [[newsletter-library]] block; and
+ * box the editor's "Just for you" blocks.
  *
  * Shared by direct sends and both broadcast paths so none of them can skip a step.
  * `subscriberId` may be a Resend placeholder (`{{{contact.neon_id}}}`).
@@ -73,7 +75,8 @@ export function resolveSubscriberLinks(
   }
   result = replaceLibraryUrl(result, subscriberId, newsletterNumber, 'email');
   result = replaceShareUrl(result, { slug, newsletterNumber });
-  return replaceLibraryBlock(result, subscriberId, newsletterNumber, 'email');
+  result = replaceLibraryBlock(result, subscriberId, newsletterNumber, 'email');
+  return boxJustForYouBlocks(result, 'email');
 }
 
 /** The {{firstName}}, {{appUrl}} and {{chartUrl}} values for one reader of an issue. */

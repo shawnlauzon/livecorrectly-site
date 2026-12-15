@@ -15,6 +15,14 @@ import { EMAIL_COLORS } from '@/lib/email/colors';
 
 export const JUST_FOR_YOU = 'Just for you';
 
+/**
+ * Markers the editor's "Just for you" block saves around its content (no
+ * condition: the box is the same for everyone, only variables inside vary).
+ * boxJustForYouBlocks() turns each marked span of content into the box.
+ */
+export const JUST_FOR_YOU_OPEN = '[[just-for-you]]';
+export const JUST_FOR_YOU_CLOSE = '[[/just-for-you]]';
+
 /** What one branch matches, in terms the else branch can be derived from. */
 interface BranchMatch {
   /** Field the branch tests; for Definition, also the function it tests */
@@ -152,6 +160,16 @@ function box(content: string, label: string, mode: 'web' | 'email'): string {
     + `<tr><td style="background-color:${EMAIL_COLORS.actionSoft};border-radius:8px;padding:8px 20px">`
     + `<p style="margin:0;padding-top:8px;font-size:0.8em;font-weight:bold;color:${EMAIL_COLORS.action}">${title}</p>`
     + `${content}</td></tr></table>`;
+}
+
+const escapeRe = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** A marker, with the <span> the editor wraps it in (when present) */
+const marker = (token: string) => `(?:<span\\b[^>]*>)?\\s*${escapeRe(token)}\\s*(?:<\\/span\\s*>)?`;
+const MARKED_BLOCK_RE = new RegExp(`${marker(JUST_FOR_YOU_OPEN)}([\\s\\S]*?)${marker(JUST_FOR_YOU_CLOSE)}`, 'g');
+
+/** Box each "Just for you" block (content between the markers), labeled just "Just for you". */
+export function boxJustForYouBlocks(html: string, mode: 'web' | 'email'): string {
+  return html.replace(MARKED_BLOCK_RE, (_match, content: string) => box(content.trim(), '', mode));
 }
 
 /** Starts with a block element, i.e. a whole section rather than words in a sentence. */
