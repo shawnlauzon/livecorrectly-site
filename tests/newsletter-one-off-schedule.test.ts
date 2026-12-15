@@ -73,6 +73,7 @@ import { POST } from '../app/api/admin/newsletters/schedule/route';
 import { renderNewsletterForBroadcastWithHtml } from '../lib/resend/broadcasts';
 import { nextRegularSendAt } from '../lib/newsletter/cadence';
 import { getSubscriberByEmail, getNewsletterEngagementBatch } from '../lib/db';
+import { createPropertyIfMissing } from '../lib/resend/contacts';
 import shawnsChartData from './fixtures/shawns-chart.json';
 
 function issue(overrides: Partial<RawNewsletterIssue>): RawNewsletterIssue {
@@ -424,6 +425,21 @@ describe('time-dependent values (yearly cycle, milestone) are as of the send tim
     const values = sectionValues();
     expect(values.some(v => v.includes('AFTER'))).toBe(true);
     expect(values.some(v => v.includes('BEFORE'))).toBe(false);
+  });
+
+  it('renders postscripts with variables per reader, as of the send time, even with a plain body', async () => {
+    vi.mocked(loadNewsletterIssue).mockResolvedValue(issue({
+      bodyHtml: '<p>Hi</p>',
+      rawPs: ['Plain', "{{ first_name }}, it's been {{ days_from_birthday }} days"],
+    }));
+    const events = await readEvents(await POST(scheduleRequest({ newsletterNumber: 10001, sendAt: sendsOn, segmentIds: [7] })));
+    expect(events.find(e => e.step === 'error')).toBeUndefined();
+    expect(createPropertyIfMissing).toHaveBeenCalledWith('n1_10001_ps2');
+    expect(contactsUpdate).toHaveBeenCalledWith(expect.objectContaining({
+      email: 'shawn@example.com',
+      properties: expect.objectContaining({ n1_10001_ps2: "Shawn, it's been 24 days" }),
+    }));
+    expect(renderNewsletterForBroadcastWithHtml).toHaveBeenCalled();
   });
 
   it('uses the next regular send time for a test send', async () => {

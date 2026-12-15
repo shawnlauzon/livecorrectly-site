@@ -50,6 +50,7 @@ import {
 } from '../lib/newsletter/email-loader';
 import { GET as LIST, POST } from '../app/api/admin/newsletters/route';
 import { DELETE, GET, PUT } from '../app/api/admin/newsletters/[number]/route';
+import { POSTSCRIPT_CONDITION_ERROR } from '../lib/newsletter/postscripts';
 import { POST as MOVE } from '../app/api/admin/newsletters/[number]/move/route';
 import { POST as SET_ONE_OFF } from '../app/api/admin/newsletters/[number]/one-off/route';
 
@@ -421,6 +422,22 @@ describe('PUT /api/admin/newsletters/[number]', () => {
     const res = await PUT(putRequest(save), params('11'));
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ error: 'This newsletter was deleted', movedTo: null });
+  });
+
+  it('refuses a postscript with a condition', async () => {
+    const res = await PUT(putRequest({
+      ...save,
+      postscripts: ['Hi {{ first_name }}', '{% if type == "Projector" %}For you{% endif %}'],
+    }), params('11'));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe(POSTSCRIPT_CONDITION_ERROR);
+    expect(updateNewsletterIssue).not.toHaveBeenCalled();
+  });
+
+  it('saves a postscript with variables', async () => {
+    vi.mocked(updateNewsletterIssue).mockResolvedValue({ updatedAt: '2026-10-06T21:01:00.000Z' });
+    const res = await PUT(putRequest({ ...save, postscripts: ['Hi {{ first_name }}'] }), params('11'));
+    expect(res.status).toBe(200);
   });
 
   it('returns a plain 409 on a version conflict', async () => {

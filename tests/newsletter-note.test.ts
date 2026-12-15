@@ -163,7 +163,10 @@ vi.mock('../lib/newsletter/email-loader', () => ({
 }));
 vi.mock('../lib/newsletter/loader', () => ({ loadNewsletterIssue: vi.fn() }));
 vi.mock('../lib/newsletter/email', () => ({ getNewsletterSubject: vi.fn() }));
-vi.mock('../lib/newsletter/resolve', () => ({ buildContactPropertyValues: vi.fn() }));
+vi.mock('../lib/newsletter/resolve', async importOriginal => ({
+  ...(await importOriginal<typeof import('../lib/newsletter/resolve')>()),
+  buildContactPropertyValues: vi.fn(),
+}));
 vi.mock('../lib/db', () => ({
   upsertContactSyncState: vi.fn(),
   getNewsletterNoteForDate: vi.fn(),

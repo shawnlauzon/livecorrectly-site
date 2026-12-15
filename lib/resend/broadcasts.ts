@@ -6,6 +6,7 @@ import { renderNewsletterEmail } from '@/lib/newsletter/email-template';
 import { getNewsletterSubject } from '@/lib/newsletter/email';
 import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import { buildContactPropertyValues } from '@/lib/newsletter/resolve';
+import { broadcastPostscripts } from '@/lib/newsletter/postscripts';
 import { upsertContactSyncState } from '@/lib/db';
 import type { Subscriber } from '@/lib/types/subscriber';
 
@@ -312,7 +313,8 @@ export async function renderNewsletterForBroadcastWithHtml(
     slug: raw.slug,
     newsletterNumber,
   });
-  const ps = raw.rawPs.map(p => replaceVars(p.trim(), vars));
+  // Postscripts with variables are per-reader issue properties, set when scheduling
+  const ps = broadcastPostscripts(raw.rawPs, newsletterNumber, raw.newsletterId).map(p => replaceVars(p, vars));
 
   const html = renderNewsletterEmail({
     bodyHtml,

@@ -134,7 +134,17 @@ async function renderForWeb(
     publishedAt,
     published,
     bodyHtml: html,
-    ps: raw.rawPs,
+    ps: await Promise.all(raw.rawPs.map(ps => resolveNewsletterHtml(ps, {
+      chart: useSampleChart ? SAMPLE_CHART : chart,
+      highlightChartValues: useSampleChart,
+      mode: 'web',
+      firstName,
+      lastName,
+      subscriberId,
+      newsletterNumber: raw.number,
+      slug: raw.slug,
+      engagement,
+    }))),
     usesSampleChart: useSampleChart,
   };
 }

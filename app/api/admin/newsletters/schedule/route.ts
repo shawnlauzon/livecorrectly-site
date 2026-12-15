@@ -25,7 +25,10 @@ import {
   extractDynamicSections,
   buildDynamicContactProperties,
   computeDerivedPropertyValues,
+  resolveLiquid,
 } from '@/lib/newsletter/resolve';
+import { postscriptHasVariables, postscriptProperties } from '@/lib/newsletter/postscripts';
+import { replaceVariables as replaceVars } from '@/lib/newsletter/template-variables';
 import {
   renderNewsletterForBroadcast,
   renderNewsletterForBroadcastWithHtml,
@@ -46,7 +49,7 @@ import {
   EVERYONE_SEGMENT_PREFIX,
 } from '@/lib/newsletter/segments';
 import { issueLabel } from '@/lib/newsletter/one-off';
-import { getNewsletterIssue, resolveSubscriberLinks } from '@/lib/newsletter/email-loader';
+import { getNewsletterIssue, newsletterTemplateVars, resolveSubscriberLinks } from '@/lib/newsletter/email-loader';
 import { renderNewsletterEmail } from '@/lib/newsletter/email-template';
 import { buildUnsubscribeUrl, formatEmailRecipient, sendNewsletterEmail } from '@/lib/email/send';
 import type { EngagementData } from '@/lib/newsletter/resolve';
@@ -339,7 +342,9 @@ export async function POST(request: NextRequest) {
 
         // Step 4: Template rendering (Liquid path or standard)
         currentStep = 'templates';
-        const hasLiquid = hasLiquidConditionals(raw.bodyHtml) || hasLiquidOutputTags(raw.bodyHtml);
+        const hasLiquid = hasLiquidConditionals(raw.bodyHtml)
+          || hasLiquidOutputTags(raw.bodyHtml)
+          || raw.rawPs.some(postscriptHasVariables);
 
         let html: string;
         let subject: string;
@@ -373,6 +378,12 @@ export async function POST(request: NextRequest) {
           // Ensure derived property keys exist in Resend
           for (const dp of derivedProperties) {
             await createPropertyIfMissing(dp.propertyKey);
+          }
+
+          // Postscripts with variables: one issue property each, holding the reader's whole postscript
+          const psProperties = postscriptProperties(raw.rawPs, newsletterNumber, raw.newsletterId);
+          for (const { propertyKey } of psProperties) {
+            await createPropertyIfMissing(propertyKey);
           }
 
           // Batch-load newsletter engagement for all subscribers
@@ -431,7 +442,25 @@ export async function POST(request: NextRequest) {
               });
             }
 
-            const allProps = { ...dynamicProps, ...derivedProps };
+            // Rendered per subscriber, so names and links are filled in here:
+            // Resend doesn't fill placeholders inside a property's value
+            const psProps: Record<string, string> = {};
+            for (const { propertyKey, source } of psProperties) {
+              const resolved = await resolveLiquid(source, {
+                chart,
+                firstName: subscriber.first_name,
+                lastName: subscriber.last_name ?? undefined,
+                email: subscriber.email,
+                engagement,
+                asOf,
+              });
+              psProps[propertyKey] = resolveSubscriberLinks(
+                replaceVars(resolved, newsletterTemplateVars(subscriber.first_name, subscriber.id, newsletterNumber)),
+                { subscriberId: subscriber.id, slug: raw.slug, newsletterNumber },
+              );
+            }
+
+            const allProps = { ...dynamicProps, ...derivedProps, ...psProps };
 
             if (Object.keys(allProps).length > 0) {
               const { error } = await client.contacts.update({

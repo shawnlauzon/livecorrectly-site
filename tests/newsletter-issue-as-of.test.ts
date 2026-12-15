@@ -21,7 +21,7 @@ describe('a newsletter issue for one subscriber (individually scheduled emails)'
       slug: null,
       description: '',
       oldSlugs: [],
-      rawPs: [],
+      rawPs: ['{{ first_name }}, {{ yearly_cycle }}'],
       bodyJson: {},
       bodyHtml: '<p>{{ yearly_cycle }}, {{ days_from_birthday }}</p>',
       liquidSectionMap: null,
@@ -33,5 +33,11 @@ describe('a newsletter issue for one subscriber (individually scheduled emails)'
     // Shawn's birthday is Apr 7; May 1 is 24 days after it
     const issue = await getNewsletterIssue(6, 'Shawn', chart, 'sub-9', null, new Date('2027-05-01T17:00:00Z'));
     expect(issue?.bodyHtml).toContain('Month after birthday, 24');
+    expect(issue?.ps).toEqual(['Shawn, Month after birthday']);
+  });
+
+  it('resolves the name in postscripts without a chart', async () => {
+    const issue = await getNewsletterIssue(6, 'Pat', null, 'sub-9');
+    expect(issue?.ps).toEqual(['Pat, ']);
   });
 });

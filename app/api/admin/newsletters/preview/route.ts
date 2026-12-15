@@ -81,10 +81,22 @@ export async function POST(request: NextRequest) {
   const publication = await getNewsletterPublication(1);
   const note = publication ? await getUpcomingNote(1, publication.timezone) : null;
 
+  const ps = await Promise.all((postscripts?.filter(Boolean) ?? []).map((p: string) => resolveNewsletterHtml(p, {
+    chart,
+    mode: 'email',
+    firstName: subscriber.first_name,
+    lastName: subscriber.last_name ?? '',
+    email: subscriber.email,
+    subscriberId,
+    newsletterNumber: newsletterNumber ?? 0,
+    slug: share.slug,
+    engagement,
+  })));
+
   const chromed = renderNewsletterEmail({
     bodyHtml: resolved,
     unsubscribeUrl: '#',
-    ps: postscripts?.filter(Boolean) ?? [],
+    ps,
     note: note?.body,
     oneOff: oneOff === true,
     library: { subscriberId, newsletterNumber: newsletterNumber ?? 0 },

@@ -487,6 +487,11 @@ export function replaceLiquidOutputTags(
   };
 }
 
+/** The prefix of an issue's contact properties: n{newsletterId}_{NN}, e.g. "n1_07". */
+export function issuePropertyPrefix(newsletterId: number, newsletterNumber: number): string {
+  return `n${newsletterId}_${String(newsletterNumber).padStart(2, '0')}`;
+}
+
 /**
  * Split newsletter HTML into static template + dynamic sections.
  *
@@ -513,7 +518,7 @@ export function extractDynamicSections(
   // so that parseFilterChain sees real quotes, not encoded ones.
   const decoded = normalizeLiquidTags(unwrapped);
 
-  const nlPrefix = `n${newsletterId}_${String(newsletterNumber).padStart(2, '0')}`;
+  const nlPrefix = issuePropertyPrefix(newsletterId, newsletterNumber);
   const sections: DynamicSection[] = [];
 
   // Start from existing map state or fresh

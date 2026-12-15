@@ -45,6 +45,14 @@ describe('getWebNewsletter reader personalization', () => {
     expect(result?.bodyHtml).toBe('<p>Hey Shawn,</p>');
   });
 
+  it('resolves variables in the postscripts', async () => {
+    vi.mocked(loadAllNewsletterIssues).mockResolvedValue(new Map([[3, { ...issue, rawPs: ["See you, {{ first_name | default: 'friend' }}"] }]]));
+    const known = await getWebNewsletter('issue-three', { subscriberId: '00000000-0000-0000-0000-000000000001', firstName: 'Shawn' });
+    expect(known?.ps).toEqual(['See you, Shawn']);
+    const anonymous = await getWebNewsletter('issue-three');
+    expect(anonymous?.ps).toEqual(['See you, friend']);
+  });
+
   it("falls back to the default without a subscriber", async () => {
     const result = await getWebNewsletter('issue-three');
     expect(result?.bodyHtml).toBe('<p>Hey there,</p>');

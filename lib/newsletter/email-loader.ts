@@ -9,6 +9,7 @@ import { replaceLibraryBlock, replaceLibraryUrl } from '@/lib/newsletter/library
 import { replaceShareUrl } from '@/lib/newsletter/share';
 import type { EngagementData } from '@/lib/newsletter/resolve';
 import type { EmailChartData } from '@/lib/hd-chart/parse-for-email';
+import { resolvePostscripts } from './postscripts';
 
 export {
   getNewsletterIssueCount,
@@ -75,20 +76,25 @@ export function resolveSubscriberLinks(
   return replaceLibraryBlock(result, subscriberId, newsletterNumber, 'email');
 }
 
+/** The {{firstName}}, {{appUrl}} and {{chartUrl}} values for one reader of an issue. */
+export function newsletterTemplateVars(
+  firstName: string,
+  subscriberId: string | undefined,
+  newsletterNumber: number,
+): Record<string, string> {
+  const appUrl = process.env.APP_URL ?? 'https://www.livecorrectly.com';
+  const chartUrl = subscriberId
+    ? `${appUrl}/see-your-design/${subscriberId}?utm_source=livecorrectly&utm_medium=email&utm_campaign=newsletter_${newsletterNumber}`
+    : '';
+  return { firstName, appUrl, chartUrl };
+}
+
 /**
  * Replace template variables in a rendered newsletter issue.
  * Builds a variable map from firstName/subscriberId and delegates to the shared replaceVariables().
  */
 function replaceNewsletterVariables(newsletter: NewsletterIssue, firstName: string, subscriberId?: string): NewsletterIssue {
-  const appUrl = process.env.APP_URL ?? 'https://www.livecorrectly.com';
-  const chartUrl = subscriberId
-    ? `${appUrl}/see-your-design/${subscriberId}?utm_source=livecorrectly&utm_medium=email&utm_campaign=newsletter_${newsletter.number}`
-    : '';
-  const vars: Record<string, string> = {
-    firstName,
-    appUrl,
-    chartUrl,
-  };
+  const vars = newsletterTemplateVars(firstName, subscriberId, newsletter.number);
   const bodyHtml = resolveSubscriberLinks(replaceVars(newsletter.bodyHtml, vars), {
     subscriberId,
     slug: newsletter.slug,
@@ -126,7 +132,7 @@ export async function getNewsletterIssue(
 
   if (chart) {
     const resolvedHtml = await resolveLiquid(raw.bodyHtml, { chart, firstName, engagement, asOf });
-    const ps = raw.rawPs.map(p => p.trim());
+    const ps = await resolvePostscripts(raw.rawPs, { chart, firstName, engagement, asOf });
 
     const newsletter: NewsletterIssue = {
       number: raw.number,
@@ -141,7 +147,9 @@ export async function getNewsletterIssue(
     return replaceNewsletterVariables(newsletter, firstName, subscriberId);
   }
 
-  return replaceNewsletterVariables(renderForEmail(raw), firstName, subscriberId);
+  const newsletter = renderForEmail(raw);
+  newsletter.ps = await resolvePostscripts(raw.rawPs, { firstName, engagement, asOf });
+  return replaceNewsletterVariables(newsletter, firstName, subscriberId);
 }
 
 /**

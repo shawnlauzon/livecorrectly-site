@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { POSTSCRIPT_CONDITION_ERROR, postscriptHasCondition } from '@/lib/newsletter/postscripts';
 import { checkAdminPassword } from '@/lib/admin-auth';
 import { getDbNewsletterIssueFull, updateNewsletterIssue, deleteNewsletterIssue } from '@/lib/db';
 import { clearNewsletterIssueCache } from '@/lib/newsletter/loader';
@@ -97,6 +98,10 @@ export async function PUT(
         { error: 'bodyJson and bodyHtml are required' },
         { status: 400 },
       );
+    }
+
+    if (Array.isArray(postscripts) && postscripts.some((ps: unknown) => typeof ps === 'string' && postscriptHasCondition(ps))) {
+      return NextResponse.json({ error: POSTSCRIPT_CONDITION_ERROR }, { status: 400 });
     }
 
     const result = await updateNewsletterIssue(num, {
