@@ -38,6 +38,29 @@ const DEFINITION_VARIABLES: Record<string, string> = {
 };
 export const DEFINITION_OPERATORS = Object.keys(DEFINITION_VARIABLES);
 
+/**
+ * Duration fields are compared with < or > against an amount in days, months
+ * or years. The editor shows the field (Time to Nearest Milestone) with a
+ * value like "6 months"; the condition tests a number variable in that unit:
+ * `nearest_milestone_months < 6`. Each maps to its variables' prefix.
+ */
+const DURATION_FIELDS: Record<string, string> = {
+  time_to_nearest_milestone: 'nearest_milestone',
+};
+export const DURATION_OPERATORS = ['<', '>'] as const;
+export const DURATION_UNITS = ['days', 'months', 'years'] as const;
+export type DurationUnit = typeof DURATION_UNITS[number];
+
+export function isDurationField(field: string): boolean {
+  return field in DURATION_FIELDS;
+}
+
+/** "6 months" → { amount: 6, unit: 'months' }; null when it isn't a whole amount and a unit. */
+export function parseDuration(value: string): { amount: number; unit: DurationUnit } | null {
+  const match = value.trim().match(/^(\d+)\s+(days|months|years)$/);
+  return match ? { amount: Number(match[1]), unit: match[2] as DurationUnit } : null;
+}
+
 /** Engagement properties available for newsletter conditionals. */
 export const NEWSLETTER_ENGAGEMENT_PROPERTIES = ['delivered', 'opened', 'clicked'] as const;
 export type NewsletterEngagementProperty = typeof NEWSLETTER_ENGAGEMENT_PROPERTIES[number];
@@ -100,6 +123,14 @@ export function parseCondition(condition: string): ParsedCondition | null {
     return { type: 'mode', op: modeMatch[1], value: modeMatch[2] };
   }
 
+  // Duration: `nearest_milestone_months < 6` → time_to_nearest_milestone < "6 months"
+  const durationMatch = condition.match(/^(\w+)_(days|months|years)\s*(<|>)\s*(\d+)$/);
+  const durationField = durationMatch
+    && Object.keys(DURATION_FIELDS).find(f => DURATION_FIELDS[f] === durationMatch[1]);
+  if (durationMatch && durationField) {
+    return { type: 'chart', field: durationField, op: durationMatch[3], value: `${durationMatch[4]} ${durationMatch[2]}` };
+  }
+
   // Array membership: `shadows contains "X"` or `not shadows contains "X"`
   const containsMatch = condition.match(/^(not\s+)?(\w+)\s+contains\s+"(.*)"$/);
   if (containsMatch) {
@@ -135,6 +166,11 @@ export function composeCondition(field: string, op: string, value: string): stri
   if (field === DEFINITION_FIELD) {
     const variable = DEFINITION_VARIABLES[op] ?? DEFINITION_VARIABLES[DEFINITION_OPERATORS[0]];
     return `${variable} contains "${value}"`;
+  }
+  if (isDurationField(field)) {
+    const duration = parseDuration(value) ?? { amount: 0, unit: 'months' };
+    const durationOp = op === '>' ? '>' : '<';
+    return `${DURATION_FIELDS[field]}_${duration.unit} ${durationOp} ${duration.amount}`;
   }
   if (op === 'contains') return `${field} contains "${value}"`;
   if (op === 'not contains') return `not ${field} contains "${value}"`;

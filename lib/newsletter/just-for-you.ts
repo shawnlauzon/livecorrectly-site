@@ -9,7 +9,7 @@
  * reader's design, so they're never boxed.
  */
 
-import { ANY_VALUES, DEFINITION_FIELD, DEFINITION_OPERATORS, parseCondition } from './condition-syntax';
+import { ANY_VALUES, DEFINITION_FIELD, DEFINITION_OPERATORS, parseCondition, parseDuration } from './condition-syntax';
 import { EMAIL_FIELDS } from './email-fields';
 import { EMAIL_COLORS } from '@/lib/email/colors';
 
@@ -46,6 +46,18 @@ const statusName = (op: string) => {
   return status[0].toUpperCase() + status.slice(1);
 };
 
+/**
+ * "Within 6 months of your milestone" / "More than 6 months from your
+ * milestone", for a duration condition's value ("6 months").
+ */
+function durationLabel(value: string, side: 'within' | 'beyond'): string {
+  const duration = parseDuration(value);
+  if (!duration) return '';
+  const { amount, unit } = duration;
+  const span = `${amount} ${amount === 1 ? unit.replace(/s$/, '') : unit}`;
+  return side === 'within' ? `Within ${span} of your milestone` : `More than ${span} from your milestone`;
+}
+
 function matchBranch(condition: string): BranchMatch | null {
   const parsed = parseCondition(condition);
   if (parsed?.type !== 'chart') return null;
@@ -62,6 +74,13 @@ function matchBranch(condition: string): BranchMatch | null {
   if (op === '!=') {
     const excluded = expand(value);
     return { key: field, label: `Not ${name}`, negation: name, values: all && all.filter(v => !excluded.includes(v)) };
+  }
+  if (op === '<' || op === '>') {
+    const within = durationLabel(value, 'within');
+    const beyond = durationLabel(value, 'beyond');
+    return op === '<'
+      ? { key: field, label: within, negation: beyond, values: null }
+      : { key: field, label: beyond, negation: within, values: null };
   }
   if (op === 'contains') return { key: field, label: name, negation: `Not ${name}`, values: null };
   if (op === 'not contains') return { key: field, label: `Not ${name}`, negation: name, values: null };

@@ -1,7 +1,7 @@
 import { Liquid } from 'liquidjs';
 import type { EmailChartData } from '@/lib/hd-chart/parse-for-email';
 import { functionToCenterIndex } from '@/lib/hd-chart/constants';
-import { formatDuration, getNearestLargeCycle } from '@/lib/returns';
+import { DAYS_PER_MONTH, DAYS_PER_YEAR, formatDuration, getNearestLargeCycle } from '@/lib/returns';
 import { getYearlyCycle } from '@/lib/yearly-cycle';
 import type { LiquidSectionMap } from './loader';
 import { LIBRARY_URL_VAR, replaceLibraryBlock, replaceLibraryUrl } from './library-block';
@@ -72,6 +72,23 @@ function milestoneValues(chart: EmailChartData, asOf: Date) {
 }
 
 /**
+ * The time to or since the nearest milestone as numbers, for the editor's
+ * `nearest_milestone_months < 6` conditions: exact days, and the same in
+ * average months and years. Absent without a
+ * milestone, so no comparison matches.
+ */
+function milestoneDistances(chart: EmailChartData, asOf: Date): Record<string, number> {
+  const nearest = getNearestLargeCycle(chart.cycles, asOf);
+  if (!nearest) return {};
+  const days = Math.abs(nearest.date.getTime() - asOf.getTime()) / (24 * 60 * 60 * 1000);
+  return {
+    nearest_milestone_days: days,
+    nearest_milestone_months: days / DAYS_PER_MONTH,
+    nearest_milestone_years: days / DAYS_PER_YEAR,
+  };
+}
+
+/**
  * The yearly-cycle phase on the day of `asOf` (see getYearlyCycle), and the
  * time since the birthday (in the month after it) or until the next one, in
  * whole calendar months, then days ("4 months, 3 days").
@@ -97,6 +114,9 @@ export const TIME_DEPENDENT_VARS = new Set([
   'nearest_milestone',
   'nearest_milestone_timing',
   'time_to_nearest_milestone',
+  'nearest_milestone_days',
+  'nearest_milestone_months',
+  'nearest_milestone_years',
   'yearly_cycle',
   'time_from_birthday',
 ]);
@@ -618,6 +638,7 @@ export function buildLiquidContext(
     quality_unconscious: chart.qualityUnconscious?.toString() ?? '',
     quality_unconscious_name: chart.qualityUnconsciousName ?? '',
     ...milestoneValues(chart, asOf),
+    ...milestoneDistances(chart, asOf),
     ...yearlyCycleValues(chart, asOf),
 
     // Both quality names, for `{% if qualities contains "Influencer" %}`

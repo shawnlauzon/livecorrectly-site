@@ -22,6 +22,10 @@ import {
   composeModeCondition,
   DEFINITION_FIELD,
   DEFINITION_OPERATORS,
+  DURATION_OPERATORS,
+  DURATION_UNITS,
+  isDurationField,
+  parseDuration,
 } from '@/lib/newsletter/condition-syntax';
 import type { NewsletterEngagementProperty } from '@/lib/newsletter/condition-syntax';
 import { fetchNewsletterIssues, getCachedNewsletterIssues, type EditorIssue } from './issue-list';
@@ -52,7 +56,10 @@ interface ConditionField {
  * "(any)" entries expand to an `or` of their subtypes (see ANY_VALUES).
  */
 const CONDITION_FIELDS: ConditionField[] = [
-  ...EMAIL_FIELDS.map(f => ({ key: f.key, label: f.label, values: f.values })),
+  ...EMAIL_FIELDS.map(f => (isDurationField(f.key)
+    // Compared with < or > against an amount and unit (see DurationInput)
+    ? { key: f.key, label: f.label, operators: DURATION_OPERATORS }
+    : { key: f.key, label: f.label, values: f.values })),
   { key: 'shadows', label: 'Shadows', values: SHADOW_NAMES, operators: ['contains', 'not contains'] },
   { key: 'qualities', label: 'Qualities', values: QUALITY_NAMES, operators: ['contains', 'not contains'] },
   { key: DEFINITION_FIELD, label: 'Definition', values: FUNCTION_NAMES, operators: DEFINITION_OPERATORS },
@@ -79,8 +86,51 @@ const selectStyle = (borderColor: string): React.CSSProperties => ({
 // ConditionalBranchView — React NodeView for a single branch
 // ---------------------------------------------------------------------------
 
+/** Starting value when a duration field is picked. */
+const DEFAULT_DURATION = '6 months';
+
+/** An amount and a unit (days, months or years), as one value: "6 months". */
+function DurationInput({
+  value,
+  colors,
+  onChange,
+}: {
+  value: string;
+  colors: { border: string };
+  onChange: (value: string) => void;
+}) {
+  const { amount, unit } = parseDuration(value) ?? parseDuration(DEFAULT_DURATION)!;
+  return (
+    <>
+      <input
+        type="number"
+        min={0}
+        step={1}
+        value={amount}
+        onChange={(e) => {
+          const next = Math.max(0, Math.floor(Number(e.target.value) || 0));
+          onChange(`${next} ${unit}`);
+        }}
+        onMouseDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+        style={{ ...selectStyle(colors.border), width: 56 }}
+      />
+      <select
+        value={unit}
+        onChange={(e) => onChange(`${amount} ${e.target.value}`)}
+        onMouseDown={(e) => e.stopPropagation()}
+        style={selectStyle(colors.border)}
+      >
+        {DURATION_UNITS.map((u) => (
+          <option key={u} value={u}>{u}</option>
+        ))}
+      </select>
+    </>
+  );
+}
+
 /** Chart field condition selectors (existing behavior). */
-function ChartConditionSelectors({
+export function ChartConditionSelectors({
   field,
   op,
   value,
@@ -103,7 +153,7 @@ function ChartConditionSelectors({
         onChange={(e) => {
           const newField = e.target.value;
           const newFieldDef = FIELD_BY_KEY.get(newField);
-          const newValue = newFieldDef?.values?.[0] ?? '';
+          const newValue = isDurationField(newField) ? DEFAULT_DURATION : newFieldDef?.values?.[0] ?? '';
           const newOperators = newFieldDef?.operators ?? OPERATORS;
           const newOp = newOperators.includes(op) ? op : newOperators[0];
           onUpdate(newField, newOp, newValue);
@@ -127,7 +177,9 @@ function ChartConditionSelectors({
         ))}
       </select>
 
-      {fieldDef?.values ? (
+      {isDurationField(field) ? (
+        <DurationInput value={value} colors={colors} onChange={(v) => onUpdate(field, op, v)} />
+      ) : fieldDef?.values ? (
         <select
           value={fieldDef.values.includes(value) ? value : ''}
           onChange={(e) => onUpdate(field, op, e.target.value)}

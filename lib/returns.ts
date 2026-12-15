@@ -116,8 +116,11 @@ export function formatReturnDate(date: Date): string {
   });
 }
 
+/** Average days in a year. */
+export const DAYS_PER_YEAR = 365.25;
+
 /** Average days in a month (365.25 / 12). */
-const DAYS_PER_MONTH = 30.4375;
+export const DAYS_PER_MONTH = DAYS_PER_YEAR / 12;
 
 /**
  * "2 years, 5 months" / "4 months" / "28 days" between now and `date`, either
