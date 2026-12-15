@@ -24,9 +24,9 @@ export function Signature() {
             Shawn Lauzon
           </Text>
           <Text className="m-0 text-[12px] leading-[16px] text-stone-500">
-            Certified Human Design for Business
+            Certified Living Your Design Guide
             <br />
-            BG5 Career &amp; Business Consultant
+            Certified Human Design Career &amp; Business Consultant
           </Text>
         </Column>
       </Row>

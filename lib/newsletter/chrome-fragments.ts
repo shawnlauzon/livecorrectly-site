@@ -71,7 +71,7 @@ export function signatureFragment(appUrl: string): string {
     </td>
     <td style="vertical-align:top;">
       <p style="margin:0;font-size:14px;font-weight:600;line-height:20px;color:#292524;">Shawn Lauzon</p>
-      <p style="margin:0;font-size:12px;line-height:16px;color:#78716c;">Certified Human Design for Business<br />BG5 Career &amp; Business Consultant</p>
+      <p style="margin:0;font-size:12px;line-height:16px;color:#78716c;">Certified Living Your Design Guide<br />Certified Human Design Career &amp; Business Consultant</p>
     </td>
   </tr>
 </table>`;
