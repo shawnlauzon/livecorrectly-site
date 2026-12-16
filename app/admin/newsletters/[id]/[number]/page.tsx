@@ -30,6 +30,7 @@ import { useFocusMode } from './focus-mode';
 import { elementSide, syncScroll } from './scroll-sync';
 import { uploadNewsletterImage } from './upload-image-client';
 import { PostscriptImageButton, type PostscriptSelection } from './postscript-image-button';
+import { PostscriptLinkButton } from './postscript-link-button';
 import LightboxLinks from '@/components/lightbox-links';
 import { browserImageHosts } from '@/lib/newsletter/image-link';
 import { linkPostscript } from '@/lib/newsletter/postscript-link';
@@ -967,6 +968,10 @@ export default function NewsletterEditorPage() {
                   onChange={(e) => handlePostscriptChange(i, e.target.value)}
                   className={styles.fieldInput}
                   style={{ flex: 1 }}
+                />
+                <PostscriptLinkButton
+                  getInput={() => postscriptInputs.current[i]}
+                  onLinked={(href, sel) => handlePostscriptLinked(i, sel, href)}
                 />
                 <PostscriptImageButton
                   getInput={() => postscriptInputs.current[i]}

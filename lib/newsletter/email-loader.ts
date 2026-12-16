@@ -100,18 +100,16 @@ export function newsletterTemplateVars(
  */
 function replaceNewsletterVariables(newsletter: NewsletterIssue, firstName: string, subscriberId?: string): NewsletterIssue {
   const vars = newsletterTemplateVars(firstName, subscriberId, newsletter.number);
-  const bodyHtml = resolveSubscriberLinks(replaceVars(newsletter.bodyHtml, vars), {
-    subscriberId,
-    slug: newsletter.slug,
-    newsletterNumber: newsletter.number,
-  });
+  // Body and P.S. links are filled in alike ({{local_url}}, {{library_url}}, other issues…)
+  const links = { subscriberId, slug: newsletter.slug, newsletterNumber: newsletter.number };
+  const bodyHtml = resolveSubscriberLinks(replaceVars(newsletter.bodyHtml, vars), links);
 
   return {
     ...newsletter,
     subject: replaceVars(newsletter.subject, vars),
     preview: replaceVars(newsletter.preview, vars),
     bodyHtml,
-    ps: newsletter.ps.map(p => replaceVars(p, vars)),
+    ps: newsletter.ps.map(p => resolveSubscriberLinks(replaceVars(p, vars), links)),
   };
 }
 

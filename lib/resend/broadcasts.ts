@@ -313,8 +313,11 @@ export async function renderNewsletterForBroadcastWithHtml(
     slug: raw.slug,
     newsletterNumber,
   });
-  // Postscripts with variables are per-reader issue properties, set when scheduling
-  const ps = broadcastPostscripts(raw.rawPs, newsletterNumber, raw.newsletterId).map(p => replaceVars(p, vars));
+  // Postscripts with variables are per-reader issue properties, set when
+  // scheduling (their links filled in there); the rest get links filled here
+  const ps = broadcastPostscripts(raw.rawPs, newsletterNumber, raw.newsletterId).map(p =>
+    resolveSubscriberLinks(replaceVars(p, vars), { subscriberId: resendSubscriberId, slug: raw.slug, newsletterNumber }),
+  );
 
   const html = renderNewsletterEmail({
     bodyHtml,
