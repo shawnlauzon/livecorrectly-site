@@ -28,6 +28,7 @@ import { SHARE_LINK } from './share-link-command';
 import { JustForYouNode, JUST_FOR_YOU_COMMAND } from './just-for-you-node';
 import { useFocusMode } from './focus-mode';
 import { elementSide, syncScroll } from './scroll-sync';
+import { shrinkImage, uploadErrorMessage } from './shrink-image';
 import { ContentBlockNode } from './content-block-node';
 import { ContentBlockTrigger, filterSlashItems } from './content-block-trigger';
 import { orderForSlashMenu } from './slash-menu-order';
@@ -241,7 +242,7 @@ function EditorPanel({
     if (!pwd) throw new Error('Not authenticated');
 
     const form = new FormData();
-    form.append('file', file);
+    form.append('file', await shrinkImage(file));
 
     const res = await fetch('/api/admin/upload-image', {
       method: 'POST',
@@ -250,8 +251,7 @@ function EditorPanel({
     });
 
     if (!res.ok) {
-      const err = await res.json();
-      const message = err.error || `Upload failed (${res.status})`;
+      const message = await uploadErrorMessage(res);
       toast.error(message);
       throw new Error(message);
     }
