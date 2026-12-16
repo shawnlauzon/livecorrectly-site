@@ -5,6 +5,7 @@ import Wrap from './wrap';
 import { track } from '@/lib/analytics';
 import { STARTER, findOffer, guideBuyUrl } from '@/lib/offers';
 import styles from './starter-offer.module.css';
+import { CONTACT_EMAIL } from '@/lib/site-url';
 
 /**
  * Homepage band for the Starter guide: one click to Stripe, delivered by email.
@@ -31,7 +32,7 @@ export default function StarterOffer({ subscriberId }: { subscriberId?: string |
           <p className={styles.price}>${STARTER.price}</p>
           <a
             className="btn"
-            href={buyUrl ?? 'mailto:shawn@livecorrectly.com?subject=Personalized%20guide'}
+            href={buyUrl ?? `mailto:${CONTACT_EMAIL}?subject=Personalized%20guide`}
             {...(buyUrl ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
             onClick={() =>
               track('begin_checkout', {

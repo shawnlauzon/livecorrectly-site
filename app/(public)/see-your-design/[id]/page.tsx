@@ -5,6 +5,7 @@ import ChartView from "@/components/chart-view";
 import { getSubscriberById } from "@/lib/db";
 import { careerDesigns } from "@/lib/hd-chart/constants";
 import styles from "../page.module.css";
+import { CONTACT_EMAIL } from "@/lib/site-url";
 
 export async function generateMetadata({
   params,
@@ -85,7 +86,7 @@ export default async function SeeYourDesignChart({
       </main>
 
       <footer className={`${styles.wrap} ${styles.footer}`}>
-        shawn@livecorrectly.com &nbsp;&middot;&nbsp; Austin, TX
+        {CONTACT_EMAIL} &nbsp;&middot;&nbsp; Austin, TX
       </footer>
     </>
   );

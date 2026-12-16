@@ -5,6 +5,7 @@ import { EmailChartData } from '../lib/hd-chart/parse-for-email';
 import { formatOftenPrompt } from './content';
 import { EMAIL_COLORS } from '../lib/email/colors';
 import { STARTER } from '../lib/offers';
+import { EmailMeLink } from './components/web-link';
 
 export const subject = 'Are you in the flow?';
 export const preview = 'A test you can run in ten seconds.';
@@ -12,7 +13,10 @@ export const preview = 'A test you can run in ten seconds.';
 interface Welcome3Props {
   firstName: string;
   chart: EmailChartData;
-  unsubscribeUrl: string;
+  /** Required for email; unused on the web. */
+  unsubscribeUrl?: string;
+  /** Render as a web page instead of an email (see EmailLayout). */
+  web?: boolean;
   /** Buy link for the personalized guide; the offer is left out when unset. */
   guideUrl?: string;
 }
@@ -25,15 +29,24 @@ export const Welcome3 = ({
   chart,
   unsubscribeUrl,
   guideUrl,
+  web = false,
 }: Welcome3Props) => {
   return (
     <EmailLayout
       preview="A test you can run in ten seconds."
       unsubscribeUrl={unsubscribeUrl}
+      web={web}
       postscripts={[
         <>
-          {formatOftenPrompt(`feel ${chart.notSelfThemeAdjective}`, chart)} Hit
-          reply and let me know.
+          {formatOftenPrompt(`feel ${chart.notSelfThemeAdjective}`, chart)}
+          {web ? (
+            <>
+              {' '}
+              <EmailMeLink /> and let me know.
+            </>
+          ) : (
+            ' Hit reply and let me know.'
+          )}
         </>,
         ...(guideUrl
           ? [
@@ -54,14 +67,15 @@ export const Welcome3 = ({
         Hey {firstName},
       </Text>
 
-      <Text className="mb-[16px] text-[16px] leading-[24px]">
-        Short one today.
-      </Text>
+      {!web && (
+        <Text className="mb-[16px] text-[16px] leading-[24px]">
+          Short one today.
+        </Text>
+      )}
 
       <Text className="mb-[16px] text-[16px] leading-[24px]">
-        Yesterday was a lot of information. Today I want to share something you
-        can use immediately: a simple way to get a sense of how things are
-        going. I use it all the time to see if I&apos;m in the flow.
+        {/* One string, so the email's HTML gets no extra text markers */}
+        {`${web ? 'The last one was a lot of information. This one is' : 'Yesterday was a lot of information. Today I want to share'} something you can use immediately: a simple way to get a sense of how things are going. I use it all the time to see if I'm in the flow.`}
       </Text>
 
       <Text className="mb-[16px] text-[16px] leading-[24px]">

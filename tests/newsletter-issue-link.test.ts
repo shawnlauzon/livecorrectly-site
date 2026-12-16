@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { carryQuery, issueUrl, issueWebUrl, replaceIssueLinks } from '@/lib/newsletter/issue-link';
+import { carryQuery, issueUrl, issueWebUrl, replaceIssueLinks, welcomeEmailUrl } from '@/lib/newsletter/issue-link';
 import { replaceDesignedCta } from '@/lib/newsletter/template-variables';
 import { shareHref } from '@/lib/newsletter/share';
 import { resolveSubscriberLinks } from '@/lib/newsletter/email-loader';
@@ -110,6 +110,41 @@ describe('replaceIssueLinks in email', () => {
   it('leaves an issue address in plain text alone', () => {
     const html = `<p>${ISSUE}</p>`;
     expect(email(html)).toBe(html);
+  });
+});
+
+describe('welcomeEmailUrl', () => {
+  it('is the welcome page with the subscriber and the email UTMs', () => {
+    expect(welcomeEmailUrl(2, ID, 7)).toBe(`${PRODUCTION_URL}/newsletter/welcome/2?s=${ID}&${UTM}`);
+  });
+
+  it('carries only the UTMs when the subscriber is unknown', () => {
+    expect(welcomeEmailUrl(2, undefined, 7)).toBe(`${PRODUCTION_URL}/newsletter/welcome/2?${UTM}`);
+  });
+});
+
+describe('replaceIssueLinks to a welcome email page', () => {
+  const WELCOME = `${PRODUCTION_URL}/newsletter/welcome/2`;
+  const WELCOME_TRACKED = `${WELCOME}?s=${ID}&${UTM}`;
+
+  it('adds the subscriber and the email UTMs', () => {
+    expect(email(a(WELCOME))).toBe(a(WELCOME_TRACKED));
+  });
+
+  it('adds only the UTMs when the subscriber is unknown', () => {
+    expect(replaceIssueLinks(a(WELCOME), undefined, 7, 'email')).toBe(a(`${WELCOME}?${UTM}`));
+  });
+
+  it('accepts a trailing slash and keeps the anchor', () => {
+    expect(email(a(`${WELCOME}/#strategy`))).toBe(a(`${WELCOME_TRACKED}#strategy`));
+  });
+
+  it('leaves a link that already has a query alone', () => {
+    expect(email(a(`${WELCOME}?utm_source=x`))).toBe(a(`${WELCOME}?utm_source=x`));
+  });
+
+  it('leaves the link as typed on the web', () => {
+    expect(replaceIssueLinks(a(WELCOME), ID, 7, 'web')).toBe(a(WELCOME));
   });
 });
 

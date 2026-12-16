@@ -4,6 +4,8 @@ import { EmailLayout } from './components/email-layout';
 import { Prose } from './components/prose';
 import { EmailChartData } from '../lib/hd-chart/parse-for-email';
 import { shadowOpenings, formatPrompt, formatLandForYou } from './content';
+import { EmailMeLink, InlineLink } from './components/web-link';
+import { welcomeWebPath } from '../lib/email/welcome-web-path';
 
 export const subject = 'The chart you asked for, and what it shows';
 export const preview = "It's nothing personal. It's just mechanics.";
@@ -11,8 +13,12 @@ export const preview = "It's nothing personal. It's just mechanics.";
 interface Welcome1Props {
   firstName: string;
   chart: EmailChartData;
-  unsubscribeUrl: string;
+  /** Required for email; unused on the web. */
+  unsubscribeUrl?: string;
+  /** In web mode, used as given (no email UTMs). */
   chartUrl: string;
+  /** Render as a web page instead of an email (see EmailLayout). */
+  web?: boolean;
 }
 
 /**
@@ -33,6 +39,7 @@ export const Welcome1 = ({
   chart,
   unsubscribeUrl,
   chartUrl,
+  web = false,
 }: Welcome1Props) => {
   const chartUrlWithUtm = `${chartUrl}?utm_source=email&utm_medium=email&utm_campaign=welcome1`;
 
@@ -58,6 +65,7 @@ export const Welcome1 = ({
       preview="It's nothing personal. It's just mechanics."
       unsubscribeUrl={unsubscribeUrl}
       postscripts={[...(shadow?.ps ? [shadow.ps] : [])]}
+      web={web}
     >
       {/* Greeting + common opener */}
       <Text className="mb-[16px] text-[16px] leading-[24px] text-[#45585B]">
@@ -158,7 +166,7 @@ export const Welcome1 = ({
       {/* --- CTA --- */}
       <Section className="mt-[24px] mb-[24px] text-center">
         <Button
-          href={chartUrlWithUtm}
+          href={web ? chartUrl : chartUrlWithUtm}
           className="rounded-[8px] bg-[#0F6F65] px-[24px] py-[12px] text-[16px] font-semibold text-white"
         >
           Your full chart →
@@ -186,26 +194,39 @@ export const Welcome1 = ({
 
       {/* --- Series intro --- */}
       <Text className="mb-[16px] text-[16px] leading-[24px] text-[#45585B]">
-        Over the next few days you&apos;ll begin to recognize your own patterns
-        and learn how to listen to your unique way of doing and being. That will
-        help you make decisions you can trust, and stop depending on advice from
-        others. Advice which is based on their way of being, not yours.
+        {/* One string, so the email's HTML gets no extra text markers */}
+        {`${web ? 'Over these three emails' : 'Over the next few days'} you'll begin to recognize your own patterns and learn how to listen to your unique way of doing and being. That will help you make decisions you can trust, and stop depending on advice from others. Advice which is based on their way of being, not yours.`}
       </Text>
 
-      <Text className="mb-[16px] text-[16px] leading-[24px] text-[#45585B]">
-        Tomorrow we start. I hope this knowledge brings you{' '}
-        {chart.signatureTheme}, like it has for me.
-      </Text>
+      {web ? (
+        <Text className="mb-[16px] text-[16px] leading-[24px] text-[#45585B]">
+          <InlineLink href={welcomeWebPath(2)}>The next one</InlineLink> is
+          where we start. I hope this knowledge brings you{' '}
+          {chart.signatureTheme}, like it has for me.
+        </Text>
+      ) : (
+        <Text className="mb-[16px] text-[16px] leading-[24px] text-[#45585B]">
+          Tomorrow we start. I hope this knowledge brings you{' '}
+          {chart.signatureTheme}, like it has for me.
+        </Text>
+      )}
 
       {/* --- Closing question --- */}
       <Text className="mb-[16px] text-[16px] font-bold leading-[24px] text-[#45585B]">
-        Last thing, and I read every reply:
+        {`Last thing, and I read every ${web ? 'email' : 'reply'}:`}
       </Text>
 
-      <Text className="mb-[16px] text-[16px] leading-[24px] text-[#45585B]">
-        {formatLandForYou(chart)}&nbsp;Let me know because I&apos;m always
-        improving.
-      </Text>
+      {web ? (
+        <Text className="mb-[16px] text-[16px] leading-[24px] text-[#45585B]">
+          {formatLandForYou(chart)}&nbsp;<EmailMeLink /> and let me know,
+          because I&apos;m always improving.
+        </Text>
+      ) : (
+        <Text className="mb-[16px] text-[16px] leading-[24px] text-[#45585B]">
+          {formatLandForYou(chart)}&nbsp;Let me know because I&apos;m always
+          improving.
+        </Text>
+      )}
 
       {/* --- Shadow-specific: closingLine --- */}
       {shadow && (

@@ -13,6 +13,7 @@ import AdminEditLink from "./AdminEditLink";
 import RememberSubscriber from "@/components/remember-subscriber";
 import { isSubscriberId } from "@/lib/subscriber-cookie";
 import { getRememberedSubscriberId } from "@/lib/subscriber-cookie-server";
+import { WELCOME_WEB_COPY, getWelcomeWebEntries } from "@/lib/email/welcome-web";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -71,6 +72,23 @@ export default async function NewsletterIndexPage({
         ) : (
           <NewsletterIndexCta sendDay={sendDay} subscribed={!!subscriber} />
         )}
+        <section className={styles.startHere} aria-labelledby="start-here">
+          <h2 id="start-here" className={styles.sectionHeading}>
+            {WELCOME_WEB_COPY.heading}
+          </h2>
+          <ul className={styles.list}>
+            {getWelcomeWebEntries().map((entry) => (
+              <li key={entry.step} className={styles.item}>
+                <Link href={linkParam ? `${entry.path}?s=${linkParam}` : entry.path} className={styles.itemLink}>
+                  <div className={styles.itemText}>
+                    <h3 className={styles.title}>{entry.title}</h3>
+                    <p className={styles.description}>{entry.description}</p>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
         <ul className={styles.list}>
           {issues.map((issue) => (
             <li key={issue.slug} className={styles.item}>

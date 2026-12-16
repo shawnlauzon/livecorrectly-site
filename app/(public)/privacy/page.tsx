@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import SiteFooter from "@/components/site-footer";
 import styles from "./page.module.css";
+import { CONTACT_EMAIL } from "@/lib/site-url";
 
 export const metadata: Metadata = {
   title: "Privacy Policy — Live Correctly",
@@ -19,8 +20,8 @@ export default function PrivacyPage() {
           <p>
             Live Correctly is a Human Design practice operated by Lauzon
             Consulting LLC, based in Austin, TX. You can reach us at{" "}
-            <a href="mailto:shawn@livecorrectly.com">
-              shawn@livecorrectly.com
+            <a href={`mailto:${CONTACT_EMAIL}`}>
+              {CONTACT_EMAIL}
             </a>
             .
           </p>
@@ -111,8 +112,8 @@ export default function PrivacyPage() {
             <li>
               <strong>Data deletion.</strong> To request deletion of your data,
               email{" "}
-              <a href="mailto:shawn@livecorrectly.com">
-                shawn@livecorrectly.com
+              <a href={`mailto:${CONTACT_EMAIL}`}>
+                {CONTACT_EMAIL}
               </a>
               .
             </li>
@@ -149,8 +150,8 @@ export default function PrivacyPage() {
             <br />
             Austin, TX
             <br />
-            <a href="mailto:shawn@livecorrectly.com">
-              shawn@livecorrectly.com
+            <a href={`mailto:${CONTACT_EMAIL}`}>
+              {CONTACT_EMAIL}
             </a>
           </p>
         </div>

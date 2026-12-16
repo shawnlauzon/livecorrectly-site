@@ -5,6 +5,7 @@ import { getSubscriberById } from '@/lib/db';
 import { calculateLunarCycle } from '@/lib/lunar';
 import LunarTimeline, { type SerializedMoonTransit } from './lunar-timeline';
 import styles from '../../page.module.css';
+import { CONTACT_EMAIL } from '@/lib/site-url';
 
 export async function generateMetadata({
   params,
@@ -122,7 +123,7 @@ export default async function LunarCyclePage({
         </main>
 
         <footer className={`${styles.wrap} ${styles.footer}`}>
-          shawn@livecorrectly.com &nbsp;&middot;&nbsp; Austin, TX
+          {CONTACT_EMAIL} &nbsp;&middot;&nbsp; Austin, TX
         </footer>
       </>
     );
@@ -235,7 +236,7 @@ export default async function LunarCyclePage({
       </main>
 
       <footer className={`${styles.wrap} ${styles.footer}`}>
-        shawn@livecorrectly.com &nbsp;&middot;&nbsp; Austin, TX
+        {CONTACT_EMAIL} &nbsp;&middot;&nbsp; Austin, TX
       </footer>
     </>
   );

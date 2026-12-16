@@ -1,12 +1,13 @@
 import Link from "next/link";
 import Wrap from "./wrap";
 import styles from "./site-footer.module.css";
+import { CONTACT_EMAIL } from "@/lib/site-url";
 
 export default function SiteFooter() {
   return (
     <Wrap as="footer" className={styles.footer}>
-      <a className={styles.footerLink} href="mailto:shawn@livecorrectly.com">
-        shawn@livecorrectly.com
+      <a className={styles.footerLink} href={`mailto:${CONTACT_EMAIL}`}>
+        {CONTACT_EMAIL}
       </a>
       <span className={styles.sep}>&middot;</span>
       <span>Austin, TX</span>

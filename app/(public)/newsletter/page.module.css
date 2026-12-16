@@ -95,6 +95,21 @@
   margin: 0;
 }
 
+/* ---- "Start here": the welcome emails, above the issues ---- */
+
+.startHere {
+  margin-bottom: 3rem;
+}
+
+.sectionHeading {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--plum);
+  margin-bottom: 0.75rem;
+}
+
 /* ---- Unpublished indicators ---- */
 
 .draft {

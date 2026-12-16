@@ -8,6 +8,7 @@ import {
   lookupByDMS,
   formatPrompt,
 } from './content';
+import { EmailMeLink } from './components/web-link';
 
 export const subject = 'The advice that was never for you';
 export const preview = "It's good advice. It's just not yours.";
@@ -15,7 +16,10 @@ export const preview = "It's good advice. It's just not yours.";
 interface Welcome2Props {
   firstName: string;
   chart: EmailChartData;
-  unsubscribeUrl: string;
+  /** Required for email; unused on the web. */
+  unsubscribeUrl?: string;
+  /** Render as a web page instead of an email (see EmailLayout). */
+  web?: boolean;
 }
 
 /**
@@ -37,6 +41,7 @@ export const Welcome2 = ({
   firstName,
   chart,
   unsubscribeUrl,
+  web = false,
 }: Welcome2Props) => {
   const engagement = lookupByDMS(
     typeEngagement,
@@ -59,9 +64,16 @@ export const Welcome2 = ({
             "followed someone's advice which works for them, but didn't work for you",
             chart,
           )}{' '}
-          Hit reply and let me know.
+          {web ? (
+            <>
+              <EmailMeLink /> and let me know.
+            </>
+          ) : (
+            'Hit reply and let me know.'
+          )}
         </>,
       ]}
+      web={web}
     >
       <Text className="mb-[16px] text-[16px] leading-[24px] text-[#45585B]">
         {firstName},
@@ -150,8 +162,16 @@ export const Welcome2 = ({
 
       <Text className="mb-[16px] text-[16px] leading-[24px] text-[#45585B]">
         Living correctly is simple, but it takes practice. That&apos;s why I
-        hold a free <em>Decisions You Can Trust</em> online session every week.
-        Reply to this email and ask about it, and I&apos;ll send you the link.
+        hold a free <em>Decisions You Can Trust</em>
+        {/* Email: one text node after <em>, exactly as before web mode */}
+        {web ? (
+          <>
+            {' online session every week. '}
+            <EmailMeLink /> and ask about it, and I&apos;ll send you the link.
+          </>
+        ) : (
+          " online session every week. Reply to this email and ask about it, and I'll send you the link."
+        )}
       </Text>
 
       <Text className="mb-[16px] text-[16px] leading-[24px] text-[#45585B]">

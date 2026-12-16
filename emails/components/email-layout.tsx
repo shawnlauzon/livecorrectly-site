@@ -16,9 +16,16 @@ import { EMAIL_BODY_FONT } from '../../lib/email/fonts';
 
 interface EmailLayoutProps {
   preview: string;
-  unsubscribeUrl: string;
+  /** Required for email; unused on the web. */
+  unsubscribeUrl?: string;
   children: React.ReactNode;
   postscripts?: React.ReactNode[];
+  /**
+   * Render for a web page (/newsletter/welcome/<n>) instead of an inbox: just
+   * the body, signature and postscripts, without the document, preview text,
+   * outer container or the address/unsubscribe footer.
+   */
+  web?: boolean;
 }
 
 /**
@@ -42,7 +49,29 @@ export function EmailLayout({
   unsubscribeUrl,
   children,
   postscripts = [],
+  web = false,
 }: EmailLayoutProps) {
+  const postscriptBlocks = postscripts.map((content, index) => (
+    <Text
+      key={index}
+      className="mt-[24px] mb-[16px] text-[16px] italic leading-[24px] text-[#45585B]"
+    >
+      {getPostscriptPrefix(index)} {content}
+    </Text>
+  ));
+
+  if (web) {
+    return (
+      <Tailwind>
+        <div>
+          {children}
+          <Signature />
+          {postscriptBlocks}
+        </div>
+      </Tailwind>
+    );
+  }
+
   return (
     <Tailwind>
       <Html lang="en">
@@ -54,14 +83,7 @@ export function EmailLayout({
 
             <Signature />
 
-            {postscripts.map((content, index) => (
-              <Text
-                key={index}
-                className="mt-[24px] mb-[16px] text-[16px] italic leading-[24px] text-[#45585B]"
-              >
-                {getPostscriptPrefix(index)} {content}
-              </Text>
-            ))}
+            {postscriptBlocks}
 
             <Hr className="my-[24px] border-[#C9C2B4]" />
 

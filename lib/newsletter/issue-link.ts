@@ -1,5 +1,6 @@
 import { PRODUCTION_URL } from '@/lib/site-url';
 import { libraryUrl } from './library-block';
+import { welcomeWebPath } from '@/lib/email/welcome-web-path';
 
 /**
  * Links from one newsletter issue to another.
@@ -24,7 +25,25 @@ export function issueUrl(
   subscriberId: string | undefined,
   newsletterNumber: number,
 ): string {
-  const base = `${process.env.APP_URL ?? PRODUCTION_URL}/newsletter/${slug}`;
+  return trackedEmailUrl(`/newsletter/${slug}`, subscriberId, newsletterNumber);
+}
+
+/** A welcome email's web page as linked from an issue in email: same shape as issueUrl(). */
+export function welcomeEmailUrl(
+  step: number,
+  subscriberId: string | undefined,
+  newsletterNumber: number,
+): string {
+  return trackedEmailUrl(welcomeWebPath(step), subscriberId, newsletterNumber);
+}
+
+/** A site path with the subscriber (when known) and the issue's email UTMs. */
+function trackedEmailUrl(
+  path: string,
+  subscriberId: string | undefined,
+  newsletterNumber: number,
+): string {
+  const base = `${process.env.APP_URL ?? PRODUCTION_URL}${path}`;
   const utm = `utm_source=livecorrectly&utm_medium=email&utm_campaign=newsletter_${newsletterNumber}`;
   return subscriberId ? `${base}?s=${subscriberId}&${utm}` : `${base}?${utm}`;
 }
@@ -51,6 +70,8 @@ const ABSOLUTE_URL_RE = /^https?:\/\/([^/?#]+)(.*)$/i;
  * free text, and an issue the picker offers must not go out untracked.
  */
 const NEWSLETTER_PATH_RE = /^\/newsletter(?:\/([^/?#]+))?\/?(#.*)?$/;
+/** A welcome email's web page (/newsletter/welcome/<step>), with an optional anchor and no query string. */
+const WELCOME_PATH_RE = /^\/newsletter\/welcome\/(\d+)\/?(#.*)?$/;
 
 /**
  * Upgrade every link to the newsletter index or to an issue's web page
@@ -74,6 +95,11 @@ export function replaceIssueLinks(
   return html.replace(LINK_HREF_RE, (match, before: string, href: string, quote: string) => {
     const url = ABSOLUTE_URL_RE.exec(href);
     if (!url || !hosts.has(url[1].toLowerCase().replace(/^www\./, ''))) return match;
+    const welcome = WELCOME_PATH_RE.exec(url[2]);
+    if (welcome) {
+      const [, step, anchor = ''] = welcome;
+      return `${before}${welcomeEmailUrl(Number(step), subscriberId, newsletterNumber)}${anchor}${quote}`;
+    }
     const path = NEWSLETTER_PATH_RE.exec(url[2]);
     if (!path) return match;
 
