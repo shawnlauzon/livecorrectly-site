@@ -69,12 +69,25 @@ const CAPTION_RE = new RegExp(
 const COLOR_DECL = String.raw`(?<![-\w])color:`;
 
 /**
+ * The blue the editor's theme ('basic' in @react-email/editor) writes on every
+ * link. Not a brand color: body links in the email get the action color.
+ */
+const EDITOR_LINK_BLUE = '#0670DB';
+/** An <a> tag's style up to its color declaration (the tag may span lines). */
+const LINK_COLOR_RE = new RegExp(
+  String.raw`(<a\b[^>]*?style="[^"]*?)${COLOR_DECL}\s*${EDITOR_LINK_BLUE}\b`,
+  'gi',
+);
+
+/**
  * Style the issue body. Runs on the body alone, before chrome (which has its
  * own logo image and colors) is added:
  * - More room above each image, and below an italic caption that follows one,
  *   so image + caption read as a unit.
  * - Brand text colors: the editor theme writes black body text (saved issues
  *   keep it), which becomes ink-soft; headings without their own color get ink.
+ * - Brand link color: the editor theme's blue on links becomes the action color
+ *   (a link given its own color keeps it).
  * - Heading font: issues saved under an older editor theme name a web font in
  *   their headings; every email heading is the email heading font.
  */
@@ -88,6 +101,7 @@ function styleIssueBody(html: string): string {
     .replace(/<img\b([^>]*?)style="/gi, '<img$1style="margin-top:32px;')
     .replace(CAPTION_RE, '$1<p$2style="$3;margin-bottom:24px"')
     .replace(new RegExp(`${COLOR_DECL}\\s*#000000\\b`, 'gi'), `color:${EMAIL_COLORS.inkSoft}`)
+    .replace(LINK_COLOR_RE, `$1color:${EMAIL_COLORS.action}`)
     .replace(
       new RegExp(`<(h[1-3])\\b([^>]*?)style="(?![^"]*${COLOR_DECL})`, 'gi'),
       `<$1$2style="color:${EMAIL_COLORS.ink};`,

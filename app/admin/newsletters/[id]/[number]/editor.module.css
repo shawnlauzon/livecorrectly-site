@@ -614,6 +614,15 @@
   text-overflow: ellipsis;
 }
 
+/* "Upload image" in the link pop-ups: looks like the issue picker beside it */
+.imageLinkButton {
+  composes: issueLinkSelect;
+  text-align: left;
+}
+.imageLinkButton:disabled {
+  cursor: progress;
+}
+
 .issueLinkSelect:focus-visible {
   outline: 2px solid var(--action);
   outline-offset: 1px;

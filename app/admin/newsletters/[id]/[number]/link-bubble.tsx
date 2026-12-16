@@ -2,11 +2,14 @@
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { PluginKey } from '@tiptap/pm/state';
+import type { Editor } from '@tiptap/core';
 import { useCurrentEditor } from '@tiptap/react';
 import { BubbleMenu, bubbleMenuTriggers, useBubbleMenuContext } from '@react-email/editor/ui';
+import { ImageLinkUpload } from './image-link-upload';
 import styles from './editor.module.css';
 import { validateLinkHref } from './link-href';
-import { applyLinkToSelection } from './link-commands';
+import { applyLinkToRange, applyLinkToSelection, captureLinkTarget, type LinkTarget } from './link-commands';
+import { toast } from 'sonner';
 import {
   fetchNewsletterIssues,
   getCachedNewsletterIssues,
@@ -147,6 +150,16 @@ function LinkFormWithRelative({ currentNumber }: { currentNumber: number }) {
     [editor, setIsEditing],
   );
 
+  // An upload takes seconds: link the words selected when it started
+  const captureTarget = useCallback(() => (editor ? captureLinkTarget(editor) : null), [editor]);
+  const handleImageUploaded = useCallback(
+    (url: string, target: LinkTarget | null) => {
+      if (editor && target) linkUploadedImage(editor, target, url);
+      setIsEditing(false);
+    },
+    [editor, setIsEditing],
+  );
+
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault();
@@ -205,6 +218,7 @@ function LinkFormWithRelative({ currentNumber }: { currentNumber: number }) {
         </label>
       </div>
       <IssueLinkPicker options={issueOptions} onPick={handleIssuePick} />
+      <ImageLinkUpload prepare={captureTarget} onUploaded={handleImageUploaded} />
       {displayHref ? (
         <button type="button" data-re-link-bm-unlink="" onClick={handleUnlink}>
           Remove
@@ -301,6 +315,18 @@ export function TextBubbleMenu({ currentNumber }: { currentNumber: number }) {
     setLinkOpen(false);
   }, []);
 
+  // An upload takes seconds: link the words selected when it started
+  const captureTarget = useCallback(() => {
+    const ed = editorRef.current;
+    return ed ? captureLinkTarget(ed) : null;
+  }, []);
+  const handleImageUploaded = useCallback((url: string, target: LinkTarget | null) => {
+    const ed = editorRef.current;
+    if (ed && target) linkUploadedImage(ed, target, url);
+    setIsRelative(false);
+    setLinkOpen(false);
+  }, []);
+
   return (
     <BubbleMenu.Root
       pluginKey={textBubblePluginKey}
@@ -327,6 +353,7 @@ export function TextBubbleMenu({ currentNumber }: { currentNumber: number }) {
           </label>
         </div>
         <IssueLinkPicker options={issueOptions} onPick={handleIssuePick} />
+        <ImageLinkUpload prepare={captureTarget} onUploaded={handleImageUploaded} />
       </BubbleMenu.LinkSelector>
       <BubbleMenu.ItemGroup>
         <BubbleMenu.Bold />
@@ -343,4 +370,17 @@ export function TextBubbleMenu({ currentNumber }: { currentNumber: number }) {
       </BubbleMenu.ItemGroup>
     </BubbleMenu.Root>
   );
+}
+
+/**
+ * Link an uploaded image to the words selected when the upload started. If
+ * the text changed meanwhile the positions can't be trusted, so nothing is
+ * linked and Shawn is told.
+ */
+function linkUploadedImage(editor: Editor, target: LinkTarget, url: string): void {
+  if (applyLinkToRange(editor, target, url)) {
+    editor.commands.focus();
+    return;
+  }
+  toast('The text changed while the image uploaded, so nothing was linked. Select the words and try again.');
 }

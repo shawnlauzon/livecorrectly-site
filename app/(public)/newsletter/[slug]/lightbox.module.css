@@ -1,0 +1,40 @@
+/* Lightbox for links to uploaded images (LightboxLinks.tsx) */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  /* Above the cookie banner (z-index 9999 in cookie-banner.module.css) */
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: color-mix(in srgb, var(--ink) 88%, transparent);
+  cursor: zoom-out;
+}
+
+.image {
+  max-width: 90vw;
+  max-height: 90vh;
+  object-fit: contain;
+  border-radius: 6px;
+  background: var(--ground);
+  cursor: default;
+}
+
+.close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: flex;
+  padding: 0.5rem;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ground);
+  cursor: pointer;
+}
+.close:hover,
+.close:focus-visible {
+  background: color-mix(in srgb, var(--ground) 15%, transparent);
+}

@@ -103,6 +103,7 @@ describe('replaceIssueLinks in email', () => {
     ['is another site', 'https://example.com/newsletter/x'],
     ['has our host only in its path', `https://example.com/${BARE_HOST}/newsletter/x`],
     ['is a share link holding an issue address', shareHref({ slug: 'giving-thanks', newsletterNumber: 7 })],
+    ['is an uploaded image', `${PRODUCTION_URL}/i/newsletter-images/a.jpg`],
   ])('leaves a link alone when it %s', (_why, href) => {
     expect(email(a(href))).toBe(a(href));
   });

@@ -35,7 +35,7 @@ function bareHost(origin: string): string {
 }
 
 /** The site's own hosts (production, plus APP_URL when it differs), without `www.`. */
-function ownHosts(): Set<string> {
+export function ownHosts(): Set<string> {
   const hosts = new Set([bareHost(PRODUCTION_URL)]);
   if (process.env.APP_URL) hosts.add(bareHost(process.env.APP_URL));
   return hosts;

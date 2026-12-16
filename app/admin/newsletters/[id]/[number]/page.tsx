@@ -28,7 +28,9 @@ import { SHARE_LINK } from './share-link-command';
 import { JustForYouNode, JUST_FOR_YOU_COMMAND } from './just-for-you-node';
 import { useFocusMode } from './focus-mode';
 import { elementSide, syncScroll } from './scroll-sync';
-import { shrinkImage, uploadErrorMessage } from './shrink-image';
+import { uploadNewsletterImage } from './upload-image-client';
+import { PostscriptImageButton, type PostscriptSelection } from './postscript-image-button';
+import { linkPostscript } from '@/lib/newsletter/postscript-link';
 import { ContentBlockNode } from './content-block-node';
 import { ContentBlockTrigger, filterSlashItems } from './content-block-trigger';
 import { orderForSlashMenu } from './slash-menu-order';
@@ -237,28 +239,10 @@ function EditorPanel({
   const movedRef = useRef(moved);
   useEffect(() => { movedRef.current = moved; }, [moved]);
 
-  const handleUploadImage = useCallback(async (file: File) => {
-    const pwd = getAdminPassword();
-    if (!pwd) throw new Error('Not authenticated');
-
-    const form = new FormData();
-    form.append('file', await shrinkImage(file));
-
-    const res = await fetch('/api/admin/upload-image', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${pwd}` },
-      body: form,
-    });
-
-    if (!res.ok) {
-      const message = await uploadErrorMessage(res);
-      toast.error(message);
-      throw new Error(message);
-    }
-
-    const { url } = await res.json();
-    return { url };
-  }, []);
+  const handleUploadImage = useCallback(
+    async (file: File) => ({ url: await uploadNewsletterImage(file) }),
+    [],
+  );
 
   const imageExtension = useEditorImage({ uploadImage: handleUploadImage });
 
@@ -715,6 +699,8 @@ export default function NewsletterEditorPage() {
   const [slug, setSlug] = useState('');
   const [description, setDescription] = useState('');
   const [postscripts, setPostscripts] = useState<string[]>([]);
+  // Each P.S. text box, so its image button can read the selected words
+  const postscriptInputs = useRef<(HTMLInputElement | null)[]>([]);
   const [oneOff, setOneOff] = useState(false);
   const [changingKind, setChangingKind] = useState(false);
 
@@ -821,6 +807,13 @@ export default function NewsletterEditorPage() {
     const updated = [...postscripts];
     updated[index] = value;
     setPostscripts(updated);
+    setDirty(true);
+  };
+
+  // Runs when an upload finishes, seconds after it started: read the list as
+  // it is then, so P.S. edits made meanwhile are kept.
+  const handlePostscriptLinked = (index: number, sel: PostscriptSelection, url: string) => {
+    setPostscripts((prev) => linkPostscript(prev, index, sel.original, sel.start, sel.end, url) ?? prev);
     setDirty(true);
   };
 
@@ -962,11 +955,16 @@ export default function NewsletterEditorPage() {
               <div key={i} className={styles.postscriptRow}>
                 <span className={styles.postscriptLabel}>P.{i > 0 ? 'P.'.repeat(i) : ''}S.</span>
                 <input
+                  ref={(el) => { postscriptInputs.current[i] = el; }}
                   type="text"
                   value={ps}
                   onChange={(e) => handlePostscriptChange(i, e.target.value)}
                   className={styles.fieldInput}
                   style={{ flex: 1 }}
+                />
+                <PostscriptImageButton
+                  getInput={() => postscriptInputs.current[i]}
+                  onLinked={(url, sel) => handlePostscriptLinked(i, sel, url)}
                 />
                 <button
                   onClick={() => handleRemovePostscript(i)}

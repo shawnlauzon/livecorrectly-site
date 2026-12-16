@@ -7,6 +7,7 @@
  */
 
 import { EMAIL_BODY_FONT } from '../email/fonts';
+import { EMAIL_COLORS } from '../email/colors';
 
 /**
  * Permission Slip logo block — centered at the top of the email.
@@ -85,9 +86,17 @@ function getPostscriptPrefix(index: number): string {
   return 'P.' + 'P.'.repeat(index) + 'S.';
 }
 
+/** An <a> tag with no style of its own (a P.S. link, e.g. a lightbox link). */
+const UNSTYLED_LINK_RE = /<a\b((?:(?!\bstyle=)[^>])*)>/gi;
+
+/** A P.S. link in the brand link color, like the body's; a link with its own style keeps it. */
+function styleLinks(html: string): string {
+  return html.replace(UNSTYLED_LINK_RE, `<a$1 style="color:${EMAIL_COLORS.action};text-decoration:underline;">`);
+}
+
 /**
  * Postscript paragraphs — italic P.S./P.P.S. blocks.
- * Each entry can contain inline HTML (from markdown parsing).
+ * Each entry can contain inline HTML (links among it).
  */
 export function postscriptFragments(ps: string[]): string {
   if (!ps.length) return '';
@@ -95,7 +104,7 @@ export function postscriptFragments(ps: string[]): string {
     .filter(Boolean)
     .map(
       (content, i) =>
-        `<p style="margin-top:24px;margin-bottom:16px;font-size:16px;font-style:italic;line-height:24px;color:#45585B;">${getPostscriptPrefix(i)} ${content}</p>`,
+        `<p style="margin-top:24px;margin-bottom:16px;font-size:16px;font-style:italic;line-height:24px;color:#45585B;">${getPostscriptPrefix(i)} ${styleLinks(content)}</p>`,
     )
     .join('\n');
 }

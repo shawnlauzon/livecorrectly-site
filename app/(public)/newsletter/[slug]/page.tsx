@@ -17,7 +17,8 @@ import AdminEditLink from '../AdminEditLink';
 import RememberSubscriber from '@/components/remember-subscriber';
 import { isSubscriberId } from '@/lib/subscriber-cookie';
 import { getRememberedSubscriberId } from '@/lib/subscriber-cookie-server';
-import { carryQuery } from '@/lib/newsletter/issue-link';
+import { carryQuery, ownHosts } from '@/lib/newsletter/issue-link';
+import LightboxLinks from './LightboxLinks';
 import styles from './page.module.css';
 
 interface Props {
@@ -153,49 +154,52 @@ export default async function NewsletterIssuePage({
     <>
       <SiteNav variant="back" backHref={subscriberParam ? `/newsletter?s=${subscriberParam}` : '/newsletter'} hideNewsletterLink />
       <main className={styles.page}>
-        <article>
-          {!issue.published && (
-            <p className={styles.draftBanner}>Unpublished draft</p>
-          )}
-          <NewsletterTracker slug={issue.slug} issue={issue.number} personalized={!issue.usesSampleChart} />
-          <div className={styles.dateLine}>
-            <p className={styles.date}>
-              <time dateTime={issue.publishedAt}>
-                {formatDate(issue.publishedAt)}
-              </time>
-            </p>
-            <div className={styles.dateActions}>
-              <AdminEditLink
-                href={`/admin/newsletters/${issue.newsletterId}/${issue.number}`}
+        {/* Links to uploaded images open in a lightbox (body and P.S.) */}
+        <LightboxLinks imageHosts={[...ownHosts()]} slug={issue.slug} issue={issue.number}>
+          <article>
+            {!issue.published && (
+              <p className={styles.draftBanner}>Unpublished draft</p>
+            )}
+            <NewsletterTracker slug={issue.slug} issue={issue.number} personalized={!issue.usesSampleChart} />
+            <div className={styles.dateLine}>
+              <p className={styles.date}>
+                <time dateTime={issue.publishedAt}>
+                  {formatDate(issue.publishedAt)}
+                </time>
+              </p>
+              <div className={styles.dateActions}>
+                <AdminEditLink
+                  href={`/admin/newsletters/${issue.newsletterId}/${issue.number}`}
+                />
+                <NewsletterShare url={shareUrl} title={issue.title} slug={issue.slug} />
+              </div>
+            </div>
+            <h1 className={styles.h1}>{issue.title}</h1>
+            {subscriberName && (
+              <p className={styles.builtFor}>Built for {subscriberName}</p>
+            )}
+            {issue.usesSampleChart && (
+              <PersonalizationCallout sampleCareerDesign={SAMPLE_CHART.careerDesign} slug={issue.slug} />
+            )}
+            {issue.usesSampleChart ? (
+              <SampleValueTooltip
+                html={issue.bodyHtml}
+                sampleCareerDesign={SAMPLE_CHART.careerDesign}
               />
-              <NewsletterShare url={shareUrl} title={issue.title} slug={issue.slug} />
-            </div>
-          </div>
-          <h1 className={styles.h1}>{issue.title}</h1>
-          {subscriberName && (
-            <p className={styles.builtFor}>Built for {subscriberName}</p>
-          )}
-          {issue.usesSampleChart && (
-            <PersonalizationCallout sampleCareerDesign={SAMPLE_CHART.careerDesign} slug={issue.slug} />
-          )}
-          {issue.usesSampleChart ? (
-            <SampleValueTooltip
-              html={issue.bodyHtml}
-              sampleCareerDesign={SAMPLE_CHART.careerDesign}
-            />
-          ) : (
-            <div
-              className={styles.body}
-              dangerouslySetInnerHTML={{ __html: issue.bodyHtml }}
-            />
-          )}
-          {issue.ps.map((p, i) => (
-            <div key={i} className={styles.ps}>
-              <strong>{getPostscriptPrefix(i)}</strong>{' '}
-              <span dangerouslySetInnerHTML={{ __html: p }} />
-            </div>
-          ))}
-        </article>
+            ) : (
+              <div
+                className={styles.body}
+                dangerouslySetInnerHTML={{ __html: issue.bodyHtml }}
+              />
+            )}
+            {issue.ps.map((p, i) => (
+              <div key={i} className={styles.ps}>
+                <strong>{getPostscriptPrefix(i)}</strong>{' '}
+                <span dangerouslySetInnerHTML={{ __html: p }} />
+              </div>
+            ))}
+          </article>
+        </LightboxLinks>
         {!foundId && <NewsletterCta />}
         {foundId && unsubscribed && (
           <ResubscribePrompt subscriberId={foundId} sendDay={sendDay} location="newsletter_issue" />
