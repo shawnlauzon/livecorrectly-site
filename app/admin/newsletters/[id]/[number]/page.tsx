@@ -26,6 +26,7 @@ import { NEWSLETTER_LIBRARY } from './library-block-command';
 import { SHARE_LINK } from './share-link-command';
 import { JustForYouNode, JUST_FOR_YOU_COMMAND } from './just-for-you-node';
 import { useFocusMode } from './focus-mode';
+import { elementSide, pageSide, syncScroll } from './scroll-sync';
 import { ContentBlockNode } from './content-block-node';
 import { ContentBlockTrigger, filterSlashItems } from './content-block-trigger';
 import { orderForSlashMenu } from './slash-menu-order';
@@ -526,6 +527,7 @@ function formatNoteDate(sendDate: string): string {
 }
 
 function PreviewPane({
+  scrollRef,
   editorRef,
   previewTrigger,
   postscripts,
@@ -533,6 +535,8 @@ function PreviewPane({
   slug,
   oneOff,
 }: {
+  /** The preview's scrolling box, kept in step with the editor */
+  scrollRef: React.RefObject<HTMLDivElement | null>;
   editorRef: React.RefObject<EditorHandle | null>;
   previewTrigger: number;
   postscripts: string[];
@@ -677,7 +681,7 @@ function PreviewPane({
           </span>
         )}
       </div>
-      <div className={styles.previewBody}>
+      <div className={styles.previewBody} ref={scrollRef}>
         {!previewHtml && subscribers.length > 0 && (
           <p className={styles.previewEmpty}>Type in the editor to see a preview</p>
         )}
@@ -723,6 +727,18 @@ export default function NewsletterEditorPage() {
   const editorRef = useRef<EditorHandle | null>(null);
   const [previewTrigger, setPreviewTrigger] = useState(0);
   const fullScreen = useFocusMode();
+
+  // Keep the editor and the preview scrolled to the same place. The editor
+  // scrolls with the page normally, and on its own in full screen.
+  const leftColumnRef = useRef<HTMLDivElement>(null);
+  const previewScrollRef = useRef<HTMLDivElement>(null);
+  const loaded = editorContent !== null;
+  useEffect(() => {
+    const left = leftColumnRef.current;
+    const preview = previewScrollRef.current;
+    if (!loaded || !left || !preview) return;
+    return syncScroll(fullScreen.active ? elementSide(left) : pageSide(left), elementSide(preview));
+  }, [loaded, fullScreen.active]);
 
   const handleEditorUpdate = useCallback(() => {
     setPreviewTrigger(t => t + 1);
@@ -909,7 +925,7 @@ export default function NewsletterEditorPage() {
 
       {/* Split layout: editor + postscripts (left) | preview (right) */}
       <div className={fullScreen.active ? `${styles.splitContainer} ${styles.fullScreen}` : styles.splitContainer}>
-        <div className={styles.leftColumn}>
+        <div className={styles.leftColumn} ref={leftColumnRef}>
           {/* Editor */}
           {editorContent !== null && (
             <EditorPanel
@@ -973,6 +989,7 @@ export default function NewsletterEditorPage() {
         {/* Live preview pane */}
         {editorContent !== null && (
           <PreviewPane
+            scrollRef={previewScrollRef}
             editorRef={editorRef}
             previewTrigger={previewTrigger}
             slug={slug}
