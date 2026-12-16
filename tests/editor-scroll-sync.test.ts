@@ -5,7 +5,6 @@ import {
   blocks,
   elementSide,
   mapPosition,
-  pageSide,
   syncScroll,
 } from '@/app/admin/newsletters/[id]/[number]/scroll-sync';
 
@@ -168,32 +167,5 @@ describe('scroll sync between the editor and the preview', () => {
     stop = syncScroll(elementSide(editor, byOrder(editor)), elementSide(preview, byOrder(preview)));
     scrollTo(editor, 0);
     expect(preview.scrollTop).toBe(700);
-  });
-});
-
-describe('the editor scrolling with the page (normal mode)', () => {
-  // The column starts 300px down the page and is 2000px tall; the window is 1000px
-  const column = () => {
-    const el = document.createElement('div');
-    document.body.appendChild(el);
-    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 1000 });
-    el.getBoundingClientRect = () => ({ top: 300 - window.scrollY, height: 2000 } as DOMRect);
-    return el;
-  };
-
-  it('measures how far down the column the top of the window is', () => {
-    window.scrollTo(0, 800);
-    expect(pageSide(column()).position()).toBe(500);
-  });
-
-  it('counts the space above the column as its top', () => {
-    window.scrollTo(0, 100);
-    expect(pageSide(column()).position()).toBe(0);
-  });
-
-  it('scrolls the page to bring a point of the column to the top', () => {
-    window.scrollTo(0, 0);
-    expect(pageSide(column()).scrollTo(400)).toBe(true);
-    expect(window.scrollY).toBe(700);
   });
 });

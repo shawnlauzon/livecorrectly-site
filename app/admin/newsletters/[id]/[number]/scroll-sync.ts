@@ -99,7 +99,7 @@ export interface ScrollSide {
 
 const clamp = (n: number, max: number) => Math.min(max, Math.max(0, n));
 
-/** An element with its own scroll bar (the preview; the editor in full screen) */
+/** An element with its own scroll bar: the editor's box, and the preview */
 export function elementSide(
   el: HTMLElement,
   offsetOf: (block: Element) => number = (block) =>
@@ -117,35 +117,6 @@ export function elementSide(
       return true;
     },
     height: () => el.scrollHeight,
-    blocks: () => blocks(el, offsetOf),
-  };
-}
-
-/** An element that scrolls with the page (the editor in normal mode) */
-export function pageSide(
-  el: HTMLElement,
-  offsetOf: (block: Element) => number = (block) =>
-    block.getBoundingClientRect().top - el.getBoundingClientRect().top,
-): ScrollSide {
-  const measure = () => {
-    const rect = el.getBoundingClientRect();
-    return { start: rect.top + window.scrollY, height: rect.height, range: rect.height - window.innerHeight };
-  };
-  return {
-    target: window,
-    position() {
-      const { start, height, range } = measure();
-      return range > 0 ? clamp(window.scrollY - start, height) : null;
-    },
-    scrollTo(position) {
-      const { start, range } = measure();
-      if (range <= 0) return false;
-      const top = Math.round(start + clamp(position, range));
-      if (Math.abs(window.scrollY - top) < 1) return false;
-      window.scrollTo(0, top);
-      return true;
-    },
-    height: () => measure().height,
     blocks: () => blocks(el, offsetOf),
   };
 }

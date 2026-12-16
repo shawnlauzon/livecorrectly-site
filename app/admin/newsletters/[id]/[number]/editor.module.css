@@ -67,20 +67,15 @@
 }
 
 /* Save bar */
-/* Sticks to the top of the window like the preview's header beside it
-   (.rightColumn, top: 0), at the same height, so the two line up. Above the editor's
-   own positioned bits (boxes, branch buttons); below its menus. */
+/* Same height as the preview's header beside it, so the two boxes line up */
 .saveBar {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: flex-end;
   gap: 0.75rem;
   height: 2.5rem;
   margin-bottom: 0.5rem;
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background: var(--ground);
 }
 
 .importButton {
@@ -171,6 +166,7 @@
 }
 
 /* Editor section label */
+/* "Email body", at the left of the bar, like "Preview" beside it */
 .editorLabel {
   font-family: var(--body);
   font-size: 0.75rem;
@@ -178,7 +174,7 @@
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  margin-bottom: 0.5rem;
+  margin-right: auto;
 }
 
 /* Editor wrapper */
@@ -470,12 +466,28 @@
     width: auto;
   }
 
+  /* Side by side, each column is a fixed-height box that sticks at the top
+     and scrolls inside itself (the editor's box, the preview), so both keep
+     their rounded borders and line up top and bottom. */
+  .leftColumn,
   .rightColumn {
     flex: 1;
     width: auto;
     position: sticky;
-    top: 0; /* level with .saveBar; any gap above would show the page scrolling by */
-    max-height: calc(100vh - 1.5rem);
+    top: 0;
+    height: calc(100vh - 1.5rem);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .leftColumn .editorWrap {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .leftColumn .postscriptsSection {
+    flex-shrink: 0;
   }
 }
 
@@ -634,15 +646,15 @@
     overflow: hidden;
   }
 
-  /* Each half scrolls on its own */
-  .fullScreen .leftColumn {
-    flex: 1;
-    overflow-y: auto;
-  }
-
+  /* Full screen: the columns fill the screen's height */
+  .fullScreen .leftColumn,
   .fullScreen .rightColumn {
     position: static;
-    max-height: none;
+    height: auto;
     min-height: 0;
+  }
+  /* No postscripts below it here: end level with the preview */
+  .fullScreen .editorWrap {
+    margin-bottom: 0;
   }
 }

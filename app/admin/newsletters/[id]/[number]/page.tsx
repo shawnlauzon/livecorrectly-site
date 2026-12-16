@@ -27,7 +27,7 @@ import { NEWSLETTER_LIBRARY } from './library-block-command';
 import { SHARE_LINK } from './share-link-command';
 import { JustForYouNode, JUST_FOR_YOU_COMMAND } from './just-for-you-node';
 import { useFocusMode } from './focus-mode';
-import { elementSide, pageSide, syncScroll } from './scroll-sync';
+import { elementSide, syncScroll } from './scroll-sync';
 import { ContentBlockNode } from './content-block-node';
 import { ContentBlockTrigger, filterSlashItems } from './content-block-trigger';
 import { orderForSlashMenu } from './slash-menu-order';
@@ -195,6 +195,7 @@ function EditorPanel({
   fullScreen,
   onEnterFullScreen,
   onExitFullScreen,
+  scrollRef,
 }: {
   content: Content;
   editorKey: number;
@@ -222,6 +223,8 @@ function EditorPanel({
   fullScreen: boolean;
   onEnterFullScreen: () => void;
   onExitFullScreen: () => void;
+  /** The editor's scrolling box, kept in step with the preview */
+  scrollRef: React.RefObject<HTMLDivElement | null>;
 }) {
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
@@ -423,9 +426,10 @@ function EditorPanel({
         </div>
       )}
 
-      {/* Save bar: sticks to the top, level with the preview's header. Full
+      {/* Bar above the editor's box, level with the preview's header. Full
           screen shows only errors, not "Saved". */}
       <div className={styles.saveBar}>
+        <span className={styles.editorLabel}>Email body</span>
         {saveMessage && (!fullScreen || saveMessage.startsWith('Error')) && (
           <span
             className={
@@ -456,10 +460,8 @@ function EditorPanel({
         </button>
       </div>
 
-      {/* Editor */}
-      {!fullScreen && <p className={styles.editorLabel}>Email body</p>}
-      {/* Text at the size readers get: the theme sizes text in em */}
-      <div className={styles.editorWrap} style={{ fontSize: EMAIL_BODY_FONT_SIZE }}>
+      {/* Editor. Text at the size readers get: the theme sizes text in em */}
+      <div className={styles.editorWrap} ref={scrollRef} style={{ fontSize: EMAIL_BODY_FONT_SIZE }}>
         <EditorProvider
           key={editorKey}
           extensions={extensions}
@@ -725,17 +727,17 @@ export default function NewsletterEditorPage() {
   const [previewTrigger, setPreviewTrigger] = useState(0);
   const fullScreen = useFocusMode();
 
-  // Keep the editor and the preview scrolled to the same place. The editor
-  // scrolls with the page normally, and on its own in full screen.
-  const leftColumnRef = useRef<HTMLDivElement>(null);
+  // Keep the editor's box and the preview scrolled to the same place. Both
+  // scroll inside themselves (side by side; stacked, neither scrolls).
+  const editorScrollRef = useRef<HTMLDivElement>(null);
   const previewScrollRef = useRef<HTMLDivElement>(null);
   const loaded = editorContent !== null;
   useEffect(() => {
-    const left = leftColumnRef.current;
+    const editor = editorScrollRef.current;
     const preview = previewScrollRef.current;
-    if (!loaded || !left || !preview) return;
-    return syncScroll(fullScreen.active ? elementSide(left) : pageSide(left), elementSide(preview));
-  }, [loaded, fullScreen.active]);
+    if (!loaded || !editor || !preview) return;
+    return syncScroll(elementSide(editor), elementSide(preview));
+  }, [loaded]);
 
   const handleEditorUpdate = useCallback(() => {
     setPreviewTrigger(t => t + 1);
@@ -922,7 +924,7 @@ export default function NewsletterEditorPage() {
 
       {/* Split layout: editor + postscripts (left) | preview (right) */}
       <div className={fullScreen.active ? `${styles.splitContainer} ${styles.fullScreen}` : styles.splitContainer}>
-        <div className={styles.leftColumn} ref={leftColumnRef}>
+        <div className={styles.leftColumn}>
           {/* Editor */}
           {editorContent !== null && (
             <EditorPanel
@@ -949,6 +951,7 @@ export default function NewsletterEditorPage() {
               fullScreen={fullScreen.active}
               onEnterFullScreen={fullScreen.enter}
               onExitFullScreen={fullScreen.exit}
+              scrollRef={editorScrollRef}
             />
           )}
 
