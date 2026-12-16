@@ -1,0 +1,54 @@
+.page {
+  flex: 1;
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: clamp(3rem, 8vh, 5rem) var(--gutter) clamp(4rem, 10vh, 6rem);
+}
+
+.h1 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin-bottom: 1.25rem;
+}
+
+.intro {
+  color: var(--ink-soft);
+  margin-bottom: 2rem;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+/* The quieter of the two answers: outlined, same size as .btn */
+.secondary {
+  font-family: var(--body);
+  font-weight: 600;
+  font-size: 1.125rem;
+  padding: 1rem 2rem;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--ink);
+  border: 1.5px solid var(--stone-line);
+  cursor: pointer;
+  transition: border-color 0.18s ease, color 0.18s ease;
+}
+.secondary:hover {
+  border-color: var(--ink);
+}
+
+.done p,
+p.done {
+  color: var(--ink);
+  margin-bottom: 1.5rem;
+}
+
+.error {
+  color: var(--plum);
+  margin-top: 1rem;
+}

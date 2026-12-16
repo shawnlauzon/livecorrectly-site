@@ -237,6 +237,22 @@ export async function reactivateUnsubscribed(
 }
 
 /**
+ * Save a subscriber's own answer to "Are you in or near Austin?" (the Austin
+ * page). Unlike sign-up, which never overwrites it, the latest answer wins.
+ * Returns false when there's no such subscriber.
+ */
+export async function setAustinLocal(id: string, local: boolean): Promise<boolean> {
+  const db = getDb();
+  const rows = await db`
+    UPDATE subscribers
+    SET austin_local = ${local}
+    WHERE id = ${id}
+    RETURNING id
+  `;
+  return rows.length > 0;
+}
+
+/**
  * Get a subscriber by email, but only if they are active (can receive email).
  */
 export async function getActiveSubscriberByEmail(

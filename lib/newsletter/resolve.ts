@@ -6,6 +6,7 @@ import { getYearlyCycle } from '@/lib/yearly-cycle';
 import type { LiquidSectionMap } from './loader';
 import { LIBRARY_URL_VAR, replaceLibraryBlock, replaceLibraryUrl } from './library-block';
 import { SHARE_URL_VAR, replaceShareUrl } from './share';
+import { LOCAL_URL_VAR, replaceLocalUrl } from './local-link';
 import { replaceIssueLinks } from './issue-link';
 import { boxConditionalSections, boxJustForYouBlocks } from './just-for-you';
 import type { NewsletterEngagementFlags } from '@/lib/db';
@@ -300,7 +301,7 @@ const RESEND_IDENTITY_MAP: Record<string, string> = {
  * Template variables handled by replaceVars() in the rendering pipeline.
  * These must NOT be converted to Resend contact property syntax.
  */
-const TEMPLATE_VARS = new Set(['firstName', 'appUrl', 'chartUrl', LIBRARY_URL_VAR, SHARE_URL_VAR]);
+const TEMPLATE_VARS = new Set(['firstName', 'appUrl', 'chartUrl', LIBRARY_URL_VAR, SHARE_URL_VAR, LOCAL_URL_VAR]);
 
 /** Known contact property keys from the registry. */
 const KNOWN_CONTACT_KEYS = new Set(Object.keys(contactProperties));
@@ -1005,6 +1006,13 @@ export async function resolveNewsletterHtml(
   );
 
   result = replaceLibraryUrl(
+    result,
+    options.subscriberId,
+    options.newsletterNumber ?? 0,
+    options.mode ?? 'email',
+  );
+
+  result = replaceLocalUrl(
     result,
     options.subscriberId,
     options.newsletterNumber ?? 0,
