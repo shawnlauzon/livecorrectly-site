@@ -25,6 +25,7 @@ import { LiquidClipboard } from './liquid-paste-extension';
 import { NEWSLETTER_LIBRARY } from './library-block-command';
 import { SHARE_LINK } from './share-link-command';
 import { JustForYouNode, JUST_FOR_YOU_COMMAND } from './just-for-you-node';
+import { useFocusMode } from './focus-mode';
 import { ContentBlockNode } from './content-block-node';
 import { ContentBlockTrigger, filterSlashItems } from './content-block-trigger';
 import { orderForSlashMenu } from './slash-menu-order';
@@ -189,6 +190,9 @@ function EditorPanel({
   conflicted,
   movedTo,
   onMoved,
+  fullScreen,
+  onEnterFullScreen,
+  onExitFullScreen,
 }: {
   content: Content;
   editorKey: number;
@@ -212,6 +216,10 @@ function EditorPanel({
   /** Set once a save finds the issue reordered (its new number) or deleted (null) */
   movedTo: number | null | undefined;
   onMoved: (movedTo: number | null) => void;
+  /** Full-screen editing: only the body and the preview, no save bar */
+  fullScreen: boolean;
+  onEnterFullScreen: () => void;
+  onExitFullScreen: () => void;
 }) {
   const [saving, setSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
@@ -413,9 +421,10 @@ function EditorPanel({
         </div>
       )}
 
-      {/* Save bar */}
+      {/* Save bar. Full screen keeps only errors (Cmd+S and autosave still
+          save) and the way out. */}
       <div className={styles.saveBar}>
-        {saveMessage && (
+        {saveMessage && (!fullScreen || saveMessage.startsWith('Error')) && (
           <span
             className={
               saveMessage.startsWith('Error')
@@ -426,17 +435,32 @@ function EditorPanel({
             {saveMessage}
           </span>
         )}
-        <button
-          onClick={handleSave}
-          disabled={saving || moved}
-          className={styles.saveButton}
-        >
-          {saving ? 'Saving...' : 'Save'}
-        </button>
+        {fullScreen ? (
+          <button onClick={onExitFullScreen} className={styles.textButton}>
+            Exit full screen (Esc)
+          </button>
+        ) : (
+          <>
+            <button
+              onClick={onEnterFullScreen}
+              className={styles.textButton}
+              title="Just the email body and the preview. Press Esc to leave"
+            >
+              Full screen
+            </button>
+            <button
+              onClick={handleSave}
+              disabled={saving || moved}
+              className={styles.saveButton}
+            >
+              {saving ? 'Saving...' : 'Save'}
+            </button>
+          </>
+        )}
       </div>
 
       {/* Editor */}
-      <p className={styles.editorLabel}>Email body</p>
+      {!fullScreen && <p className={styles.editorLabel}>Email body</p>}
       <div className={styles.editorWrap}>
         <EditorProvider
           key={editorKey}
@@ -698,6 +722,8 @@ export default function NewsletterEditorPage() {
   // Lifted editor ref + preview trigger
   const editorRef = useRef<EditorHandle | null>(null);
   const [previewTrigger, setPreviewTrigger] = useState(0);
+  const fullScreen = useFocusMode();
+
   const handleEditorUpdate = useCallback(() => {
     setPreviewTrigger(t => t + 1);
   }, []);
@@ -882,7 +908,7 @@ export default function NewsletterEditorPage() {
       </div>
 
       {/* Split layout: editor + postscripts (left) | preview (right) */}
-      <div className={styles.splitContainer}>
+      <div className={fullScreen.active ? `${styles.splitContainer} ${styles.fullScreen}` : styles.splitContainer}>
         <div className={styles.leftColumn}>
           {/* Editor */}
           {editorContent !== null && (
@@ -907,11 +933,14 @@ export default function NewsletterEditorPage() {
               conflicted={conflicted}
               movedTo={movedTo}
               onMoved={setMovedTo}
+              fullScreen={fullScreen.active}
+              onEnterFullScreen={fullScreen.enter}
+              onExitFullScreen={fullScreen.exit}
             />
           )}
 
           {/* Postscripts */}
-          <div className={styles.postscriptsSection}>
+          {!fullScreen.active && <div className={styles.postscriptsSection}>
             <h3 className={styles.sectionTitle}>Postscripts</h3>
             {postscripts.map((ps, i) => (
               <div key={i} className={styles.postscriptRow}>
@@ -938,7 +967,7 @@ export default function NewsletterEditorPage() {
             >
               + Add postscript
             </button>
-          </div>
+          </div>}
         </div>
 
         {/* Live preview pane */}

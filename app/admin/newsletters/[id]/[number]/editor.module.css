@@ -305,6 +305,21 @@
   color: var(--coral);
 }
 
+.textButton {
+  font-family: var(--body);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--grape);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0.25rem 0;
+}
+
+.textButton:hover {
+  text-decoration: underline;
+}
+
 .addButton {
   font-family: var(--body);
   font-size: 0.8125rem;
@@ -573,3 +588,34 @@
   padding: 2rem 1rem;
 }
 
+
+/* Full-screen editing: the body and the preview cover the whole screen.
+   No z-index on purpose: a positioned element already paints over the
+   page, while the editor's menus (portaled to <body> after it), the chart
+   lightbox and toasts still paint over it. */
+.splitContainer.fullScreen {
+  position: fixed;
+  inset: 0;
+  background: var(--ground);
+  padding: 1rem 1.5rem;
+  overflow-y: auto;
+}
+
+@media (min-width: 1100px) {
+  .splitContainer.fullScreen {
+    align-items: stretch;
+    overflow: hidden;
+  }
+
+  /* Each half scrolls on its own */
+  .fullScreen .leftColumn {
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .fullScreen .rightColumn {
+    position: static;
+    max-height: none;
+    min-height: 0;
+  }
+}
