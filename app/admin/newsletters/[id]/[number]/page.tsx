@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { Maximize, Save, X } from 'lucide-react';
+import { Maximize, Minimize, Save, X } from 'lucide-react';
 import { useRouter, useParams } from 'next/navigation';
 import NextLink from 'next/link';
 import { Extension, InputRule, type Content, type Editor, type JSONContent } from '@tiptap/core';
@@ -423,14 +423,9 @@ function EditorPanel({
         </div>
       )}
 
-      {/* Save bar. Full screen keeps only errors (Cmd+S and autosave still
-          save) and the way out. */}
+      {/* Save bar: sticks to the top, level with the preview's header. Full
+          screen shows only errors, not "Saved". */}
       <div className={styles.saveBar}>
-        {fullScreen && (
-          <button onClick={onExitFullScreen} className={`${styles.textButton} ${styles.saveBarStart}`}>
-            Exit full screen
-          </button>
-        )}
         {saveMessage && (!fullScreen || saveMessage.startsWith('Error')) && (
           <span
             className={
@@ -442,27 +437,23 @@ function EditorPanel({
             {saveMessage}
           </span>
         )}
-        {!fullScreen && (
-          <>
-            <button
-              onClick={onEnterFullScreen}
-              className={styles.iconButton}
-              title="Full screen: just the email body and the preview"
-              aria-label="Full screen"
-            >
-              <Maximize size={18} aria-hidden="true" />
-            </button>
-            <button
-              onClick={handleSave}
-              disabled={saving || moved}
-              className={styles.saveButton}
-              title={saving ? 'Saving…' : 'Save (⌘S)'}
-              aria-label={saving ? 'Saving' : 'Save'}
-            >
-              <Save size={18} aria-hidden="true" />
-            </button>
-          </>
-        )}
+        <button
+          onClick={fullScreen ? onExitFullScreen : onEnterFullScreen}
+          className={styles.iconButton}
+          title={fullScreen ? 'Exit full screen' : 'Full screen: just the email body and the preview'}
+          aria-label={fullScreen ? 'Exit full screen' : 'Full screen'}
+        >
+          {fullScreen ? <Minimize size={18} aria-hidden="true" /> : <Maximize size={18} aria-hidden="true" />}
+        </button>
+        <button
+          onClick={handleSave}
+          disabled={saving || moved}
+          className={styles.saveButton}
+          title={saving ? 'Saving…' : 'Save (⌘S)'}
+          aria-label={saving ? 'Saving' : 'Save'}
+        >
+          <Save size={18} aria-hidden="true" />
+        </button>
       </div>
 
       {/* Editor */}

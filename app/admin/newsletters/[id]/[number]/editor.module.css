@@ -67,12 +67,20 @@
 }
 
 /* Save bar */
+/* Sticks at the top like the preview's header beside it (.rightColumn,
+   top: 1.5rem), at the same height, so the two line up. Above the editor's
+   own positioned bits (boxes, branch buttons); below its menus. */
 .saveBar {
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 0.75rem;
-  margin-bottom: 0.75rem;
+  height: 2.5rem;
+  margin-bottom: 0.5rem;
+  position: sticky;
+  top: 1.5rem;
+  z-index: 2;
+  background: var(--ground);
 }
 
 .importButton {
@@ -337,10 +345,6 @@
   background: var(--line);
 }
 
-/* Pushes a save-bar item to the left (the bar is right-aligned) */
-.saveBarStart {
-  margin-right: auto;
-}
 
 .addButton {
   font-family: var(--body);
@@ -480,6 +484,7 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  height: 2.5rem; /* matches .saveBar */
   margin-bottom: 0.5rem;
 }
 
@@ -633,6 +638,11 @@
   .fullScreen .leftColumn {
     flex: 1;
     overflow-y: auto;
+  }
+
+  /* The editor scrolls inside its column here, so stick to its top */
+  .fullScreen .saveBar {
+    top: 0;
   }
 
   .fullScreen .rightColumn {
