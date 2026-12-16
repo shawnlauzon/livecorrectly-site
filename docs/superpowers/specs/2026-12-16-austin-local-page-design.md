@@ -3,7 +3,7 @@
 Approved by Shawn 2026-12-16 ("go").
 
 ## Why
-Invite existing newsletter readers to local Austin Soulpreneurs events without
+Ask existing newsletter readers whether they want Austin-specific emails without
 asking everyone to fill in a form. Readers tell us with one button.
 
 ## What
@@ -13,7 +13,9 @@ asking everyone to fill in a form. Readers tell us with one button.
 - `/austin`: two buttons, "I'm in or near Austin" / "I'm not near Austin".
   Opening the page saves nothing (email link scanners open every link); a
   button press POSTs `/api/subscribers/[id]/austin` `{ local: boolean }`.
-  - Yes → thanks + link to luma.com/soulpreneurs. No → short thanks.
+  - The page asks the sign-up checkbox's consent: Austin-specific emails about
+    local events (not one event series), and says the email is never given
+    or sold to anyone else. Yes / No → a short thanks.
   - No or unknown id → "use the link from your email"; nothing saved.
 - Saves `subscribers.austin_local`; the latest own answer wins (true or false
   overrides anything earlier). The sign-up upsert still never overwrites it.

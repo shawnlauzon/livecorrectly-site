@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { track } from '@/lib/analytics';
-import { SOULPRENEURS_EVENTS_URL } from '@/lib/site-url';
 import { AUSTIN_COPY } from './copy';
 import styles from './page.module.css';
 
@@ -33,12 +32,7 @@ export default function AustinAnswer({ subscriberId }: { subscriberId: string })
   }
 
   if (status === 'yes') {
-    return (
-      <div className={styles.done}>
-        <p>{AUSTIN_COPY.yesThanks}</p>
-        <a className="btn" href={SOULPRENEURS_EVENTS_URL}>{AUSTIN_COPY.eventsLink}</a>
-      </div>
-    );
+    return <p className={styles.done}>{AUSTIN_COPY.yesThanks}</p>;
   }
   if (status === 'no') {
     return <p className={styles.done}>{AUSTIN_COPY.noThanks}</p>;

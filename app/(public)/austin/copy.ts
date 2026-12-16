@@ -3,12 +3,11 @@
 /** Wording on the Austin page (draft for Shawn's approval). */
 export const AUSTIN_COPY = {
   heading: 'Are you in or near Austin?',
-  intro: 'I host Austin Soulpreneurs, a local event here in Austin. Let me know if you’re nearby and I’ll tell you when the next one is coming up.',
-  yes: 'I’m in or near Austin',
-  no: 'I’m not near Austin',
-  yesThanks: 'Thanks! I’ll tell you about local events.',
-  eventsLink: 'See what’s coming up',
-  noThanks: 'Thanks for letting me know. Your newsletter stays the same.',
+  intro: 'Now and then I send emails just for people in or near Austin, about local events. Want them? Your email is never given or sold to anyone else.',
+  yes: 'Yes, tell me about local events',
+  no: 'No thanks',
+  yesThanks: 'You’re in. I’ll email you about local events in Austin.',
+  noThanks: 'No problem. Your newsletter stays the same.',
   noReader: 'To answer, use the link in your newsletter email.',
   error: 'Something went wrong. Please try again.',
 } as const;

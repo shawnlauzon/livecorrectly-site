@@ -9,7 +9,6 @@ vi.mock('@/lib/analytics', () => ({ track: vi.fn() }));
 import { track } from '@/lib/analytics';
 import AustinAnswer from '@/app/(public)/austin/AustinAnswer';
 import { AUSTIN_COPY } from '@/app/(public)/austin/copy';
-import { SOULPRENEURS_EVENTS_URL } from '@/lib/site-url';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -42,13 +41,17 @@ describe('AustinAnswer', () => {
     await act(async () => button(text).click());
   };
 
+  it('promises the email is never given or sold to anyone', () => {
+    expect(AUSTIN_COPY.intro).toMatch(/never given or sold/);
+  });
+
   it('saves nothing until a button is pressed', () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(button(AUSTIN_COPY.yes)).toBeTruthy();
     expect(button(AUSTIN_COPY.no)).toBeTruthy();
   });
 
-  it('"in Austin" saves true, tracks it and links to the events', async () => {
+  it('"yes" saves true, tracks it and confirms the Austin emails', async () => {
     await press(AUSTIN_COPY.yes);
     expect(fetchMock).toHaveBeenCalledWith(`/api/subscribers/${ID}/austin`, expect.objectContaining({
       method: 'POST',
@@ -56,7 +59,8 @@ describe('AustinAnswer', () => {
     }));
     expect(track).toHaveBeenCalledWith('austin_local_answer', { local: true });
     expect(container.textContent).toContain(AUSTIN_COPY.yesThanks);
-    expect(container.querySelector(`a[href="${SOULPRENEURS_EVENTS_URL}"]`)).not.toBeNull();
+    // Consent to Austin emails, not a link to one event series
+    expect(container.querySelector('a')).toBeNull();
   });
 
   it('"not in Austin" saves false and says thanks', async () => {
@@ -66,7 +70,6 @@ describe('AustinAnswer', () => {
     }));
     expect(track).toHaveBeenCalledWith('austin_local_answer', { local: false });
     expect(container.textContent).toContain(AUSTIN_COPY.noThanks);
-    expect(container.querySelector(`a[href="${SOULPRENEURS_EVENTS_URL}"]`)).toBeNull();
   });
 
   it('on failure: shows an error, keeps the buttons, tracks nothing', async () => {
