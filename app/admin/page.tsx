@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { Subscriber } from '@/lib/types/subscriber';
 import type { Chart, ChartRecord } from '@/lib/types/chart';
 import hdChart from '@/lib/hd-chart';
@@ -1341,7 +1342,12 @@ function AdminPageContent() {
     <div className={styles.container}>
       <div className={styles.header}>
         <h1 className={styles.title}>Registrations</h1>
-        <p className={styles.subtitle}>{subscribers.length} registered · {subscribers.filter(s => s.email_status === 'active').length} subscribed</p>
+        <p className={styles.subtitle}>
+          {subscribers.length} registered · {subscribers.filter(s => s.email_status === 'active').length} subscribed{' \u00b7 '}
+          <Link href="/admin/newsletters" style={{ color: 'var(--grape)' }}>
+            Newsletters
+          </Link>
+        </p>
       </div>
 
       {subscribers.length > 0 && (() => {
