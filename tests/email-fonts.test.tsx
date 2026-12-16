@@ -6,7 +6,7 @@ import { EmailLayout } from '@/emails/components/email-layout';
 import { CareerTypeHighlight } from '@/emails/components/career-type-table';
 import { RaQuote } from '@/emails/components/ra-quote';
 import { injectEmailChrome } from '../lib/newsletter/inject-chrome';
-import { EMAIL_BODY_FONT, EMAIL_HEADING_FONT } from '../lib/email/fonts';
+import { EMAIL_BODY_FONT, EMAIL_BODY_FONT_SIZE, EMAIL_HEADING_FONT } from '../lib/email/fonts';
 
 // Matches the outer content cell composeReactEmail() writes (editor "basic" theme),
 // plus a heading saved while the editor theme still named Fraunces.
@@ -33,6 +33,11 @@ function renderNewsletter() {
 describe('newsletter fonts', () => {
   it('sets the issue body in Helvetica', () => {
     expect(renderNewsletter()).toContain(`font-family:${EMAIL_BODY_FONT};font-size:16px`);
+  });
+
+  it('sets the issue body at the shared body size, which the editor uses too', () => {
+    expect(EMAIL_BODY_FONT_SIZE).toBe('16px');
+    expect(renderNewsletter()).toContain(`font-family:${EMAIL_BODY_FONT};font-size:${EMAIL_BODY_FONT_SIZE}`);
   });
 
   it('sets headings, including saved ones and the library heading, in Georgia', () => {

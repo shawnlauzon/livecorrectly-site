@@ -18,7 +18,7 @@ import { LinkBubble, TextBubbleMenu } from './link-bubble';
 import { RelativeLink } from './relative-link';
 import '@react-email/editor/themes/default.css';
 import styles from './editor.module.css';
-import { EMAIL_BODY_FONT, EMAIL_HEADING_FONT } from '@/lib/email/fonts';
+import { EMAIL_BODY_FONT, EMAIL_HEADING_FONT, EMAIL_BODY_FONT_SIZE } from '@/lib/email/fonts';
 import adminStyles from '../../../admin.module.css';
 import { VariableNode, VariableEditForm, VARIABLE } from './variable-node';
 import { ConditionalBlockNode, ConditionalBranchNode, ConditionalKeymap, IF_THEN_ELSE, DEFAULT_CONDITION } from './conditional-node';
@@ -458,7 +458,8 @@ function EditorPanel({
 
       {/* Editor */}
       {!fullScreen && <p className={styles.editorLabel}>Email body</p>}
-      <div className={styles.editorWrap}>
+      {/* Text at the size readers get: the theme sizes text in em */}
+      <div className={styles.editorWrap} style={{ fontSize: EMAIL_BODY_FONT_SIZE }}>
         <EditorProvider
           key={editorKey}
           extensions={extensions}

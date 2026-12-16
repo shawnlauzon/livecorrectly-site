@@ -22,7 +22,7 @@
  * This module:
  * - Injects the logo right after <body> (above the table structure)
  * - Injects signature + postscripts + footer right before </body> (below the table structure)
- * - Fixes font-size:1em → font-size:16px so relative units resolve correctly
+ * - Fixes font-size:1em → EMAIL_BODY_FONT_SIZE so relative units resolve correctly
  */
 
 import {
@@ -35,7 +35,7 @@ import {
 } from './chrome-fragments';
 import { libraryBlockFragment, libraryBlockHtml } from './library-block';
 import { shareFragment, type SharedIssue } from './share';
-import { EMAIL_BODY_FONT, EMAIL_HEADING_FONT } from '../email/fonts';
+import { EMAIL_BODY_FONT, EMAIL_BODY_FONT_SIZE, EMAIL_HEADING_FONT } from '../email/fonts';
 import { EMAIL_COLORS } from '../email/colors';
 
 export interface InjectChromeOptions {
@@ -106,7 +106,7 @@ const FIRST_HEADING_RE = /<h[12]\b/i;
  * article, just before its first h1/h2 — or after the note when the article
  * has neither.
  *
- * Also normalizes font-size:1em → font-size:16px on the outer content <td>
+ * Also normalizes font-size:1em → EMAIL_BODY_FONT_SIZE on the outer content <td>
  * so that the editor's relative em units resolve to a readable base size.
  */
 export function injectEmailChrome(
@@ -128,7 +128,7 @@ export function injectEmailChrome(
   // (if the issue is on the web), then footer.
   // Wrap in a centered max-width table to match the content area width.
   const suffixContent = [signature, ps, share, footer].filter(Boolean).join('\n');
-  const suffix = `<table align="center" width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="max-width:600px;margin:0 auto;"><tr><td style="font-family:${EMAIL_BODY_FONT};font-size:16px;">${suffixContent}</td></tr></table>`;
+  const suffix = `<table align="center" width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="max-width:600px;margin:0 auto;"><tr><td style="font-family:${EMAIL_BODY_FONT};font-size:${EMAIL_BODY_FONT_SIZE};">${suffixContent}</td></tr></table>`;
 
   // The frame (matches the welcome emails' EmailLayout): ground-colored page,
   // everything but the hidden preheader on one white 660px column.
@@ -190,11 +190,11 @@ export function injectEmailChrome(
     `font-family:${EMAIL_BODY_FONT}$1`,
   );
 
-  // Fix font-size: 1em → 16px on the outer content <td> so relative em units
+  // Fix font-size: 1em → EMAIL_BODY_FONT_SIZE on the outer content <td> so relative em units
   // in the editor content resolve to a readable base size.
   result = result.replace(
     /font-size:\s*1em/,
-    'font-size:16px',
+    `font-size:${EMAIL_BODY_FONT_SIZE}`,
   );
 
   // Add font-family to h1-h3 headings that don't already have it.
