@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import styles from '../../admin.module.css';
@@ -819,7 +820,7 @@ export default function AdminNewsletterDetailPage() {
           opacity: actionLoading ? 0.6 : 1,
         }}
       >
-        {direction === 'up' ? '▲' : '▼'}
+        {direction === 'up' ? <ChevronUp size={12} aria-hidden="true" /> : <ChevronDown size={12} aria-hidden="true" />}
       </button>
     );
   }

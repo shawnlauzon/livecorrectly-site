@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
+import { X } from 'lucide-react';
 import { useRouter } from "next/navigation";
 import styles from "./chart-form.module.css";
 import { countries } from "@/lib/countries";
@@ -525,7 +526,7 @@ export default function ChartForm({
                     onClick={clearCity}
                     aria-label="Clear city"
                   >
-                    &times;
+                    <X size={18} aria-hidden="true" />
                   </button>
                 )}
                 {dropdownOpen && cities.length > 0 && (

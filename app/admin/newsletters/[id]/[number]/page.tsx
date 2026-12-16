@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { Maximize, Save, X } from 'lucide-react';
 import { useRouter, useParams } from 'next/navigation';
 import NextLink from 'next/link';
 import { Extension, InputRule, type Content, type Editor, type JSONContent } from '@tiptap/core';
@@ -445,17 +446,20 @@ function EditorPanel({
           <>
             <button
               onClick={onEnterFullScreen}
-              className={styles.textButton}
-              title="Just the email body and the preview"
+              className={styles.iconButton}
+              title="Full screen: just the email body and the preview"
+              aria-label="Full screen"
             >
-              Full screen
+              <Maximize size={18} aria-hidden="true" />
             </button>
             <button
               onClick={handleSave}
               disabled={saving || moved}
               className={styles.saveButton}
+              title={saving ? 'Saving…' : 'Save (⌘S)'}
+              aria-label={saving ? 'Saving' : 'Save'}
             >
-              {saving ? 'Saving...' : 'Save'}
+              <Save size={18} aria-hidden="true" />
             </button>
           </>
         )}
@@ -974,7 +978,7 @@ export default function NewsletterEditorPage() {
                   className={styles.removeButton}
                   title="Remove postscript"
                 >
-                  &times;
+                  <X size={18} aria-hidden="true" />
                 </button>
               </div>
             ))}

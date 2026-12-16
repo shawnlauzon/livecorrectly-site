@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { X } from 'lucide-react';
 import { mergeAttributes } from '@tiptap/core';
 import { EmailNode } from '@react-email/editor/core';
 import { ReactNodeViewRenderer, NodeViewWrapper, NodeViewContent } from '@tiptap/react';
@@ -65,7 +66,7 @@ function JustForYouView({ node, editor, getPos }: ReactNodeViewProps) {
             userSelect: 'none',
           }}
         >
-          &times;
+          <X size={14} aria-hidden="true" />
         </button>
         <NodeViewContent />
       </div>

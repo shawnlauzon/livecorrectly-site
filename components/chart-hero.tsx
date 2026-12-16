@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { X } from 'lucide-react';
 import Image from "next/image";
 import Link from "next/link";
 import { BodygraphChart } from "./bodygraph/bodygraph-chart";
@@ -101,7 +102,7 @@ export default function ChartHero({ subscriber, subscriberId }: ChartHeroProps) 
                   onClick={(e) => { e.stopPropagation(); setChartOpen(false); }}
                   aria-label="Close chart"
                 >
-                  &times;
+                  <X size={22} aria-hidden="true" />
                 </button>
               )}
             </div>

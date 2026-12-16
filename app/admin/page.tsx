@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, Suspense } from 'react';
+import { ArrowDown, ArrowUp, Check, Copy, Eye, Moon, RefreshCw, Save, X } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Subscriber } from '@/lib/types/subscriber';
@@ -374,10 +375,7 @@ function EmailEngagementPanel({
           onClick={onClose}
           title="Close"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
+          <X size={16} aria-hidden="true" />
         </button>
       </div>
       {stats ? (
@@ -471,10 +469,7 @@ function EmailEngagementPanel({
                   onClick={() => { setSelectedEmailType(null); setEmailSubscribers([]); }}
                   title="Close drill-down"
                 >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg>
+                  <X size={14} aria-hidden="true" />
                 </button>
               </div>
               {!emailSubsLoading && emailSubscribers.length > 0 && (
@@ -645,10 +640,7 @@ function CyclesPanel({
           onClick={onClose}
           title="Clear filter"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
+          <X size={16} aria-hidden="true" />
         </button>
       </div>
 
@@ -909,10 +901,7 @@ function DetailPanel({
           onClick={onClose}
           title="Clear filter"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="18" y1="6" x2="6" y2="18" />
-            <line x1="6" y1="6" x2="18" y2="18" />
-          </svg>
+          <X size={16} aria-hidden="true" />
         </button>
       </div>
       {breakdown.length > 0 && (
@@ -1436,62 +1425,62 @@ function AdminPageContent() {
               <th style={{ width: '2rem' }}></th>
               <th onClick={() => handleSort('name')} style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}>
                 Name<span style={{ display: 'inline-block', width: '1em', textAlign: 'center' }}>
-                  {sortColumn === 'name' ? (sortDirection === 'asc' ? '↑' : '↓') : ''}
+                  {sortColumn === 'name' ? (sortDirection === 'asc' ? <ArrowUp size={12} aria-label="ascending" /> : <ArrowDown size={12} aria-label="descending" />) : ''}
                 </span>
               </th>
               <th onClick={() => handleSort('email')} style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}>
                 Email<span style={{ display: 'inline-block', width: '1em', textAlign: 'center' }}>
-                  {sortColumn === 'email' ? (sortDirection === 'asc' ? '↑' : '↓') : ''}
+                  {sortColumn === 'email' ? (sortDirection === 'asc' ? <ArrowUp size={12} aria-label="ascending" /> : <ArrowDown size={12} aria-label="descending" />) : ''}
                 </span>
               </th>
               <th onClick={() => handleSort('profile')} style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}>
                 Profile<span style={{ display: 'inline-block', width: '1em', textAlign: 'center' }}>
-                  {sortColumn === 'profile' ? (sortDirection === 'asc' ? '↑' : '↓') : ''}
+                  {sortColumn === 'profile' ? (sortDirection === 'asc' ? <ArrowUp size={12} aria-label="ascending" /> : <ArrowDown size={12} aria-label="descending" />) : ''}
                 </span>
               </th>
               <th onClick={() => handleSort('authority')} style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}>
                 Authority<span style={{ display: 'inline-block', width: '1em', textAlign: 'center' }}>
-                  {sortColumn === 'authority' ? (sortDirection === 'asc' ? '↑' : '↓') : ''}
+                  {sortColumn === 'authority' ? (sortDirection === 'asc' ? <ArrowUp size={12} aria-label="ascending" /> : <ArrowDown size={12} aria-label="descending" />) : ''}
                 </span>
               </th>
               <th onClick={() => handleSort('type')} style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}>
                 Type<span style={{ display: 'inline-block', width: '1em', textAlign: 'center' }}>
-                  {sortColumn === 'type' ? (sortDirection === 'asc' ? '↑' : '↓') : ''}
+                  {sortColumn === 'type' ? (sortDirection === 'asc' ? <ArrowUp size={12} aria-label="ascending" /> : <ArrowDown size={12} aria-label="descending" />) : ''}
                 </span>
               </th>
               <th onClick={() => handleSort('split')} style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}>
                 Split<span style={{ display: 'inline-block', width: '1em', textAlign: 'center' }}>
-                  {sortColumn === 'split' ? (sortDirection === 'asc' ? '↑' : '↓') : ''}
+                  {sortColumn === 'split' ? (sortDirection === 'asc' ? <ArrowUp size={12} aria-label="ascending" /> : <ArrowDown size={12} aria-label="descending" />) : ''}
                 </span>
               </th>
               <th onClick={() => handleSort('centers')} style={{ textAlign: 'center', cursor: 'pointer', whiteSpace: 'nowrap' }} title="Defined centers">
                 Centers<span style={{ display: 'inline-block', width: '1em', textAlign: 'center' }}>
-                  {sortColumn === 'centers' ? (sortDirection === 'asc' ? '↑' : '↓') : ''}
+                  {sortColumn === 'centers' ? (sortDirection === 'asc' ? <ArrowUp size={12} aria-label="ascending" /> : <ArrowDown size={12} aria-label="descending" />) : ''}
                 </span>
               </th>
               <th onClick={() => handleSort('shadow')} style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}>
                 #1 Shadow<span style={{ display: 'inline-block', width: '1em', textAlign: 'center' }}>
-                  {sortColumn === 'shadow' ? (sortDirection === 'asc' ? '↑' : '↓') : ''}
+                  {sortColumn === 'shadow' ? (sortDirection === 'asc' ? <ArrowUp size={12} aria-label="ascending" /> : <ArrowDown size={12} aria-label="descending" />) : ''}
                 </span>
               </th>
               <th onClick={() => handleSort('nextEmail')} style={{ textAlign: 'center', cursor: 'pointer', whiteSpace: 'nowrap' }}>
                 Email<span style={{ display: 'inline-block', width: '1em', textAlign: 'center' }}>
-                  {sortColumn === 'nextEmail' ? (sortDirection === 'asc' ? '↑' : '↓') : ''}
+                  {sortColumn === 'nextEmail' ? (sortDirection === 'asc' ? <ArrowUp size={12} aria-label="ascending" /> : <ArrowDown size={12} aria-label="descending" />) : ''}
                 </span>
               </th>
               <th onClick={() => handleSort('status')} style={{ textAlign: 'center', width: '4rem', cursor: 'pointer', whiteSpace: 'nowrap' }}>
                 Status<span style={{ display: 'inline-block', width: '1em', textAlign: 'center' }}>
-                  {sortColumn === 'status' ? (sortDirection === 'asc' ? '↑' : '↓') : ''}
+                  {sortColumn === 'status' ? (sortDirection === 'asc' ? <ArrowUp size={12} aria-label="ascending" /> : <ArrowDown size={12} aria-label="descending" />) : ''}
                 </span>
               </th>
               <th onClick={() => handleSort('created')} style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}>
                 Created<span style={{ display: 'inline-block', width: '1em', textAlign: 'center' }}>
-                  {sortColumn === 'created' ? (sortDirection === 'asc' ? '↑' : '↓') : ''}
+                  {sortColumn === 'created' ? (sortDirection === 'asc' ? <ArrowUp size={12} aria-label="ascending" /> : <ArrowDown size={12} aria-label="descending" />) : ''}
                 </span>
               </th>
               <th onClick={() => handleSort('lastActive')} style={{ cursor: 'pointer', whiteSpace: 'nowrap' }}>
                 Active<span style={{ display: 'inline-block', width: '1em', textAlign: 'center' }}>
-                  {sortColumn === 'lastActive' ? (sortDirection === 'asc' ? '↑' : '↓') : ''}
+                  {sortColumn === 'lastActive' ? (sortDirection === 'asc' ? <ArrowUp size={12} aria-label="ascending" /> : <ArrowDown size={12} aria-label="descending" />) : ''}
                 </span>
               </th>
             </tr>
@@ -1520,10 +1509,7 @@ function AdminPageContent() {
                           }}
                           title="View chart"
                         >
-                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                            <circle cx="12" cy="12" r="3" />
-                          </svg>
+                          <Eye size={16} aria-hidden="true" />
                         </button>
                     )}
                     {freshCharts[subscriber.id] ? (
@@ -1542,11 +1528,7 @@ function AdminPageContent() {
                         }}
                         title="Save refreshed chart"
                       >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-                          <polyline points="17 21 17 13 7 13 7 21"/>
-                          <polyline points="7 3 7 8 15 8"/>
-                        </svg>
+                        <Save size={16} aria-hidden="true" />
                       </button>
                     ) : (
                       <button
@@ -1563,9 +1545,7 @@ function AdminPageContent() {
                         }}
                         title="Refresh chart from server"
                       >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
-                        </svg>
+                        <RefreshCw size={16} aria-hidden="true" />
                       </button>
                     )}
                   </div>
@@ -1594,14 +1574,9 @@ function AdminPageContent() {
                       title={copiedEmail === subscriber.email ? 'Copied!' : 'Copy email'}
                     >
                       {copiedEmail === subscriber.email ? (
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
+                        <Check size={14} aria-hidden="true" />
                       ) : (
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                          <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                        </svg>
+                        <Copy size={14} aria-hidden="true" />
                       )}
                     </button>
                   </div>
@@ -1621,7 +1596,7 @@ function AdminPageContent() {
                     ? careerDesigns[subscriber.chart.chart.type]
                     : '-'}
                   {subscriber.chart?.chart.type === 4 && (
-                    <>{' '}<a href={`/see-your-design/${subscriber.id}/lunar-cycle`} title="Lunar cycle" style={{ verticalAlign: 'middle', textDecoration: 'none' }}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg></a></>
+                    <>{' '}<a href={`/see-your-design/${subscriber.id}/lunar-cycle`} title="Lunar cycle" style={{ verticalAlign: 'middle', textDecoration: 'none' }}><Moon size={14} aria-hidden="true" /></a></>
                   )}
                 </td>
                 <td>{getSplitLabel(subscriber)}</td>

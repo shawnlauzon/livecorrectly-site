@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { X } from 'lucide-react';
 import { Extension, mergeAttributes } from '@tiptap/core';
 import { EmailNode } from '@react-email/editor/core';
 import {
@@ -474,7 +475,7 @@ function ConditionalBranchView({ node, updateAttributes, deleteNode }: ReactNode
               flexShrink: 0,
             }}
           >
-            &times;
+            <X size={14} aria-hidden="true" />
           </button>
         )}
       </div>
@@ -613,7 +614,7 @@ function ConditionalBlockView({ node, editor, deleteNode, getPos }: ReactNodeVie
             userSelect: 'none',
           }}
         >
-          &times;
+          <X size={14} aria-hidden="true" />
         </button>
 
         <NodeViewContent />
