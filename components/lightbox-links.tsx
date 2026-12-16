@@ -4,14 +4,14 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode }
 import { X } from 'lucide-react';
 import { track } from '@/lib/analytics';
 import { isUploadedImageUrl } from '@/lib/newsletter/image-link';
-import styles from './lightbox.module.css';
+import styles from './lightbox-links.module.css';
 
 interface LightboxLinksProps {
   children: ReactNode;
   /** The site's own hosts (ownHosts() on the server): APP_URL isn't readable here. */
   imageHosts: string[];
-  slug: string;
-  issue: number;
+  /** The issue, for the lightbox_open event; leave out where nothing is tracked (the admin preview). */
+  analytics?: { slug: string; issue: number };
 }
 
 interface Open {
@@ -22,10 +22,10 @@ interface Open {
 
 /**
  * Opens links to uploaded images (lightbox links, see lib/newsletter/image-link.ts)
- * in a lightbox. The body and P.S. are injected HTML, so one listener here
+ * in a lightbox, on the web issue page and in the editor's preview. The body and P.S. are injected HTML, so one listener here
  * catches their clicks. Modified clicks are left to the browser.
  */
-export default function LightboxLinks({ children, imageHosts, slug, issue }: LightboxLinksProps) {
+export default function LightboxLinks({ children, imageHosts, analytics }: LightboxLinksProps) {
   const hosts = useMemo(() => new Set(imageHosts), [imageHosts]);
   const [open, setOpen] = useState<Open | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -54,7 +54,7 @@ export default function LightboxLinks({ children, imageHosts, slug, issue }: Lig
     if (!link || !href || !isUploadedImageUrl(href, hosts)) return;
     event.preventDefault();
     setOpen({ src: href, alt: link.textContent?.trim() ?? '', link });
-    track('lightbox_open', { slug, issue });
+    if (analytics) track('lightbox_open', analytics);
   };
 
   return (

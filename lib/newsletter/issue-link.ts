@@ -1,5 +1,6 @@
 import { PRODUCTION_URL } from '@/lib/site-url';
 import { libraryUrl } from './library-block';
+import { bareHost } from './image-link';
 
 /**
  * Links from one newsletter issue to another.
@@ -29,10 +30,6 @@ export function issueUrl(
   return subscriberId ? `${base}?s=${subscriberId}&${utm}` : `${base}?${utm}`;
 }
 
-/** Host of a site origin, lower-cased and without a leading `www.`. */
-function bareHost(origin: string): string {
-  return new URL(origin).host.toLowerCase().replace(/^www\./, '');
-}
 
 /** The site's own hosts (production, plus APP_URL when it differs), without `www.`. */
 export function ownHosts(): Set<string> {

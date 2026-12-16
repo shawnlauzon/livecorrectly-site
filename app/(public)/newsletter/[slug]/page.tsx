@@ -18,7 +18,7 @@ import RememberSubscriber from '@/components/remember-subscriber';
 import { isSubscriberId } from '@/lib/subscriber-cookie';
 import { getRememberedSubscriberId } from '@/lib/subscriber-cookie-server';
 import { carryQuery, ownHosts } from '@/lib/newsletter/issue-link';
-import LightboxLinks from './LightboxLinks';
+import LightboxLinks from '@/components/lightbox-links';
 import styles from './page.module.css';
 
 interface Props {
@@ -155,7 +155,7 @@ export default async function NewsletterIssuePage({
       <SiteNav variant="back" backHref={subscriberParam ? `/newsletter?s=${subscriberParam}` : '/newsletter'} hideNewsletterLink />
       <main className={styles.page}>
         {/* Links to uploaded images open in a lightbox (body and P.S.) */}
-        <LightboxLinks imageHosts={[...ownHosts()]} slug={issue.slug} issue={issue.number}>
+        <LightboxLinks imageHosts={[...ownHosts()]} analytics={{ slug: issue.slug, issue: issue.number }}>
           <article>
             {!issue.published && (
               <p className={styles.draftBanner}>Unpublished draft</p>

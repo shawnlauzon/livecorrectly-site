@@ -7,7 +7,7 @@ import { createRoot, type Root } from 'react-dom/client';
 vi.mock('@/lib/analytics', () => ({ track: vi.fn() }));
 
 import { track } from '@/lib/analytics';
-import LightboxLinks from '@/app/(public)/newsletter/[slug]/LightboxLinks';
+import LightboxLinks from '@/components/lightbox-links';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -31,7 +31,7 @@ describe('LightboxLinks', () => {
   const mount = (hosts = ['livecorrectly.com'], href = IMAGE) =>
     act(() =>
       root.render(
-        <LightboxLinks imageHosts={hosts} slug="giving-thanks" issue={7}>
+        <LightboxLinks imageHosts={hosts} analytics={{ slug: 'giving-thanks', issue: 7 }}>
           <p>
             See <a href={href}>the chart</a> or <a href="https://example.com/x">this</a>
           </p>
@@ -113,5 +113,18 @@ describe('LightboxLinks', () => {
     mount(['localhost:3000'], 'http://localhost:3000/i/b.png');
     expect(click(link('the chart'))).toBe(true);
     expect(dialog()).not.toBeNull();
+  });
+
+  it('opens without an analytics event when none is given (the admin preview)', () => {
+    act(() =>
+      root.render(
+        <LightboxLinks imageHosts={['livecorrectly.com']}>
+          <a href={IMAGE}>the chart</a>
+        </LightboxLinks>,
+      ),
+    );
+    act(() => container.querySelector('a')!.click());
+    expect(container.querySelector('[role=dialog]')).not.toBeNull();
+    expect(track).not.toHaveBeenCalled();
   });
 });

@@ -30,6 +30,8 @@ import { useFocusMode } from './focus-mode';
 import { elementSide, syncScroll } from './scroll-sync';
 import { uploadNewsletterImage } from './upload-image-client';
 import { PostscriptImageButton, type PostscriptSelection } from './postscript-image-button';
+import LightboxLinks from '@/components/lightbox-links';
+import { browserImageHosts } from '@/lib/newsletter/image-link';
 import { linkPostscript } from '@/lib/newsletter/postscript-link';
 import { ContentBlockNode } from './content-block-node';
 import { ContentBlockTrigger, filterSlashItems } from './content-block-trigger';
@@ -669,7 +671,11 @@ function PreviewPane({
           <p className={styles.previewEmpty}>Type in the editor to see a preview</p>
         )}
         {previewHtml && (
-          <EmailNewsletter html={previewHtml} />
+          // Lightbox links open as on the web issue page, instead of the
+          // image replacing the editor (and its unsaved changes)
+          <LightboxLinks imageHosts={browserImageHosts(window.location.origin)}>
+            <EmailNewsletter html={previewHtml} />
+          </LightboxLinks>
         )}
       </div>
       {chartOpen && selectedChart && (
