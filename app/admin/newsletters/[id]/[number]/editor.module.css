@@ -320,6 +320,11 @@
   text-decoration: underline;
 }
 
+/* Pushes a save-bar item to the left (the bar is right-aligned) */
+.saveBarStart {
+  margin-right: auto;
+}
+
 .addButton {
   font-family: var(--body);
   font-size: 0.8125rem;

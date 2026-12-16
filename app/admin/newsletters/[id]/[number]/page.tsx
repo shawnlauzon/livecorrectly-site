@@ -425,6 +425,11 @@ function EditorPanel({
       {/* Save bar. Full screen keeps only errors (Cmd+S and autosave still
           save) and the way out. */}
       <div className={styles.saveBar}>
+        {fullScreen && (
+          <button onClick={onExitFullScreen} className={`${styles.textButton} ${styles.saveBarStart}`}>
+            Exit full screen
+          </button>
+        )}
         {saveMessage && (!fullScreen || saveMessage.startsWith('Error')) && (
           <span
             className={
@@ -436,16 +441,12 @@ function EditorPanel({
             {saveMessage}
           </span>
         )}
-        {fullScreen ? (
-          <button onClick={onExitFullScreen} className={styles.textButton}>
-            Exit full screen (Esc)
-          </button>
-        ) : (
+        {!fullScreen && (
           <>
             <button
               onClick={onEnterFullScreen}
               className={styles.textButton}
-              title="Just the email body and the preview. Press Esc to leave"
+              title="Just the email body and the preview"
             >
               Full screen
             </button>
