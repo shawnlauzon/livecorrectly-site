@@ -113,7 +113,7 @@ export const OFFER_GROUPS: OfferGroup[] = [
         id: "year-ahead",
         name: "Your year ahead",
         cta: "Book your year ahead",
-        price: 197,
+        price: 297,
         description:
           "Each birthday starts a new yearly cycle. What the coming one holds for you, applied to what you’re dealing with now.",
         details: "Best in the three months before your birthday. One 90-minute conversation.",

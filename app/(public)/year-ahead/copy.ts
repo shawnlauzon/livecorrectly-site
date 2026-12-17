@@ -18,9 +18,8 @@ export const YEAR_AHEAD_COPY = {
     starterGuide: 'Your {name}',
     // NEW COPY
     yearGuide: 'Your year ahead guide',
-    // NEW COPY: the regular price is a figure in this copy, not in Stripe
+    // NEW COPY: {price} is the Stripe price, {regular} the /work-with-me price (lib/offers.ts)
     priceLine: '${price} (normally ${regular})',
-    regularPrice: 297,
     // From the brief: "Button: accept the offer"
     accept: 'Accept the offer',
   },

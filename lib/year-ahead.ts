@@ -7,8 +7,8 @@ import { getStripe } from '@/lib/stripe';
  * Amounts live in Stripe; these ids name the prices sold.
  */
 export const YEAR_AHEAD_OFFER_ID = 'year-ahead';
-/** 90-minute Your year ahead session, with the Starter guide and a Your year ahead guide. */
-export const YEAR_AHEAD_PRICE_ID = 'price_1UngW1Fky1h4gzbynB6RkzF8';
+/** 90-minute Your year ahead session, with the Starter guide and a Your year ahead guide, at its discounted funnel price (the amount lives in Stripe). */
+export const YEAR_AHEAD_PRICE_ID = 'price_1UnhTxFky1h4gzbymsJB1hv0';
 /** Guided session sold as an add-on to Your year ahead, at its discounted price. */
 export const GUIDED_ADDON_PRICE_ID = 'price_1UngiLFky1h4gzbyIW09GKSf';
 

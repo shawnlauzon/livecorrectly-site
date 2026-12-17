@@ -18,6 +18,7 @@ vi.mock('@/lib/year-ahead', async (importOriginal) => ({
 }));
 
 import OfferPage from '@/app/(public)/year-ahead/page';
+import { findOffer } from '@/lib/offers';
 import AddOnPage from '@/app/(public)/year-ahead/add-on/page';
 
 const ID = '123e4567-e89b-42d3-a456-426614174000';
@@ -29,12 +30,13 @@ beforeEach(() => {
   getSubscriberById.mockImplementation(async (id: string) => (id === ID ? { id: ID } : null));
   getRememberedSubscriberId.mockReset();
   getRememberedSubscriberId.mockResolvedValue(null);
-  getYearAheadPrices.mockResolvedValue({ yearAhead: 247, guided: 47 });
+  getYearAheadPrices.mockResolvedValue({ yearAhead: 197, guided: 47 });
 });
 
 describe('/year-ahead', () => {
-  it('shows the Stripe price against the regular one', async () => {
-    expect(await render(OfferPage, {})).toContain('$247 (normally $297)');
+  it('shows the Stripe price against the regular (/work-with-me) one', async () => {
+    expect(findOffer('year-ahead')?.price).toBe(297);
+    expect(await render(OfferPage, {})).toContain('$197 (normally $297)');
   });
 
   it('a reader from the newsletter link is remembered and carried to the add-on page', async () => {

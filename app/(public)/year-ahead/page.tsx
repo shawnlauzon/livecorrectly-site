@@ -29,6 +29,7 @@ export default async function YearAheadPage({
   const reader = await funnelSubscriber(params.s);
   const prices = await getYearAheadPrices();
   const offer = findOffer(YEAR_AHEAD_OFFER_ID);
+  if (!offer) throw new Error('The year-ahead offer must exist in lib/offers.ts');
   const copy = YEAR_AHEAD_COPY.offer;
   const next = reader.id ? `${YEAR_AHEAD_ADD_ON_PATH}?s=${reader.id}` : YEAR_AHEAD_ADD_ON_PATH;
 
@@ -39,14 +40,14 @@ export default async function YearAheadPage({
       <SiteNav subscriberId={reader.id ?? undefined} />
       <main className={styles.page}>
         <h1 className={styles.h1}>{copy.heading}</h1>
-        {offer && <p className={styles.lede}>{offer.description}</p>}
+        <p className={styles.lede}>{offer.description}</p>
         <h2 className={styles.h2}>{copy.includesHeading}</h2>
         <ul className={styles.includes}>
           <li>{copy.session}</li>
           <li>{fill(copy.starterGuide, { name: STARTER.name.toLowerCase() })}</li>
           <li>{copy.yearGuide}</li>
         </ul>
-        <p className={styles.price}>{fill(copy.priceLine, { price: prices.yearAhead, regular: copy.regularPrice })}</p>
+        <p className={styles.price}>{fill(copy.priceLine, { price: prices.yearAhead, regular: offer.price })}</p>
         <div className={styles.actions}>
           <Link href={next} className={styles.book}>
             {copy.accept}
