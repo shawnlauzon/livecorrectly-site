@@ -80,6 +80,38 @@ const LINK_COLOR_RE = new RegExp(
 );
 
 /**
+ * The editor's Button block in the brand's action color, bigger than the
+ * editor's default (small, black). Replaces whatever look the issue was saved
+ * with, since the editor theme is stored in each issue.
+ */
+const BUTTON_STYLE: Record<string, string> = {
+  'background-color': EMAIL_COLORS.action,
+  color: EMAIL_COLORS.ground,
+  'font-size': '18px',
+  'font-weight': '600',
+  'padding-top': '14px',
+  'padding-right': '28px',
+  'padding-bottom': '14px',
+  'padding-left': '28px',
+  'border-radius': '2px',
+};
+/** An editor button: an <a> whose class list includes "button". */
+const BUTTON_TAG_RE = /<a\b[^>]*\bclass="[^"]*\bbutton\b[^"]*"[^>]*>/gi;
+
+function styleButtons(html: string): string {
+  return html.replace(BUTTON_TAG_RE, (tag) =>
+    tag.replace(/\bstyle="([^"]*)"/i, (_match, style: string) => {
+      const kept = style
+        .split(';')
+        .map((decl) => decl.trim())
+        .filter((decl) => decl && !(decl.split(':')[0].trim().toLowerCase() in BUTTON_STYLE));
+      const brand = Object.entries(BUTTON_STYLE).map(([prop, value]) => `${prop}:${value}`);
+      return `style="${[...kept, ...brand].join(';')}"`;
+    }),
+  );
+}
+
+/**
  * Style the issue body. Runs on the body alone, before chrome (which has its
  * own logo image and colors) is added:
  * - More room above each image, and below an italic caption that follows one,
@@ -88,11 +120,12 @@ const LINK_COLOR_RE = new RegExp(
  *   keep it), which becomes ink-soft; headings without their own color get ink.
  * - Brand link color: the editor theme's blue on links becomes the action color
  *   (a link given its own color keeps it).
+ * - Buttons: the brand action color, bigger (styleButtons()).
  * - Heading font: issues saved under an older editor theme name a web font in
  *   their headings; every email heading is the email heading font.
  */
 function styleIssueBody(html: string): string {
-  return html
+  return styleButtons(html)
     // &#x27; (the editor's escaped quote) contains a ';', so match it explicitly.
     .replace(
       /(<h[1-3]\b[^>]*?style="[^"]*?)font-family:(?:&#x27;|[^;"])*/gi,

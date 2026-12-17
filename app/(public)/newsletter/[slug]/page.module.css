@@ -139,6 +139,21 @@
 .body a:hover {
   opacity: 0.8;
 }
+/* The editor's Button block (the email's look, which inline styles carry there) */
+.body a:global(.button) {
+  display: inline-block;
+  background: var(--action);
+  color: var(--ground);
+  font-weight: 600;
+  font-size: 1.125rem;
+  text-decoration: none;
+  padding: 0.875rem 1.75rem;
+  border-radius: 2px;
+}
+.body a:global(.button):hover {
+  background: var(--action-hover);
+  opacity: 1;
+}
 
 .body ul,
 .body ol {

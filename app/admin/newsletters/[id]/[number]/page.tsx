@@ -9,7 +9,7 @@ import { PluginKey } from '@tiptap/pm/state';
 import { EditorProvider, useCurrentEditor } from '@tiptap/react';
 import { Placeholder } from '@tiptap/extension-placeholder';
 import { StarterKit } from '@react-email/editor/extensions';
-import { EmailTheming, extendTheme, useEditorImage, imageSlashCommand } from '@react-email/editor/plugins';
+import { EmailTheming, useEditorImage, imageSlashCommand } from '@react-email/editor/plugins';
 import { BubbleMenu, SlashCommand, defaultSlashCommands } from '@react-email/editor/ui';
 import { composeReactEmail } from '@react-email/editor/core';
 import { toast, Toaster } from 'sonner';
@@ -18,7 +18,8 @@ import { LinkBubble, TextBubbleMenu } from './link-bubble';
 import { RelativeLink } from './relative-link';
 import '@react-email/editor/themes/default.css';
 import styles from './editor.module.css';
-import { EMAIL_BODY_FONT, EMAIL_HEADING_FONT, EMAIL_BODY_FONT_SIZE } from '@/lib/email/fonts';
+import { NEWSLETTER_THEME, NewsletterButton } from './newsletter-theme';
+import { EMAIL_BODY_FONT_SIZE } from '@/lib/email/fonts';
 import adminStyles from '../../../admin.module.css';
 import { VariableNode, VariableEditForm, VARIABLE } from './variable-node';
 import { ConditionalBlockNode, ConditionalBranchNode, ConditionalKeymap, IF_THEN_ELSE, DEFAULT_CONDITION } from './conditional-node';
@@ -250,7 +251,9 @@ function EditorPanel({
   const imageExtension = useEditorImage({ uploadImage: handleUploadImage });
 
   const extensions = useMemo(() => [
-    StarterKit.configure({ CodeBlockPrism: false, Link: false }),
+    // Our Button: centered by default (newsletter-theme.ts)
+    StarterKit.configure({ CodeBlockPrism: false, Link: false, Button: false }),
+    NewsletterButton,
     RelativeLink,
     Placeholder.configure({
       placeholder: ({ node }: { node: { type: { name: string }; attrs: { level?: number } } }) => {
@@ -260,14 +263,7 @@ function EditorPanel({
       includeChildren: true,
     }),
     EmailTheming.configure({
-      theme: extendTheme('basic', {
-        body: { fontFamily: EMAIL_BODY_FONT },
-        h1: { fontFamily: EMAIL_HEADING_FONT },
-        h2: { fontFamily: EMAIL_HEADING_FONT },
-        h3: { fontFamily: EMAIL_HEADING_FONT },
-        list: { paddingBottom: '0.25em' },
-        listItem: { paddingTop: '0.1em', paddingBottom: '0.1em' },
-      }),
+      theme: NEWSLETTER_THEME,
     }),
     imageExtension,
     VariableNode,
