@@ -98,8 +98,13 @@ const BUTTON_STYLE: Record<string, string> = {
 /** An editor button: an <a> whose class list includes "button". */
 const BUTTON_TAG_RE = /<a\b[^>]*\bclass="[^"]*\bbutton\b[^"]*"[^>]*>/gi;
 
+/** Room above and below a button, on the cell that holds it (Outlook ignores margins). */
+const BUTTON_SPACING = 'padding-top:24px;padding-bottom:24px';
+/** The editor's column cell around a button, without a style of its own. */
+const BUTTON_CELL_RE = /(<td\b(?![^>]*\bstyle=)[^>]*\bdata-id="__react-email-column"[^>]*)>(\s*<a\b[^>]*\bclass="[^"]*\bbutton\b)/gi;
+
 function styleButtons(html: string): string {
-  return html.replace(BUTTON_TAG_RE, (tag) =>
+  return html.replace(BUTTON_CELL_RE, `$1 style="${BUTTON_SPACING}">$2`).replace(BUTTON_TAG_RE, (tag) =>
     tag.replace(/\bstyle="([^"]*)"/i, (_match, style: string) => {
       const kept = style
         .split(';')

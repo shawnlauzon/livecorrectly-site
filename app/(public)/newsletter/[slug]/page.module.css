@@ -149,6 +149,7 @@
   text-decoration: none;
   padding: 0.875rem 1.75rem;
   border-radius: 2px;
+  margin: 1.5rem 0;
 }
 .body a:global(.button):hover {
   background: var(--action-hover);

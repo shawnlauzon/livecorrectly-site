@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect, afterEach } from 'vitest';
 import { Editor } from '@tiptap/core';
+import { NodeSelection } from '@tiptap/pm/state';
 import { StarterKit } from '@react-email/editor/extensions';
 import { EmailTheming } from '@react-email/editor/plugins';
 import { composeReactEmail } from '@react-email/editor/core';
@@ -63,8 +64,43 @@ describe('newsletter Button block', () => {
     expect(tag).toContain('display:inline-block');
   });
 
+  it('has room above and below it', async () => {
+    const sent = injectEmailChrome(await composeButton(), { unsubscribeUrl: 'https://example.com/u', postscripts: [] });
+    expect(sent).toMatch(/<td align="center" data-id="__react-email-column" style="padding-top:24px;padding-bottom:24px">\s*<a\b[^>]*class="button"/);
+    const old = injectEmailChrome(OLD_BUTTON, { unsubscribeUrl: 'https://example.com/u', postscripts: [] });
+    expect(old).toContain('<td align="left" data-id="__react-email-column" style="padding-top:24px;padding-bottom:24px"><a class="button"');
+  });
+
   it('is centered unless moved', async () => {
     expect(await composeButton()).toMatch(/<td align="center" data-id="__react-email-column"/);
     expect(await composeButton({ alignment: 'left' })).toMatch(/<td align="left" data-id="__react-email-column"/);
+  });
+});
+
+describe('renaming a button in the editor', () => {
+  function buttonEditor() {
+    editor = new Editor({ extensions, content: { type: 'doc', content: [] } });
+    editor.commands.setButton();
+    let pos = -1;
+    editor.state.doc.descendants((node, p) => {
+      if (node.type.name === 'button') pos = p;
+    });
+    return { e: editor, pos };
+  }
+  const blocks = (e: Editor) => {
+    const body = e.state.doc.child(0);
+    return Array.from({ length: body.childCount }, (_, i) => [body.child(i).type.name, body.child(i).textContent]);
+  };
+
+  it('typing over the whole selected button replaces its text and keeps it a button', () => {
+    const { e, pos } = buttonEditor();
+    e.view.dispatch(e.state.tr.setSelection(NodeSelection.create(e.state.doc, pos)));
+    const { from, to } = e.state.selection;
+    // What the browser does with a keypress while the block is selected
+    const handled = e.view.someProp('handleTextInput', (f) => f(e.view, from, to, 'S', () => e.state.tr));
+    if (!handled) e.view.dispatch(e.state.tr.insertText('S', from, to));
+    e.commands.insertContent('ee your year ahead');
+    expect(blocks(e)?.[0]).toEqual(['button', 'See your year ahead']);
+    expect(e.state.doc.child(0).child(0).attrs.alignment).toBe('center');
   });
 });
