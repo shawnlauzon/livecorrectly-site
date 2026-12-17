@@ -3,9 +3,10 @@
 import { useState } from 'react';
 import { track } from '@/lib/analytics';
 import { AUSTIN_COPY } from './copy';
+import { ADMIN_PREVIEW_COPY } from '@/lib/admin-marker';
 import styles from './page.module.css';
 
-type Status = 'idle' | 'saving' | 'yes' | 'no' | 'error';
+type Status = 'idle' | 'saving' | 'yes' | 'no' | 'error' | 'adminPreview';
 
 /**
  * The two answer buttons. Nothing is saved until one is pressed: email link
@@ -23,6 +24,11 @@ export default function AustinAnswer({ subscriberId }: { subscriberId: string })
         body: JSON.stringify({ local }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      // The admin browser following a reader's link: the server saved nothing
+      if (((await res.json().catch(() => null)) as { adminPreview?: boolean } | null)?.adminPreview) {
+        setStatus('adminPreview');
+        return;
+      }
       track('austin_local_answer', { local });
       setStatus(local ? 'yes' : 'no');
     } catch (err) {
@@ -31,6 +37,9 @@ export default function AustinAnswer({ subscriberId }: { subscriberId: string })
     }
   }
 
+  if (status === 'adminPreview') {
+    return <p className={styles.done}>{ADMIN_PREVIEW_COPY.notSaved}</p>;
+  }
   if (status === 'yes') {
     return <p className={styles.done}>{AUSTIN_COPY.yesThanks}</p>;
   }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { track } from "@/lib/analytics";
 import styles from "./resubscribe-prompt.module.css";
+import { ADMIN_PREVIEW_COPY } from "@/lib/admin-marker";
 
 interface ResubscribePromptProps {
   subscriberId: string;
@@ -12,7 +13,7 @@ interface ResubscribePromptProps {
   location: string;
 }
 
-type Status = "idle" | "saving" | "done" | "error";
+type Status = "idle" | "saving" | "done" | "error" | "adminPreview";
 
 /** Shown to an unsubscribed subscriber on the newsletter pages: one click to opt back in. */
 export default function ResubscribePrompt({ subscriberId, sendDay, location }: ResubscribePromptProps) {
@@ -23,12 +24,25 @@ export default function ResubscribePrompt({ subscriberId, sendDay, location }: R
     try {
       const res = await fetch(`/api/subscribers/${subscriberId}/resubscribe`, { method: "POST" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      // The admin browser following a reader's link: the server changed nothing
+      if (((await res.json().catch(() => null)) as { adminPreview?: boolean } | null)?.adminPreview) {
+        setStatus("adminPreview");
+        return;
+      }
       track("resubscribe", { location });
       setStatus("done");
     } catch (err) {
       console.error("Resubscribe failed:", err);
       setStatus("error");
     }
+  }
+
+  if (status === "adminPreview") {
+    return (
+      <section className={styles.prompt}>
+        <p>{ADMIN_PREVIEW_COPY.notSaved}</p>
+      </section>
+    );
   }
 
   if (status === "done") {

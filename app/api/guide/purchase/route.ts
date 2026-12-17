@@ -3,6 +3,7 @@ import { getSubscriberById, getSubscriberByEmailIgnoreCase } from '@/lib/db';
 import { confirmPurchase } from '@/lib/email/purchase';
 import { isCheckoutSessionId, findOffer, isBookedAfterPaying } from '@/lib/offers';
 import { isSubscriberId } from '@/lib/subscriber-cookie';
+import { isAdminRequest } from '@/lib/admin-marker';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -46,6 +47,12 @@ export async function POST(request: NextRequest) {
   }
 
   if (!process.env.RESEND_API_KEY) {
+    return NextResponse.json({ ok: true });
+  }
+
+  // The admin testing a checkout through a reader's link: no notice, no confirmation to the reader
+  if (isAdminRequest(request)) {
+    console.log(`[purchase] Admin browser: ${offerId ?? 'guide'} purchase report for session ${sessionId} not confirmed`);
     return NextResponse.json({ ok: true });
   }
 

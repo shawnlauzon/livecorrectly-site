@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSubscriberById } from '@/lib/db';
 import { isSubscriberId } from '@/lib/subscriber-cookie';
+import { isAdminRequest } from '@/lib/admin-marker';
 import { YEAR_AHEAD_ADD_ON_PATH, createYearAheadCheckout } from '@/lib/year-ahead';
 
 /**
@@ -11,7 +12,9 @@ export async function POST(request: NextRequest) {
   const form = await request.formData();
   const guided = form.get('guided') === 'yes';
   const s = form.get('s');
-  const subscriberId = isSubscriberId(s) ? s : null;
+  // The admin following a reader's link checks out as nobody: the reader's email
+  // isn't filled in (Stripe Link would text them) or attached to the order
+  const subscriberId = isSubscriberId(s) && !isAdminRequest(request) ? s : null;
   const origin = request.nextUrl.origin;
 
   try {

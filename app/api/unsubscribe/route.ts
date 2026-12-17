@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSubscriberByUnsubToken, updateEmailStatus, recordEmailEvent } from '@/lib/db';
 import { unsubscribeContactInResend } from '@/lib/resend/contacts';
 import { CONSENT_STORAGE_KEY } from '@/lib/consent';
+import { ADMIN_PREVIEW_COPY, isAdminRequest } from '@/lib/admin-marker';
 
 /**
  * Unsubscribe endpoint.
@@ -36,6 +37,17 @@ function confirmationHtml(campaign: string | null): string {
 </html>`;
 }
 
+/** The unsubscribe page for the admin browser: nothing changed, no analytics. */
+function adminPreviewHtml(): string {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Admin preview</title></head>
+<body style="font-family: sans-serif; max-width: 480px; margin: 80px auto; text-align: center;">
+  <p>${ADMIN_PREVIEW_COPY.notUnsubscribed}</p>
+</body>
+</html>`;
+}
+
 async function handleUnsubscribe(token: string | null, from: string | null): Promise<void> {
   if (!token) return;
 
@@ -64,6 +76,12 @@ async function handleUnsubscribe(token: string | null, from: string | null): Pro
 export async function GET(request: NextRequest) {
   const token = request.nextUrl.searchParams.get('token');
   const from = request.nextUrl.searchParams.get('utm_campaign');
+
+  // The admin clicking a reader's unsubscribe link (e.g. in the preview): they stay subscribed
+  if (isAdminRequest(request)) {
+    return new NextResponse(adminPreviewHtml(), { status: 200, headers: { 'Content-Type': 'text/html' } });
+  }
+
   await handleUnsubscribe(token, from);
 
   return new NextResponse(confirmationHtml(from), {

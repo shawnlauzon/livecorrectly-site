@@ -15,6 +15,7 @@ import {
   type Offer,
 } from "@/lib/offers";
 import OfferLink from "./OfferLink";
+import { isAdminBrowser } from "@/lib/admin-marker-server";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -33,6 +34,8 @@ export default async function WorkWithMePage({
   const subscriberParam = isSubscriberId(resolvedSearchParams.s) ? resolvedSearchParams.s : null;
   const fromLink = subscriberParam ? await getSubscriberById(subscriberParam) : null;
   const subscriberId = fromLink?.id ?? (await getRememberedSubscriberId());
+  // In the admin browser (following a reader's link), buy links aren't attributed to the reader
+  const buyerId = (await isAdminBrowser()) ? null : subscriberId;
 
   return (
     <>
@@ -63,7 +66,7 @@ export default async function WorkWithMePage({
                 <OfferItem
                   key={offer.id}
                   offer={offer}
-                  subscriberId={subscriberId}
+                  subscriberId={buyerId}
                 />
               ))}
             </ul>

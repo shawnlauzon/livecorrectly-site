@@ -1,3 +1,4 @@
+import { isAdminRequest } from '@/lib/admin-marker';
 import { NextRequest, NextResponse } from 'next/server';
 import { getSubscriberById } from '@/lib/db';
 import { guideBuyUrl } from '@/lib/offers';
@@ -20,7 +21,8 @@ import {
  */
 export async function GET(request: NextRequest) {
   const s = request.nextUrl.searchParams.get('s');
-  const subscriber = isSubscriberId(s) ? await getSubscriberById(s) : null;
+  // The admin following a reader's link buys as nobody (not attributed to the reader)
+  const subscriber = isSubscriberId(s) && !isAdminRequest(request) ? await getSubscriberById(s) : null;
 
   const buyUrl = guideBuyUrl(subscriber?.id);
   if (!buyUrl) {

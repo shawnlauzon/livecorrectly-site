@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isSubscriberId } from '@/lib/subscriber-cookie';
 import { resubscribe } from '@/lib/email/resubscribe';
+import { isAdminRequest } from '@/lib/admin-marker';
 
 /**
  * Resubscribe from the web "Resubscribe" button. The id comes from the visitor's
@@ -11,13 +12,15 @@ import { resubscribe } from '@/lib/email/resubscribe';
  * a subscriber's status.
  */
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
   if (!isSubscriberId(id)) {
     return NextResponse.json({ error: 'Invalid ID format' }, { status: 400 });
   }
+  // The admin following a reader's link (see lib/admin-marker.ts): change nothing for the reader
+  if (isAdminRequest(request)) return NextResponse.json({ ok: true, adminPreview: true });
 
   try {
     await resubscribe(id);

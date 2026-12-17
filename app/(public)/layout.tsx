@@ -1,8 +1,9 @@
-import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import Script from "next/script";
 import CookieBanner from "@/components/cookie-banner";
 import { CONSENT_STORAGE_KEY } from "@/lib/consent";
+import SiteAnalytics from "@/components/site-analytics";
+import { ANALYTICS_EXCLUSION_SCRIPT } from "@/lib/analytics-exclusion";
 
 export default function PublicLayout({
   children,
@@ -12,7 +13,7 @@ export default function PublicLayout({
   return (
     <>
       {children}
-      <Analytics />
+      <SiteAnalytics />
       <SpeedInsights />
       {process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID && (
         <>
@@ -35,7 +36,10 @@ export default function PublicLayout({
           <Script id="ga4-init" strategy="afterInteractive">
             {`
               gtag('js', new Date());
-              gtag('config', '${process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID}');
+              // No page views from the admin, preview views or non-live hosts
+              if (!${ANALYTICS_EXCLUSION_SCRIPT}) {
+                gtag('config', '${process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID}');
+              }
 
               if (localStorage.getItem('${CONSENT_STORAGE_KEY}') === 'granted') {
                 gtag('consent', 'update', { analytics_storage: 'granted' });

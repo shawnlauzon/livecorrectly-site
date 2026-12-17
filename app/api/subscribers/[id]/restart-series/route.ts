@@ -4,9 +4,10 @@ import { sendWelcomeEmail, sendAdminNotification, formatEmailRecipient, buildUns
 import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import { getWelcomeSubject } from '@/lib/email/subjects';
 import { getWelcomeEmail, WELCOME_SERIES_LENGTH } from '@/lib/email/welcome';
+import { isAdminRequest } from '@/lib/admin-marker';
 
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
@@ -19,6 +20,8 @@ export async function POST(
   ) {
     return NextResponse.json({ error: 'Invalid ID format' }, { status: 400 });
   }
+  // The admin following a reader's link (see lib/admin-marker.ts): change nothing for the reader
+  if (isAdminRequest(request)) return NextResponse.json({ ok: true, adminPreview: true });
 
   try {
     const subscriber = await getSubscriberById(id);

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { isSubscriberId } from '@/lib/subscriber-cookie';
 import { setAustinLocal } from '@/lib/db';
+import { isAdminRequest } from '@/lib/admin-marker';
 
 /**
  * A reader's answer on the "Are you in Austin?" page: `{ local: boolean }`.
@@ -19,6 +20,8 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (typeof local !== 'boolean') {
     return NextResponse.json({ error: 'local must be true or false' }, { status: 400 });
   }
+  // The admin following a reader's link (see lib/admin-marker.ts): change nothing for the reader
+  if (isAdminRequest(request)) return NextResponse.json({ ok: true, adminPreview: true });
 
   try {
     const found = await setAustinLocal(id, local);

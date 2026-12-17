@@ -1,5 +1,6 @@
 'use client';
 
+import { ADMIN_PREVIEW_COPY } from '@/lib/admin-marker';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import ChartHero from './chart-hero';
@@ -19,7 +20,7 @@ export default function ChartView({ subscriberId }: ChartViewProps) {
   const [subscriber, setSubscriber] = useState<PublicSubscriber | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
-  const [restartState, setRestartState] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
+  const [restartState, setRestartState] = useState<'idle' | 'loading' | 'success' | 'error' | 'adminPreview'>('idle');
 
   async function handleRestart() {
     setRestartState('loading');
@@ -30,6 +31,11 @@ export default function ChartView({ subscriberId }: ChartViewProps) {
       });
       if (!res.ok) {
         throw new Error(`Unexpected status: ${res.status}`);
+      }
+      // The admin browser following a reader's link: the server restarted nothing
+      if (((await res.json().catch(() => null)) as { adminPreview?: boolean } | null)?.adminPreview) {
+        setRestartState('adminPreview');
+        return;
       }
       setRestartState('success');
       track('email_series_restart', { status: 'success' });
@@ -155,7 +161,9 @@ export default function ChartView({ subscriberId }: ChartViewProps) {
         )}
         {!isFromForm && subscriber.email_status === 'active' && (
           <>
-            {restartState === 'success' ? (
+            {restartState === 'adminPreview' ? (
+              <p className={styles.resultP}>{ADMIN_PREVIEW_COPY.notSaved}</p>
+            ) : restartState === 'success' ? (
               <p className={styles.resultP}>
                 Done &mdash; the series is on its way. Look for the first email soon.
               </p>
