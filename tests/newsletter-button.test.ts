@@ -8,6 +8,9 @@ import { composeReactEmail } from '@react-email/editor/core';
 import { NewsletterButton, NEWSLETTER_THEME } from '@/app/admin/newsletters/[id]/[number]/newsletter-theme';
 import { EMAIL_COLORS } from '@/lib/email/colors';
 import { injectEmailChrome } from '@/lib/newsletter/inject-chrome';
+import { resolveSubscriberLinks } from '@/lib/newsletter/email-loader';
+import { validateButtonHref } from '@/app/admin/newsletters/[id]/[number]/link-href';
+import { PRODUCTION_URL } from '@/lib/site-url';
 
 const extensions = [
   StarterKit.configure({ CodeBlockPrism: false, Link: false, Button: false }),
@@ -102,5 +105,23 @@ describe('renaming a button in the editor', () => {
     e.commands.insertContent('ee your year ahead');
     expect(blocks(e)?.[0]).toEqual(['button', 'See your year ahead']);
     expect(e.state.doc.child(0).child(0).attrs.alignment).toBe('center');
+  });
+});
+
+describe('a button linking to a link variable', () => {
+  it('the button link form accepts {{year_ahead_url}} and the other link variables', () => {
+    expect(validateButtonHref(' {{ year_ahead_url }} ')).toBe('{{year_ahead_url}}');
+    expect(validateButtonHref('{{local_url}}')).toBe('{{local_url}}');
+    expect(validateButtonHref('https://example.com/x')).toBe('https://example.com/x');
+    expect(validateButtonHref('not a link')).toBeNull();
+  });
+
+  it('becomes the reader\'s own link in the email', async () => {
+    editor = new Editor({ extensions, content: { type: 'doc', content: [] } });
+    editor.commands.setButton();
+    editor.commands.updateButton({ href: '{{year_ahead_url}}' });
+    const { html } = await composeReactEmail({ editor });
+    const sent = resolveSubscriberLinks(html, { subscriberId: '{{{contact.neon_id}}}', slug: 'x', newsletterNumber: 7 });
+    expect(sent).toMatch(new RegExp(`<a[^>]*class="button"[^>]*href="${PRODUCTION_URL}/year-ahead\\?s=\\{\\{\\{contact\\.neon_id\\}\\}\\}&`));
   });
 });

@@ -19,6 +19,7 @@ import { RelativeLink } from './relative-link';
 import '@react-email/editor/themes/default.css';
 import styles from './editor.module.css';
 import { NEWSLETTER_THEME, NewsletterButton } from './newsletter-theme';
+import { validateButtonHref } from './link-href';
 import { EMAIL_BODY_FONT_SIZE } from '@/lib/email/fonts';
 import adminStyles from '../../../admin.module.css';
 import { VariableNode, VariableEditForm, VARIABLE } from './variable-node';
@@ -461,7 +462,8 @@ function EditorPanel({
           <RefBridge editorRef={editorRef} onUpdate={() => { setDirty(true); onEditorUpdate(); }} />
           <TextBubbleMenu currentNumber={num} />
           <LinkBubble currentNumber={num} />
-          <BubbleMenu.ButtonDefault />
+          {/* Our address check, so buttons can link to {{year_ahead_url}} and the other link variables */}
+          <BubbleMenu.ButtonDefault validateUrl={validateButtonHref} />
           <BubbleMenu.ImageDefault />
           <BubbleMenu
             pluginKey={variableBubblePluginKey}
