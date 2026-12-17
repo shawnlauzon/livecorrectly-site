@@ -40,8 +40,8 @@ export default async function YearAheadAddOnPage({
       <main className={styles.page}>
         <h1 className={styles.h1}>{copy.heading}</h1>
         <p className={styles.lede}>{copy.why}</p>
-        <h2 className={styles.h2}>{guided.name}</h2>
-        <p className={styles.description}>{guided.description}</p>
+        <p className={styles.description}>{copy.what}</p>
+        <p className={styles.description}>{copy.optional}</p>
         <p className={styles.price}>{fill(copy.priceLine, { price: prices.guided, regular: guided.price })}</p>
         {params.error === 'checkout' && (
           <p className={styles.error} role="alert">

@@ -93,6 +93,36 @@
   color: var(--action-hover);
 }
 
+/* The rescheduling line under the button */
+.note {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+  margin: 0.75rem 0 2.5rem;
+}
+
+/* The same quote style as /work-with-me */
+.quote {
+  margin: 2rem 0 0;
+  padding: 0;
+  border: none;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+.quote p {
+  margin: 0 0 0.35rem;
+}
+
+.cite {
+  display: block;
+  font-style: normal;
+  font-size: 0.875rem;
+}
+
+.description + .h2 {
+  margin-top: 2rem;
+}
+
 .error {
   color: var(--plum);
   margin: 1.25rem 0 0;

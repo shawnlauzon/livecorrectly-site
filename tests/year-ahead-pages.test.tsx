@@ -85,3 +85,48 @@ describe('/year-ahead/add-on', () => {
     expect(await render(AddOnPage, {})).not.toContain('role="alert"');
   });
 });
+
+// Shawn's approved copy (2026-12-17), in order
+describe('the funnel copy', () => {
+  const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  const inOrder = (html: string, parts: string[]) => {
+    let at = -1;
+    for (const part of parts) {
+      const i = text(html).indexOf(part, at + 1);
+      expect(i, part).toBeGreaterThan(at);
+      at = i;
+    }
+  };
+
+  it('/year-ahead: the offer and price come first, then the why and the quote', async () => {
+    inOrder(await render(OfferPage, {}), [
+      'Your personal year doesn’t start on January 1st. It starts on your birthday, and you start feeling it about three months before.',
+      'A 90-minute conversation with me about your coming year, applied to what you’re actually dealing with right now',
+      'Your Starter guide, included free, on how you’re designed and how to make decisions that fit you',
+      'Your year ahead guide, written for your coming year',
+      '$197 (normally $297)',
+      'Accept the offer',
+      'Free rescheduling up to 24 hours before your session.',
+      'You don’t need to have your design figured out first. The Starter guide goes further than the newsletters',
+      'Why your birthday, not January',
+      'The months before your birthday are often the hardest part of the year.',
+      'but you can bring an umbrella.',
+      'by making decisions the way you’re designed to.',
+      'Honestly, this was my favorite of all of the readings.',
+      'Korynn, Human Design teacher',
+    ]);
+  });
+
+  it('/year-ahead/add-on: one question, why, what Guided is, optional, price, two buttons', async () => {
+    inOrder(await render(AddOnPage, {}), [
+      'Add a Guided session first?',
+      'so your year session can spend all its time on your year instead of the basics.',
+      'It’s one conversation about one thing that’s stuck: a decision, a way of working, or something that keeps wearing you out.',
+      'It happens before your year session.',
+      'It’s optional, and you’re set for your year session without it. But many people find the guide overwhelming on its own.',
+      '$47 (normally $97)',
+      'Add the Guided session',
+      'Continue without it',
+    ]);
+  });
+});

@@ -1,38 +1,46 @@
 /**
  * Copy for the Your year ahead funnel (/year-ahead, /year-ahead/add-on).
  *
- * Lines marked NEW COPY are drafts for Shawn to rewrite. Everything else is
- * read from existing copy (lib/offers.ts) where the page uses it.
+ * The offer and add-on pages are Shawn's copy. Lines marked NEW COPY are
+ * drafts for Shawn to rewrite.
  *
  * `{price}` and `{regular}` are filled in with dollar amounts.
  */
 export const YEAR_AHEAD_COPY = {
+  // Shawn's copy (approved 2026-12-17)
   offer: {
-    // NEW COPY
     heading: 'Your year ahead',
-    // NEW COPY
+    lede: 'Your personal year doesn’t start on January 1st. It starts on your birthday, and you start feeling it about three months before.',
     includesHeading: 'What you get',
-    // NEW COPY
-    session: 'One 90-minute conversation about your year ahead',
-    // NEW COPY: the Starter guide, by its existing name (STARTER.name)
-    starterGuide: 'Your {name}',
-    // NEW COPY
-    yearGuide: 'Your year ahead guide',
-    // NEW COPY: {price} is the Stripe price, {regular} the /work-with-me price (lib/offers.ts)
+    session: 'A 90-minute conversation with me about your coming year, applied to what you’re actually dealing with right now',
+    starterGuide: 'Your Starter guide, included free, on how you’re designed and how to make decisions that fit you',
+    yearGuide: 'Your year ahead guide, written for your coming year',
+    // {price} is the Stripe price, {regular} the /work-with-me price (lib/offers.ts)
     priceLine: '${price} (normally ${regular})',
-    // From the brief: "Button: accept the offer"
     accept: 'Accept the offer',
+    rescheduling: 'Free rescheduling up to 24 hours before your session.',
+    reassurance:
+      'You don’t need to have your design figured out first. The Starter guide goes further than the newsletters, so you’ll have the basics covered, and in our session we can focus on your year and what you’re dealing with.',
+    whyHeading: 'Why your birthday, not January',
+    why: [
+      'The months before your birthday are often the hardest part of the year. The old year is winding down while the new one starts, and things feel unsettled without a clear reason why.',
+      'I can’t tell you what will happen this year. I’m not a fortune teller. It’s more like a weather report: knowing it’s going to rain doesn’t stop the rain, but you can bring an umbrella.',
+      'When you know what your year is about, you can prepare for it. You can stop taking things personally, because some of what happens is just the year. And you can decide what to embrace and what to let go of, by making decisions the way you’re designed to.',
+    ],
+    quote: {
+      text: 'Honestly, this was my favorite of all of the readings. It made me feel seen... And it felt like a permission slip — not only to ‘retreat’ but to do things in my business my way.',
+      name: 'Korynn, Human Design teacher',
+    },
   },
+  // Shawn's copy (approved 2026-12-17)
   addOn: {
-    // NEW COPY
     heading: 'Add a Guided session first?',
-    // NEW COPY
-    why: 'Guided comes before your year session. We look at how you’re designed first, so your year ahead builds on it.',
-    // NEW COPY
+    why: 'The Guided session is about how you’re designed, so your year session can spend all its time on your year instead of the basics.',
+    what: 'It’s one conversation about one thing that’s stuck: a decision, a way of working, or something that keeps wearing you out. You leave knowing what your design says to do about it. It happens before your year session.',
+    optional:
+      'It’s optional, and you’re set for your year session without it. But many people find the guide overwhelming on its own. In the Guided session I walk you through it and answer your questions, so it makes sense before we look at your year.',
     priceLine: '${price} (normally ${regular})',
-    // NEW COPY
-    add: 'Add Guided',
-    // NEW COPY
+    add: 'Add the Guided session',
     skip: 'Continue without it',
     // NEW COPY
     error: 'Something went wrong getting to checkout. Please try again.',
