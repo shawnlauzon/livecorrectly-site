@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import SiteNav from '@/components/site-nav';
 import SiteFooter from '@/components/site-footer';
 import RememberSubscriber from '@/components/remember-subscriber';
 import { findOffer } from '@/lib/offers';
@@ -36,7 +35,6 @@ export default async function YearAheadAddOnPage({
     <>
       <FunnelStep step="add_on" />
       {reader.fromLink && reader.id && <RememberSubscriber id={reader.id} />}
-      <SiteNav subscriberId={reader.id ?? undefined} />
       <main className={styles.page}>
         <h1 className={styles.h1}>{copy.heading}</h1>
         <p className={styles.lede}>{copy.why}</p>

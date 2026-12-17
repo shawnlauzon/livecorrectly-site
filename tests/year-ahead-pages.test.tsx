@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-vi.mock('@/components/site-nav', () => ({ default: () => null }));
+vi.mock('@/components/site-nav', () => ({ default: () => <nav data-site-nav /> }));
 vi.mock('@/components/site-footer', () => ({ default: () => null }));
 vi.mock('@/components/remember-subscriber', () => ({ default: ({ id }: { id: string }) => <i data-remember={id} /> }));
 vi.mock('@/lib/analytics', () => ({ track: vi.fn() }));
@@ -34,6 +34,10 @@ beforeEach(() => {
 });
 
 describe('/year-ahead', () => {
+  it('has no site navigation (a buy page)', async () => {
+    expect(await render(OfferPage, { s: ID })).not.toContain('data-site-nav');
+  });
+
   it('shows the Stripe price against the regular (/work-with-me) one', async () => {
     expect(findOffer('year-ahead')?.price).toBe(297);
     expect(await render(OfferPage, {})).toContain('$197 (normally $297)');
@@ -58,6 +62,10 @@ describe('/year-ahead', () => {
 });
 
 describe('/year-ahead/add-on', () => {
+  it('has no site navigation (a buy page)', async () => {
+    expect(await render(AddOnPage, { s: ID })).not.toContain('data-site-nav');
+  });
+
   it('offers Guided at the Stripe price against its regular price', async () => {
     expect(await render(AddOnPage, {})).toContain('$47 (normally $97)');
   });

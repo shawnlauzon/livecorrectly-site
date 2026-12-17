@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import SiteNav from '@/components/site-nav';
 import SiteFooter from '@/components/site-footer';
 import RememberSubscriber from '@/components/remember-subscriber';
 import { STARTER, findOffer } from '@/lib/offers';
@@ -19,6 +18,7 @@ export const metadata: Metadata = {
 /**
  * Your year ahead offer, step 1 of the funnel. A reader's {{year_ahead_url}}
  * newsletter link opens it with ?s=<their id>; accepting goes to the add-on page.
+ * Like every buy page in the funnel, it has no site navigation, only the footer.
  */
 export default async function YearAheadPage({
   searchParams,
@@ -37,7 +37,6 @@ export default async function YearAheadPage({
     <>
       <FunnelStep step="offer" />
       {reader.fromLink && reader.id && <RememberSubscriber id={reader.id} />}
-      <SiteNav subscriberId={reader.id ?? undefined} />
       <main className={styles.page}>
         <h1 className={styles.h1}>{copy.heading}</h1>
         <p className={styles.lede}>{offer.description}</p>
