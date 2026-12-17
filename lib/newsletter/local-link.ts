@@ -19,7 +19,21 @@ const LOCAL_URL_RE = new RegExp(`\\{\\{\\s*${LOCAL_URL_VAR}\\s*\\}\\}`, 'g');
  * `subscriberId` may be a Resend placeholder like `{{{contact.neon_id}}}`.
  */
 export function localUrl(subscriberId: string | undefined, newsletterNumber: number, mode: 'web' | 'email'): string {
-  const base = `${process.env.APP_URL ?? PRODUCTION_URL}${LOCAL_PAGE_PATH}`;
+  return subscriberPageUrl(LOCAL_PAGE_PATH, subscriberId, newsletterNumber, mode);
+}
+
+/**
+ * A site page's address in a newsletter. In email it carries the subscriber id
+ * (?s=, so the page knows the reader) and the email UTMs; on the web it's the
+ * plain page, which reads the remembered id.
+ */
+export function subscriberPageUrl(
+  path: string,
+  subscriberId: string | undefined,
+  newsletterNumber: number,
+  mode: 'web' | 'email',
+): string {
+  const base = `${process.env.APP_URL ?? PRODUCTION_URL}${path}`;
   if (mode === 'web') return base;
   const utm = `utm_source=livecorrectly&utm_medium=email&utm_campaign=newsletter_${newsletterNumber}`;
   return subscriberId ? `${base}?s=${subscriberId}&${utm}` : `${base}?${utm}`;

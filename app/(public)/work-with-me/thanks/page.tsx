@@ -8,6 +8,8 @@ import PurchaseReport from "@/components/purchase-report";
 import TrackedLink from "@/components/tracked-link";
 import { getSubscriberById } from "@/lib/db";
 import { findOffer, isCheckoutSessionId, isPayFirst } from "@/lib/offers";
+import { YEAR_AHEAD_OFFER_ID, getYearAheadPurchase } from "@/lib/year-ahead";
+import YearAheadThanks from "./year-ahead-thanks";
 import { isSubscriberId } from "@/lib/subscriber-cookie";
 import { getRememberedSubscriberId } from "@/lib/subscriber-cookie-server";
 import styles from "./page.module.css";
@@ -23,6 +25,7 @@ export const metadata: Metadata = {
  * /work-with-me/thanks?offer=<id>&session_id={CHECKOUT_SESSION_ID}).
  * Known subscriber: they pick a time on the offer's unpaid Google Calendar
  * schedule. Anyone else gives birth details first (the guide needs them).
+ * Your year ahead (the site's own checkout) is handled by YearAheadThanks.
  */
 export default async function OfferThanksPage({
   searchParams,
@@ -34,6 +37,23 @@ export default async function OfferThanksPage({
   const offer = param ? findOffer(param) : undefined;
   const sessionId = isCheckoutSessionId(params.session_id) ? params.session_id : null;
   const scheduleUrl = offer && isPayFirst(offer) ? offer.scheduleUrl : undefined;
+
+  if (offer?.id === YEAR_AHEAD_OFFER_ID && offer.scheduleUrl) {
+    if (!sessionId) redirect("/work-with-me");
+    const fromParam = isSubscriberId(params.s) ? await getSubscriberById(params.s) : null;
+    const rememberedId = fromParam ? null : await getRememberedSubscriberId();
+    const known = fromParam ?? (rememberedId ? await getSubscriberById(rememberedId) : null);
+    return (
+      <YearAheadThanks
+        offer={{ ...offer, scheduleUrl: offer.scheduleUrl }}
+        guidedScheduleUrl={findOffer("guided")?.scheduleUrl}
+        sessionId={sessionId}
+        purchase={await getYearAheadPurchase(sessionId)}
+        subscriber={known}
+        fromLink={Boolean(fromParam)}
+      />
+    );
+  }
 
   if (!offer || !scheduleUrl) {
     // Without a paid session this is just a stray visit. With one, someone paid:

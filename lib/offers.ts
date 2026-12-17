@@ -120,6 +120,8 @@ export const OFFER_GROUPS: OfferGroup[] = [
         guides: 1,
         includesFollowUp: true,
         bookingUrl: process.env.NEXT_PUBLIC_BOOKING_URL_YEAR_AHEAD,
+        // Sold through the site's own checkout (/year-ahead, lib/year-ahead.ts), then booked here
+        scheduleUrl: process.env.NEXT_PUBLIC_SCHEDULE_URL_YEAR_AHEAD,
       },
       {
         id: "next-ten-years",
@@ -169,6 +171,15 @@ export function findOffer(id: string): Offer | undefined {
     if (offer) return offer;
   }
   return undefined;
+}
+
+/**
+ * Paid for first, then booked on its unpaid schedule: a pay-first offer, or one
+ * sold through the site's own checkout (Your year ahead). Purchases of these
+ * are confirmed with the schedule link.
+ */
+export function isBookedAfterPaying(offer: Offer): boolean {
+  return Boolean(offer.scheduleUrl);
 }
 
 /** True only when both the Stripe link and the unpaid schedule are set. */

@@ -87,7 +87,7 @@ export function PostscriptLinkButton({ getInput, onLinked }: PostscriptLinkButto
             <button type="submit" className={styles.textButton}>Link</button>
             <button type="button" className={styles.textButton} onClick={close}>Cancel</button>
           </div>
-          {error && <p className={styles.postscriptLinkError}>Enter a web address, or {'{{local_url}}'}, {'{{library_url}}'} or {'{{share_url}}'}.</p>}
+          {error && <p className={styles.postscriptLinkError}>Enter a web address, or {'{{local_url}}'}, {'{{year_ahead_url}}'}, {'{{library_url}}'} or {'{{share_url}}'}.</p>}
         </form>
       )}
     </span>

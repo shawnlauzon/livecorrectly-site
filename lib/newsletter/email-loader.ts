@@ -8,6 +8,7 @@ import { replaceIssueLinks } from './issue-link';
 import { replaceLibraryBlock, replaceLibraryUrl } from '@/lib/newsletter/library-block';
 import { replaceShareUrl } from '@/lib/newsletter/share';
 import { replaceLocalUrl } from '@/lib/newsletter/local-link';
+import { replaceYearAheadUrl } from '@/lib/newsletter/year-ahead-link';
 import { boxJustForYouBlocks } from '@/lib/newsletter/just-for-you';
 import type { EngagementData } from '@/lib/newsletter/resolve';
 import type { EmailChartData } from '@/lib/hd-chart/parse-for-email';
@@ -76,6 +77,7 @@ export function resolveSubscriberLinks(
   }
   result = replaceLibraryUrl(result, subscriberId, newsletterNumber, 'email');
   result = replaceLocalUrl(result, subscriberId, newsletterNumber, 'email');
+  result = replaceYearAheadUrl(result, subscriberId, newsletterNumber, 'email');
   result = replaceShareUrl(result, { slug, newsletterNumber });
   result = replaceLibraryBlock(result, subscriberId, newsletterNumber, 'email');
   return boxJustForYouBlocks(result, 'email');

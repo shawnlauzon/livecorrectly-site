@@ -12,7 +12,7 @@ import {
   ConversationConfirmation,
   subject as conversationSubject,
 } from '@/emails/conversation-confirmation';
-import { findOffer, isPayFirst } from '@/lib/offers';
+import { findOffer, isBookedAfterPaying } from '@/lib/offers';
 
 /** email_type / Resend label for the "your guide is coming" message. */
 export const GUIDE_CONFIRMATION_EMAIL_TYPE = 'guide_confirmation';
@@ -62,8 +62,8 @@ export async function confirmPurchase({
   offerId?: string;
 }): Promise<PurchaseResult> {
   const offer = offerId === undefined ? undefined : findOffer(offerId);
-  if (offerId !== undefined && (!offer || !isPayFirst(offer))) {
-    console.error(`[purchase] Unknown or not pay-first offer "${offerId}"; nothing sent`);
+  if (offerId !== undefined && (!offer || !isBookedAfterPaying(offer))) {
+    console.error(`[purchase] Unknown offer, or not booked after paying, "${offerId}"; nothing sent`);
     return 'unknown_offer';
   }
   const emailType = offerId === undefined ? GUIDE_CONFIRMATION_EMAIL_TYPE : `${offerId}_confirmation`;
@@ -97,7 +97,7 @@ export async function confirmPurchase({
     react: offer
       ? React.createElement(ConversationConfirmation, {
           firstName: subscriber.first_name,
-          // isPayFirst guarantees a schedule URL.
+          // isBookedAfterPaying guarantees a schedule URL.
           scheduleUrl: offer.scheduleUrl as string,
         })
       : React.createElement(GuideConfirmation, { firstName: subscriber.first_name }),

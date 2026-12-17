@@ -5,7 +5,7 @@ import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import { getWelcomeSubject } from '@/lib/email/subjects';
 import { getWelcomeEmail } from '@/lib/email/welcome';
 import { syncContactToResend } from '@/lib/resend/contacts';
-import { isCheckoutSessionId, findOffer, isPayFirst } from '@/lib/offers';
+import { isCheckoutSessionId, findOffer, isBookedAfterPaying } from '@/lib/offers';
 import { confirmPurchase } from '@/lib/email/purchase';
 import { signupFieldsFromBody } from '@/lib/attribution';
 
@@ -24,12 +24,12 @@ export async function POST(request: NextRequest) {
       const rawOfferId = body.guide_purchase.offer_id;
       if (rawOfferId !== undefined) {
         const offer = typeof rawOfferId === 'string' ? findOffer(rawOfferId) : undefined;
-        if (offer && isPayFirst(offer)) {
+        if (offer && isBookedAfterPaying(offer)) {
           guidePurchase.offerId = offer.id;
           guidePurchase.offerName = offer.name;
         } else {
           // Still sign the person up, but don't confirm a purchase we can't identify
-          console.error(`[subscribe] Unknown or not pay-first offer_id ${JSON.stringify(rawOfferId)}; treating as a plain signup`);
+          console.error(`[subscribe] Unknown offer_id, or not booked after paying, ${JSON.stringify(rawOfferId)}; treating as a plain signup`);
           guidePurchase = undefined;
         }
       }

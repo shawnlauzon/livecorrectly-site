@@ -1,17 +1,19 @@
 import { LIBRARY_URL_VAR } from '@/lib/newsletter/library-block';
 import { SHARE_URL_VAR } from '@/lib/newsletter/share';
 import { LOCAL_URL_VAR } from '@/lib/newsletter/local-link';
+import { YEAR_AHEAD_URL_VAR } from '@/lib/newsletter/year-ahead-link';
 
 /** Link variables accepted as a whole address; each is resolved at send time. */
-const LINK_VARS = [LIBRARY_URL_VAR, SHARE_URL_VAR, LOCAL_URL_VAR];
+const LINK_VARS = [LIBRARY_URL_VAR, SHARE_URL_VAR, LOCAL_URL_VAR, YEAR_AHEAD_URL_VAR];
 const LINK_VAR_HREF_RE = new RegExp(`^\\{\\{\\s*(${LINK_VARS.join('|')})\\s*\\}\\}$`);
 
 /**
  * Validate and normalize a link address typed into the editor's link selector.
  * Returns null to reject it — the selector then removes the link.
  *
- * `{{library_url}}`, `{{share_url}}` and `{{local_url}}` are accepted as-is; they're
- * resolved at send time (replaceLibraryUrl(), replaceShareUrl(), replaceLocalUrl()).
+ * `{{library_url}}`, `{{share_url}}`, `{{local_url}}` and `{{year_ahead_url}}` are accepted
+ * as-is; they're resolved at send time (replaceLibraryUrl(), replaceShareUrl(),
+ * replaceLocalUrl(), replaceYearAheadUrl()).
  */
 export function validateLinkHref(value: string, isRelative: boolean): string | null {
   const trimmed = value.trim();

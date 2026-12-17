@@ -52,6 +52,7 @@ beforeEach(() => {
   vi.stubEnv('NEXT_PUBLIC_BOOKING_URL', 'https://example.com/free');
   vi.stubEnv('NEXT_PUBLIC_BUY_URL_GUIDED', 'https://buy.stripe.com/test_guided');
   vi.stubEnv('NEXT_PUBLIC_SCHEDULE_URL_GUIDED', 'https://example.com/schedule');
+  vi.stubEnv('NEXT_PUBLIC_SCHEDULE_URL_YEAR_AHEAD', 'https://example.com/schedule-year');
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(console, 'log').mockImplementation(() => {});
 });
@@ -88,6 +89,15 @@ describe('POST /api/guide/purchase', () => {
       notifyAdmin: true,
       offerId: 'guided',
     });
+  });
+
+  it('passes year-ahead through: bought through the site\'s own checkout, then booked', async () => {
+    const m = await setup();
+    const res = await m.guide.POST(
+      post('/api/guide/purchase', { session_id: SESSION, subscriber_id: SUBSCRIBER_ID, offer_id: 'year-ahead' }),
+    );
+    expect(res.status).toBe(200);
+    expect(m.purchase.confirmPurchase).toHaveBeenCalledWith(expect.objectContaining({ offerId: 'year-ahead' }));
   });
 
   it('rejects an unknown offer_id with 400', async () => {
@@ -140,6 +150,19 @@ describe('POST /api/subscribers with guide_purchase', () => {
       'Generator',
       false,
       { sessionId: SESSION, offerName: 'Guided' },
+    );
+  });
+
+  it('passes year-ahead to the confirmation and the admin notice', async () => {
+    const m = await setup();
+    vi.mocked(m.db.createSubscriber).mockResolvedValue({ ...subscriber, next_step: 1 } as never);
+    const res = await m.subscribers.POST(
+      post('/api/subscribers', body({ session_id: SESSION, offer_id: 'year-ahead' })),
+    );
+    expect(res.status).toBe(201);
+    expect(m.purchase.confirmPurchase).toHaveBeenCalledWith(expect.objectContaining({ offerId: 'year-ahead' }));
+    expect(m.send.sendAdminNotification).toHaveBeenCalledWith(
+      expect.anything(), 'Generator', false, { sessionId: SESSION, offerName: 'Your year ahead' },
     );
   });
 

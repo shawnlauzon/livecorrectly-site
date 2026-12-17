@@ -1,0 +1,99 @@
+.page {
+  flex: 1;
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: clamp(3rem, 8vh, 5rem) var(--gutter) clamp(4rem, 10vh, 6rem);
+}
+
+.h1 {
+  font-size: clamp(2rem, 1.5rem + 2vw, 3rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin: 0 0 1.25rem;
+}
+
+.lede {
+  font-size: 1.125rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+  margin: 0 0 2rem;
+}
+
+.h2 {
+  font-size: 1.375rem;
+  color: var(--ink);
+  margin: 0 0 0.6rem;
+}
+
+.description {
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--ink);
+  margin: 0 0 1rem;
+}
+
+.includes {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.5rem;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.includes li::before {
+  content: "+ ";
+  color: var(--plum);
+}
+
+.price {
+  font-family: var(--display);
+  font-size: 1.375rem;
+  color: var(--ink);
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.book {
+  display: inline-block;
+  background: var(--action);
+  color: var(--ground);
+  font: inherit;
+  font-weight: 600;
+  font-size: 1rem;
+  text-decoration: none;
+  padding: 0.7rem 1.4rem;
+  border: none;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: background 0.18s ease;
+}
+.book:hover {
+  background: var(--action-hover);
+}
+
+.skip {
+  font: inherit;
+  font-size: 1rem;
+  color: var(--action);
+  background: none;
+  border: none;
+  padding: 0;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.skip:hover {
+  color: var(--action-hover);
+}
+
+.error {
+  color: var(--plum);
+  margin: 1.25rem 0 0;
+}

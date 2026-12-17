@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSubscriberById, getSubscriberByEmailIgnoreCase } from '@/lib/db';
 import { confirmPurchase } from '@/lib/email/purchase';
-import { isCheckoutSessionId, findOffer, isPayFirst } from '@/lib/offers';
+import { isCheckoutSessionId, findOffer, isBookedAfterPaying } from '@/lib/offers';
 import { isSubscriberId } from '@/lib/subscriber-cookie';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -35,11 +35,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'A subscriber id or email is required' }, { status: 400 });
   }
 
-  // No offer_id means the guide; otherwise it must be a pay-first offer
+  // No offer_id means the guide; otherwise it must be an offer booked after paying
   let offerId: string | undefined;
   if (body.offer_id !== undefined) {
     const offer = typeof body.offer_id === 'string' ? findOffer(body.offer_id) : undefined;
-    if (!offer || !isPayFirst(offer)) {
+    if (!offer || !isBookedAfterPaying(offer)) {
       return NextResponse.json({ error: 'Unknown offer' }, { status: 400 });
     }
     offerId = offer.id;
