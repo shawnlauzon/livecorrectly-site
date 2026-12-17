@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-vi.mock('@/components/site-nav', () => ({ default: () => <nav data-site-nav /> }));
+vi.mock('@/components/site-nav', () => ({
+  default: ({ variant }: { variant?: string }) => <header data-site-nav={variant ?? 'landing'} />,
+}));
 vi.mock('@/components/site-footer', () => ({ default: () => null }));
 vi.mock('@/components/remember-subscriber', () => ({ default: ({ id }: { id: string }) => <i data-remember={id} /> }));
 vi.mock('@/lib/analytics', () => ({ track: vi.fn() }));
@@ -34,8 +36,8 @@ beforeEach(() => {
 });
 
 describe('/year-ahead', () => {
-  it('has no site navigation (a buy page)', async () => {
-    expect(await render(OfferPage, { s: ID })).not.toContain('data-site-nav');
+  it('has the logo but no site navigation (a buy page)', async () => {
+    expect(await render(OfferPage, { s: ID })).toContain('data-site-nav="logo"');
   });
 
   it('shows the Stripe price against the regular (/work-with-me) one', async () => {
@@ -62,8 +64,8 @@ describe('/year-ahead', () => {
 });
 
 describe('/year-ahead/add-on', () => {
-  it('has no site navigation (a buy page)', async () => {
-    expect(await render(AddOnPage, { s: ID })).not.toContain('data-site-nav');
+  it('has the logo but no site navigation (a buy page)', async () => {
+    expect(await render(AddOnPage, { s: ID })).toContain('data-site-nav="logo"');
   });
 
   it('offers Guided at the Stripe price against its regular price', async () => {

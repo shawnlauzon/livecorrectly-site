@@ -10,7 +10,8 @@ export default async function SiteNav({
   hideNewsletterLink = false,
   subscriberId: knownSubscriberId,
 }: {
-  variant?: "landing" | "back";
+  /** "logo": the logo alone, no links (buy pages) */
+  variant?: "landing" | "back" | "logo";
   backHref?: string;
   hideNewsletterLink?: boolean;
   /**
@@ -20,15 +21,26 @@ export default async function SiteNav({
    */
   subscriberId?: string;
 }) {
+  const mark = (
+    <Link className={styles.mark} href="/">
+      Live <em className={styles.markAccent}>Correctly</em>
+    </Link>
+  );
+  if (variant === "logo") {
+    return (
+      <Wrap as="header" className={styles.nav}>
+        {mark}
+      </Wrap>
+    );
+  }
+
   // Returning newsletter readers (see RememberSubscriber) get links to their own pages
   const subscriberId = knownSubscriberId ?? (await getRememberedSubscriberId());
 
   return (
     <>
       <Wrap as="header" className={styles.nav}>
-        <Link className={styles.mark} href="/">
-          Live <em className={styles.markAccent}>Correctly</em>
-        </Link>
+        {mark}
         <nav className={styles.links}>
           {variant === "landing" && subscriberId && (
             <TrackedLink
