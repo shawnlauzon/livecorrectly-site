@@ -1,7 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
-import logo from "./site-nav-logo.png";
 import Wrap from "./wrap";
+import SiteLogo from "./site-logo";
 import TrackedLink from "./tracked-link";
 import { getRememberedSubscriberId } from "@/lib/subscriber-cookie-server";
 import styles from "./site-nav.module.css";
@@ -23,15 +22,7 @@ export default async function SiteNav({
    */
   subscriberId?: string;
 }) {
-  const mark = (
-    <Link className={styles.mark} href="/">
-      {/* The header's own logo (not the site icon); decorative, since the link says "Live Correctly" */}
-      <Image className={styles.markLogo} src={logo} alt="" width={36} height={36} priority />
-      <span>
-        Live <em className={styles.markAccent}>Correctly</em>
-      </span>
-    </Link>
-  );
+  const mark = <SiteLogo />;
   if (variant === "logo") {
     return (
       <Wrap as="header" className={styles.nav}>

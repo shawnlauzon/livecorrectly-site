@@ -23,7 +23,7 @@ describe('SiteNav variant="logo"', () => {
       const html = renderToStaticMarkup(await SiteNav({ variant }));
       const img = html.match(/<a[^>]*href="\/"[^>]*>(<img[^>]*>)<span>Live /)?.[1];
       expect(img, variant).toBeDefined();
-      expect(img).toContain('site-nav-logo');
+      expect(img).toContain('site-logo.png');
       // Decorative: the link already says "Live Correctly"
       expect(img).toContain('alt=""');
     }

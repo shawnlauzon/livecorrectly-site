@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import SiteLogo from '@/components/site-logo';
 import ChartForm from '@/components/chart-form';
 import SectionTracker from '@/components/section-tracker';
 import SiteFooter from '@/components/site-footer';
@@ -30,9 +30,7 @@ export default function LandingPage({
   return (
     <>
       <Wrap as="header" className={styles.header}>
-        <Link href="/" className={styles.wordmark}>
-          Live <em>Correctly</em>
-        </Link>
+        <SiteLogo />
       </Wrap>
 
       <main>

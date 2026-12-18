@@ -6,34 +6,6 @@
   justify-content: space-between;
 }
 
-.mark {
-  font-family: var(--display);
-  font-weight: 600;
-  font-size: 1.28rem;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6em;
-}
-
-/* A line box exactly as tall as the type, so the logo centers on the words */
-.mark > span {
-  line-height: 1;
-}
-
-.markLogo {
-  width: 1.75em;
-  height: 1.75em;
-  flex: none;
-}
-
-.markAccent {
-  font-style: italic;
-  color: var(--plum);
-}
-
 .links {
   display: flex;
   align-items: center;

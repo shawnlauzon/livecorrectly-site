@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import SiteLogo from '@/components/site-logo';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { getSubscriberById } from '@/lib/db';
@@ -55,18 +56,7 @@ export default async function LunarCyclePage({
               justifyContent: 'space-between',
             }}
           >
-            <Link
-              href="/"
-              style={{
-                fontFamily: 'var(--display)',
-                fontWeight: 700,
-                fontSize: '1.24rem',
-                letterSpacing: '-0.02em',
-                textDecoration: 'none',
-              }}
-            >
-              Live <span style={{ color: 'var(--grape)' }}>Correctly</span>
-            </Link>
+            <SiteLogo />
             <Link
               href={`/see-your-design/${id}`}
               style={{
@@ -173,18 +163,7 @@ export default async function LunarCyclePage({
             justifyContent: 'space-between',
           }}
         >
-          <Link
-            href="/"
-            style={{
-              fontFamily: 'var(--display)',
-              fontWeight: 700,
-              fontSize: '1.24rem',
-              letterSpacing: '-0.02em',
-              textDecoration: 'none',
-            }}
-          >
-            Live <span style={{ color: 'var(--grape)' }}>Correctly</span>
-          </Link>
+          <SiteLogo />
           <Link
             href={`/see-your-design/${id}`}
             style={{
