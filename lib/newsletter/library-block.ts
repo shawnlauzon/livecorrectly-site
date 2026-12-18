@@ -23,7 +23,7 @@ export const LIBRARY_BLOCK_COPY = {
 const { ink: INK, action: ACTION, plum: PLUM, plumSoft: PLUM_SOFT, card: CARD } = EMAIL_COLORS;
 
 /** Paragraph (any attributes/whitespace, as the editor writes it) holding only the token. */
-const TOKEN_PARAGRAPH_RE =
+export const TOKEN_PARAGRAPH_RE =
   /<p\b[^>]*>\s*\[\[newsletter-library\]\]\s*<\/p\s*>/g;
 
 /**

@@ -147,7 +147,7 @@ function styleIssueBody(html: string): string {
 }
 
 /** The article's first top-level heading: the library block goes just before it. */
-const FIRST_HEADING_RE = /<h[12]\b/i;
+export const FIRST_HEADING_RE = /<h[12]\b/i;
 
 /**
  * Inject email chrome into composeReactEmail() HTML output.

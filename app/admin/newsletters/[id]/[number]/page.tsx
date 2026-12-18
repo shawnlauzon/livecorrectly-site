@@ -527,7 +527,7 @@ function PreviewPane({
   num: number;
   /** The slug as typed (may be unsaved): the share line shows only with one */
   slug: string;
-  /** The "Send as" setting: a one-off has no Permission Slip masthead or library block */
+  /** The "Send as" setting: a one-off has no Permission Slip masthead, and its library block is in its body */
   oneOff: boolean;
 }) {
   const [subscribers, setSubscribers] = useState<Subscriber[]>([]);

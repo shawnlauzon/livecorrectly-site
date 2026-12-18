@@ -4,6 +4,12 @@ import { BirthInput, EmailStatus, Subscriber, EmailSend, EmailEvent, EmailEventT
 import type { ChartGroup, ChartRecord } from './types/chart';
 import type { RawNewsletterIssue, LiquidSectionMap } from '@/lib/newsletter/loader';
 import { ONE_OFF_NUMBER_BASE } from '@/lib/newsletter/one-off';
+import {
+  NEW_ONE_OFF_BODY,
+  withLibraryBlock,
+  withoutLibraryBlock,
+  type IssueBody,
+} from '@/lib/newsletter/one-off-library-block';
 import type { SignupFields } from '@/lib/attribution';
 
 /** A redirect rule mapping a slug + chart property to a destination URL. */
@@ -1531,17 +1537,19 @@ const EMPTY_TIPTAP_DOC = { type: 'doc', content: [{ type: 'paragraph' }] };
 /**
  * Create a blank newsletter issue. A series issue is numbered one past the last
  * series issue; a one-off one past the last one-off, from ONE_OFF_NUMBER_BASE.
- * Returns the new issue number.
+ * A one-off starts with the newsletter library block in its body (series issues
+ * get it automatically). Returns the new issue number.
  */
 export async function createNewsletterIssue(
   newsletterId: number,
   { oneOff }: { oneOff: boolean },
 ): Promise<number> {
   const db = getDb();
+  const body: IssueBody = oneOff ? NEW_ONE_OFF_BODY : { json: EMPTY_TIPTAP_DOC, html: '' };
   const rows = await db`
     INSERT INTO newsletter_issues (number, newsletter_id, subject, body_json, body_html, one_off)
     SELECT ${oneOff ? db`GREATEST(COALESCE(MAX(number), 0), ${ONE_OFF_NUMBER_BASE})` : db`COALESCE(MAX(number), 0)`} + 1,
-           ${newsletterId}, 'Untitled', ${JSON.stringify(EMPTY_TIPTAP_DOC)}::jsonb, '', ${oneOff}
+           ${newsletterId}, 'Untitled', ${JSON.stringify(body.json)}::jsonb, ${body.html}, ${oneOff}
     FROM newsletter_issues
     WHERE one_off = ${oneOff}
     RETURNING number
@@ -1589,6 +1597,10 @@ async function issueWithConditionalOn(num: number): Promise<number | null> {
  *
  * The issue's Liquid section map is cleared: its contact property keys contain
  * the old number, which another issue may take.
+ *
+ * A one-off has the newsletter library block in its body, where a series issue
+ * gets it automatically: becoming a one-off adds it before the first h1/h2, and
+ * becoming a series issue removes it (see one-off-library-block.ts).
  */
 export async function setNewsletterIssueOneOff(
   num: number,
@@ -1596,9 +1608,14 @@ export async function setNewsletterIssueOneOff(
 ): Promise<{ number: number } | 'not_found' | { blocked: string }> {
   const db = getDb();
 
-  const existing = await db`SELECT one_off FROM newsletter_issues WHERE number = ${num}`;
+  const existing = await db`SELECT one_off, body_json, body_html FROM newsletter_issues WHERE number = ${num}`;
   if (existing.length === 0) return 'not_found';
   if (existing[0].one_off === oneOff) return { number: num };
+  const saved: IssueBody = {
+    json: (existing[0].body_json as IssueBody['json'] | null) ?? EMPTY_TIPTAP_DOC,
+    html: (existing[0].body_html as string | null) ?? '',
+  };
+  const body = oneOff ? withLibraryBlock(saved) : withoutLibraryBlock(saved);
 
   const referenced = await db`
     SELECT i.number,
@@ -1623,7 +1640,8 @@ export async function setNewsletterIssueOneOff(
     const rows = await db`
       UPDATE newsletter_issues
       SET number = (SELECT COALESCE(MAX(number), 0) + 1 FROM newsletter_issues WHERE NOT one_off),
-          one_off = false, liquid_section_map = NULL, updated_at = now()
+          one_off = false, liquid_section_map = NULL, updated_at = now(),
+          body_json = ${JSON.stringify(body.json)}::jsonb, body_html = ${body.html}
       WHERE number = ${num}
       RETURNING number
     `;
@@ -1636,7 +1654,8 @@ export async function setNewsletterIssueOneOff(
     db`UPDATE newsletter_issues
        SET number = (SELECT GREATEST(COALESCE(MAX(number), 0), ${ONE_OFF_NUMBER_BASE}) + 1
                      FROM newsletter_issues WHERE one_off),
-           one_off = true, liquid_section_map = NULL, updated_at = now()
+           one_off = true, liquid_section_map = NULL, updated_at = now(),
+           body_json = ${JSON.stringify(body.json)}::jsonb, body_html = ${body.html}
        WHERE number = ${num}
        RETURNING number`,
     db`UPDATE newsletter_issues SET number = -number WHERE number > ${num} AND NOT one_off`,
