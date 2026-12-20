@@ -21,6 +21,9 @@ import {
   shadowVerbs,
   bridgeShadowVariants,
   profileLineNames,
+  channelStrengths,
+  gateTraits,
+  THROAT_VOICES,
 } from '@/lib/hd-chart/constants';
 import { LARGE_CYCLES } from '@/lib/returns';
 import { YEARLY_CYCLE_PHASES } from '@/lib/yearly-cycle';
@@ -52,6 +55,24 @@ const QUALITY_NUMBERS = Object.keys(profileLineNames);
 
 /** The nine center functions (the bridging trait has no center), in priority order. */
 export const FUNCTION_NAMES = Object.keys(functionToCenterIndex).filter(fn => functionToCenterIndex[fn] != null);
+
+/** The 36 channel (Strength) names. */
+export const STRENGTH_NAMES = channelStrengths.map(c => c.name);
+
+/** Functions a Throat (Communication & Action) can connect to. */
+export const THROAT_CONNECTION_NAMES = FUNCTION_NAMES.filter(fn => fn !== 'Communication & Action');
+
+/** The four motor Functions. */
+export const MOTOR_NAMES = ['Drive & Stamina', 'Energy Resource', 'Emotional Intelligence', 'Willpower'];
+
+/** Strength themes (the channels' thematic groups). */
+export const STRENGTH_THEME_NAMES = unique(channelStrengths.map(c => c.thematic));
+
+/** The Throat's eleven voices. */
+export const THROAT_VOICE_NAMES = THROAT_VOICES.map(v => v.voice);
+
+/** Every Mercury trait a gate can give, sorted. */
+export const MERCURY_TRAIT_NAMES = unique(Object.values(gateTraits).map(g => g.trait)).sort();
 
 export interface EmailField {
   key: string;
@@ -88,4 +109,6 @@ export const EMAIL_FIELDS: EmailField[] = [
   { key: 'time_to_nearest_milestone', label: 'Time to Nearest Milestone' },
   { key: 'yearly_cycle', label: 'Yearly Cycle', values: Object.values(YEARLY_CYCLE_PHASES) },
   { key: 'time_from_birthday', label: 'Time to or from Birthday' },
+  { key: 'conscious_mercury_trait', label: 'Conscious Mercury Trait', values: MERCURY_TRAIT_NAMES },
+  { key: 'throat_voices', label: 'Throat Voices' },
 ];

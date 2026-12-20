@@ -12,7 +12,17 @@ import {
 import type { ReactNodeViewProps } from '@tiptap/react';
 import type { SlashCommandItem } from '@react-email/editor/ui';
 import { TextSelection } from '@tiptap/pm/state';
-import { EMAIL_FIELDS, SHADOW_NAMES, QUALITY_NAMES, FUNCTION_NAMES } from '@/lib/newsletter/email-fields';
+import {
+  EMAIL_FIELDS,
+  SHADOW_NAMES,
+  QUALITY_NAMES,
+  FUNCTION_NAMES,
+  STRENGTH_NAMES,
+  THROAT_CONNECTION_NAMES,
+  MOTOR_NAMES,
+  STRENGTH_THEME_NAMES,
+  THROAT_VOICE_NAMES,
+} from '@/lib/newsletter/email-fields';
 import {
   NEWSLETTER_ENGAGEMENT_PROPERTIES,
   NEWSLETTER_FIELDS,
@@ -21,8 +31,7 @@ import {
   composeCondition,
   composeNewsletterCondition,
   composeModeCondition,
-  DEFINITION_FIELD,
-  DEFINITION_OPERATORS,
+  LIST_FIELDS,
   DURATION_OPERATORS,
   DURATION_UNITS,
   isDurationField,
@@ -56,14 +65,29 @@ interface ConditionField {
  * `career_type` = BG5 career design, `type` = traditional HD type.
  * "(any)" entries expand to an `or` of their subtypes (see ANY_VALUES).
  */
+/** The dropdown values for each list field (see LIST_FIELDS). */
+const LIST_FIELD_VALUES: Record<string, string[]> = {
+  definition: FUNCTION_NAMES,
+  strength: STRENGTH_NAMES,
+  throat_connection: THROAT_CONNECTION_NAMES,
+  motor_to_throat: MOTOR_NAMES,
+  strength_theme: STRENGTH_THEME_NAMES,
+  throat_voice: THROAT_VOICE_NAMES,
+};
+
 const CONDITION_FIELDS: ConditionField[] = [
-  ...EMAIL_FIELDS.map(f => (isDurationField(f.key)
+  ...EMAIL_FIELDS.filter(f => f.key !== 'throat_voices').map(f => (isDurationField(f.key)
     // Compared with < or > against an amount and unit (see DurationInput)
     ? { key: f.key, label: f.label, operators: DURATION_OPERATORS }
     : { key: f.key, label: f.label, values: f.values })),
   { key: 'shadows', label: 'Shadows', values: SHADOW_NAMES, operators: ['contains', 'not contains'] },
   { key: 'qualities', label: 'Qualities', values: QUALITY_NAMES, operators: ['contains', 'not contains'] },
-  { key: DEFINITION_FIELD, label: 'Definition', values: FUNCTION_NAMES, operators: DEFINITION_OPERATORS },
+  ...Object.entries(LIST_FIELDS).map(([key, def]) => ({
+    key,
+    label: def.label,
+    values: LIST_FIELD_VALUES[key],
+    operators: Object.keys(def.operators),
+  })),
 ];
 
 const FIELD_BY_KEY = new Map(CONDITION_FIELDS.map(f => [f.key, f]));

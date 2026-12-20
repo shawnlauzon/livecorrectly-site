@@ -5,7 +5,7 @@
  * Condition kinds (the editor groups engagement + mode under "Newsletter"):
  * - chart field:  career_type == "Initiator"
  *                 shadows contains "Overcompensating"  /  not shadows contains "…"
- *                 defined_functions contains "Willpower"  (Definition: has defined)
+ *                 defined_functions contains "Willpower"  (list fields, see LIST_FIELDS)
  * - engagement:   newsletter_7.opened  /  newsletter_7.opened == false
  * - mode:         mode == "web"  (web vs email rendering context)
  */
@@ -26,17 +26,72 @@ export const ANY_VALUES: Record<string, { field: string; members: string[] }> = 
 };
 
 /**
- * "Definition" is one field in the editor whose operator picks the
- * center status. It isn't a Liquid variable: each operator tests one of the
- * function-name arrays in the Liquid context (buildLiquidContext).
+ * List fields are editor fields whose operator picks which list variable in the
+ * Liquid context (buildLiquidContext) is tested, and whether the test is negated:
+ * `has defined` + "Willpower" → `defined_functions contains "Willpower"`. They
+ * aren't Liquid variables themselves. Each operator is one dropdown choice.
  */
-export const DEFINITION_FIELD = 'definition';
-const DEFINITION_VARIABLES: Record<string, string> = {
-  'has defined': 'defined_functions',
-  'has undefined': 'undefined_functions',
-  'has open': 'open_functions',
+export interface ListFieldOperator {
+  variable: string;
+  negated: boolean;
+}
+export interface ListField {
+  label: string;
+  operators: Record<string, ListFieldOperator>;
+}
+
+export const LIST_FIELDS: Record<string, ListField> = {
+  definition: {
+    label: 'Definition',
+    operators: {
+      'has defined': { variable: 'defined_functions', negated: false },
+      'has undefined': { variable: 'undefined_functions', negated: false },
+      'has open': { variable: 'open_functions', negated: false },
+    },
+  },
+  strength: {
+    label: 'Strength',
+    operators: {
+      'has, consciously': { variable: 'conscious_strengths', negated: false },
+      'has, unconsciously': { variable: 'unconscious_strengths', negated: false },
+      has: { variable: 'strengths', negated: false },
+      "doesn't have": { variable: 'strengths', negated: true },
+    },
+  },
+  throat_connection: {
+    label: 'Communication & Action connected to',
+    operators: {
+      'connected, consciously': { variable: 'conscious_throat_connections', negated: false },
+      'connected, unconsciously': { variable: 'unconscious_throat_connections', negated: false },
+      connected: { variable: 'throat_connections', negated: false },
+      'not connected': { variable: 'throat_connections', negated: true },
+    },
+  },
+  motor_to_throat: {
+    label: 'Motor connected to Throat',
+    operators: {
+      has: { variable: 'motors_to_throat', negated: false },
+      "doesn't have": { variable: 'motors_to_throat', negated: true },
+    },
+  },
+  strength_theme: {
+    label: 'Strength themes',
+    operators: {
+      has: { variable: 'strength_themes', negated: false },
+      "doesn't have": { variable: 'strength_themes', negated: true },
+    },
+  },
+  throat_voice: {
+    label: 'Throat voice',
+    operators: {
+      'has voice': { variable: 'throat_voice_list', negated: false },
+      "doesn't have voice": { variable: 'throat_voice_list', negated: true },
+    },
+  },
 };
-export const DEFINITION_OPERATORS = Object.keys(DEFINITION_VARIABLES);
+
+export const DEFINITION_FIELD = 'definition';
+export const DEFINITION_OPERATORS = Object.keys(LIST_FIELDS[DEFINITION_FIELD].operators);
 
 /**
  * Duration fields are compared with < or > against an amount in days, months
@@ -134,11 +189,11 @@ export function parseCondition(condition: string): ParsedCondition | null {
   // Array membership: `shadows contains "X"` or `not shadows contains "X"`
   const containsMatch = condition.match(/^(not\s+)?(\w+)\s+contains\s+"(.*)"$/);
   if (containsMatch) {
-    // Definition: `defined_functions contains "X"` → has defined X
-    const definitionOp = !containsMatch[1]
-      && DEFINITION_OPERATORS.find(o => DEFINITION_VARIABLES[o] === containsMatch[2]);
-    if (definitionOp) {
-      return { type: 'chart', field: DEFINITION_FIELD, op: definitionOp, value: containsMatch[3] };
+    // List field: `defined_functions contains "X"` → definition, has defined, X
+    for (const [field, def] of Object.entries(LIST_FIELDS)) {
+      const op = Object.keys(def.operators).find(o =>
+        def.operators[o].variable === containsMatch[2] && def.operators[o].negated === !!containsMatch[1]);
+      if (op) return { type: 'chart', field, op, value: containsMatch[3] };
     }
     const op = containsMatch[1] ? 'not contains' : 'contains';
     return { type: 'chart', field: containsMatch[2], op, value: containsMatch[3] };
@@ -163,9 +218,10 @@ export function parseCondition(condition: string): ParsedCondition | null {
  * (`not` binds looser than `contains` in liquidjs, so it negates the whole test).
  */
 export function composeCondition(field: string, op: string, value: string): string {
-  if (field === DEFINITION_FIELD) {
-    const variable = DEFINITION_VARIABLES[op] ?? DEFINITION_VARIABLES[DEFINITION_OPERATORS[0]];
-    return `${variable} contains "${value}"`;
+  const listField = LIST_FIELDS[field];
+  if (listField) {
+    const operator = listField.operators[op] ?? Object.values(listField.operators)[0];
+    return `${operator.negated ? 'not ' : ''}${operator.variable} contains "${value}"`;
   }
   if (isDurationField(field)) {
     const duration = parseDuration(value) ?? { amount: 0, unit: 'months' };
