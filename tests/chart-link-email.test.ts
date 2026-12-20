@@ -19,4 +19,21 @@ describe('ChartLink email', () => {
     expect(html).not.toContain('Indio Drive');
     expect(html.toLowerCase()).not.toContain('faf8f4');
   });
+
+  it('with a lead magnet, its button comes first and the chart link stays', async () => {
+    const html = await render(
+      React.createElement(ChartLink, {
+        firstName: 'Pat',
+        newsletterUrl: 'https://example.com/newsletter?s=x',
+        chartUrl: 'https://example.com/see-your-design/x',
+        leadMagnet: { title: 'Get clients', url: 'https://example.com/get-clients?s=x' },
+      }),
+    );
+    expect(html).toContain('Open Get clients');
+    expect(html.indexOf('https://example.com/get-clients?s=x')).toBeLessThan(
+      html.indexOf('https://example.com/newsletter?s=x'),
+    );
+    expect(html).toContain('https://example.com/see-your-design/x');
+    expect(html).not.toContain('Unsubscribe');
+  });
 });

@@ -5,13 +5,14 @@ vi.mock('@/lib/db', () => ({
   getSubscriberByEmailIgnoreCase: vi.fn(),
   claimRepeatableEmailSend: vi.fn(),
   setEmailSendResendId: vi.fn(),
+  getLeadMagnetBySlug: vi.fn(),
 }));
 vi.mock('@/lib/email/send', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/email/send')>()),
   sendTransactionalEmail: vi.fn(),
 }));
 
-import { getSubscriberByEmailIgnoreCase, claimRepeatableEmailSend, setEmailSendResendId } from '@/lib/db';
+import { getSubscriberByEmailIgnoreCase, claimRepeatableEmailSend, setEmailSendResendId, getLeadMagnetBySlug } from '@/lib/db';
 import { sendTransactionalEmail } from '@/lib/email/send';
 import { requestChartLink, CHART_LINK_EMAIL_TYPE } from '@/lib/email/chart-link';
 
@@ -28,7 +29,7 @@ const subscriber = {
 /** Props passed to the rendered email component on the last send. */
 function sentProps() {
   const call = vi.mocked(sendTransactionalEmail).mock.calls.at(-1)![0];
-  return call.react.props as { newsletterUrl: string; chartUrl: string; firstName: string };
+  return call.react.props as { newsletterUrl: string; chartUrl: string; firstName: string; leadMagnet?: { title: string; url: string } };
 }
 
 describe('requestChartLink', () => {
@@ -93,5 +94,32 @@ describe('requestChartLink', () => {
     vi.mocked(sendTransactionalEmail).mockResolvedValue({ success: false });
     expect(await requestChartLink({ email: 'pat@example.com' })).toBe('failed');
     expect(setEmailSendResendId).not.toHaveBeenCalled();
+  });
+
+  describe('with a lead magnet', () => {
+    it('adds a link to the lead magnet and keeps the chart link', async () => {
+      vi.mocked(getLeadMagnetBySlug).mockResolvedValue({ slug: 'get-clients', subject: 'How you\'re built to get clients' } as never);
+      expect(await requestChartLink({ email: 'pat@example.com', leadMagnetSlug: 'get-clients' })).toBe('sent');
+
+      expect(getLeadMagnetBySlug).toHaveBeenCalledWith('get-clients');
+      const props = sentProps();
+      expect(props.leadMagnet).toEqual({
+        title: "How you're built to get clients",
+        url: `https://www.livecorrectly.com/get-clients?s=${ID}&utm_source=livecorrectly&utm_medium=email&utm_campaign=chart_link`,
+      });
+      expect(props.chartUrl).toContain(`/see-your-design/${ID}?`);
+    });
+
+    it('falls back to the plain email for an unknown lead magnet', async () => {
+      vi.mocked(getLeadMagnetBySlug).mockResolvedValue(null);
+      expect(await requestChartLink({ email: 'pat@example.com', leadMagnetSlug: 'nope' })).toBe('sent');
+      expect(sentProps().leadMagnet).toBeUndefined();
+    });
+
+    it('does not look up a malformed lead-magnet slug', async () => {
+      await requestChartLink({ email: 'pat@example.com', leadMagnetSlug: '../admin' });
+      expect(getLeadMagnetBySlug).not.toHaveBeenCalled();
+      expect(sentProps().leadMagnet).toBeUndefined();
+    });
   });
 });

@@ -15,6 +15,10 @@ interface ChartLinkRequestProps {
   label?: string;
   /** Lead-in shown before the link (e.g. "Already have one?"); dropped once sent */
   prompt?: string;
+  /** Lead magnet the emailed link opens; the email links it first */
+  leadMagnetSlug?: string;
+  /** Show the email field and button from the start (no link to open it, no autofocus) */
+  alwaysOpen?: boolean;
 }
 
 type Status = "closed" | "open" | "sending" | "sent" | "error";
@@ -29,8 +33,10 @@ export default function ChartLinkRequest({
   email: presetEmail,
   label = "Email me my link",
   prompt,
+  leadMagnetSlug,
+  alwaysOpen = false,
 }: ChartLinkRequestProps) {
-  const [status, setStatus] = useState<Status>("closed");
+  const [status, setStatus] = useState<Status>(alwaysOpen ? "open" : "closed");
   const [email, setEmail] = useState(presetEmail ?? "");
 
   async function send(address: string) {
@@ -39,7 +45,7 @@ export default function ChartLinkRequest({
       const res = await fetch("/api/subscribers/chart-link", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: address, slug }),
+        body: JSON.stringify({ email: address, slug, leadMagnetSlug }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       track("chart_link_request", { location });
@@ -105,7 +111,7 @@ export default function ChartLinkRequest({
           placeholder="you@example.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          autoFocus
+          autoFocus={!alwaysOpen}
         />
         <button className={styles.submit} type="submit" disabled={status === "sending"}>
           {status === "sending" ? "Sending\u2026" : "Send link"}

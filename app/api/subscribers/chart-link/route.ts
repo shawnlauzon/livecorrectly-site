@@ -1,17 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requestChartLink } from '@/lib/email/chart-link';
 
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * "Already have a chart? Email me my link."
- * Accepts: { email: string, slug?: string } — slug is the newsletter issue being read.
+ * Accepts: { email: string, slug?: string, leadMagnetSlug?: string } — slug is the newsletter
+ * issue being read; leadMagnetSlug (slug-shaped, else ignored) is a lead magnet to link first.
  *
  * Always answers { ok: true } for a well-formed email, whether or not it belongs to
  * a subscriber, so the endpoint can't be used to find out who is subscribed.
  */
 export async function POST(request: NextRequest) {
-  let body: { email?: unknown; slug?: unknown };
+  let body: { email?: unknown; slug?: unknown; leadMagnetSlug?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -24,8 +26,13 @@ export async function POST(request: NextRequest) {
   }
   const slug = typeof body.slug === 'string' ? body.slug : undefined;
 
+  const leadMagnetSlug =
+    typeof body.leadMagnetSlug === 'string' && SLUG_RE.test(body.leadMagnetSlug)
+      ? body.leadMagnetSlug
+      : undefined;
+
   try {
-    const result = await requestChartLink({ email, slug });
+    const result = await requestChartLink({ email, slug, leadMagnetSlug });
     if (result === 'failed') {
       console.error(`[chart-link] Send failed for ${email}`);
     } else {

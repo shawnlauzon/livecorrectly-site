@@ -36,7 +36,12 @@ export default function LeadMagnetLanding({
       <ChartForm leadMagnet={{ slug, title }} id="signup" />
       {/* div, not p: ChartLinkRequest opens a <form>, which can't sit inside a <p> */}
       <div className={styles.alreadySignedUp}>
-        <ChartLinkRequest location="lead_magnet" prompt={LEAD_MAGNET_COPY.alreadySignedUp} />
+        <ChartLinkRequest
+          location="lead_magnet"
+          prompt={LEAD_MAGNET_COPY.alreadySignedUp}
+          leadMagnetSlug={slug}
+          alwaysOpen
+        />
       </div>
     </main>
   );

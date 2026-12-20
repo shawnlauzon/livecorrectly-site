@@ -1,9 +1,9 @@
 import * as React from 'react';
-import { getSubscriberByEmailIgnoreCase, claimRepeatableEmailSend, setEmailSendResendId } from '@/lib/db';
+import { getSubscriberByEmailIgnoreCase, claimRepeatableEmailSend, setEmailSendResendId, getLeadMagnetBySlug } from '@/lib/db';
 import type { EmailStatus } from '@/lib/types/subscriber';
 import { sendTransactionalEmail, formatEmailRecipient } from '@/lib/email/send';
 import { PRODUCTION_URL } from '@/lib/site-url';
-import { ChartLink, subject } from '@/emails/chart-link';
+import { ChartLink, subjectFor } from '@/emails/chart-link';
 
 /** email_type / Resend label for the "email me my link" message. */
 export const CHART_LINK_EMAIL_TYPE = 'chart_link';
@@ -30,12 +30,18 @@ export type ChartLinkResult = 'sent' | 'not_found' | 'rate_limited' | 'failed';
 export async function requestChartLink({
   email,
   slug,
+  leadMagnetSlug,
 }: {
   email: string;
   slug?: string;
+  /** A lead magnet to link first; an unknown or malformed slug is ignored. */
+  leadMagnetSlug?: string;
 }): Promise<ChartLinkResult> {
   const subscriber = await getSubscriberByEmailIgnoreCase(email.trim());
   if (!subscriber || !ELIGIBLE_STATUSES.includes(subscriber.email_status)) return 'not_found';
+
+  const leadMagnetRow =
+    leadMagnetSlug && SLUG_RE.test(leadMagnetSlug) ? await getLeadMagnetBySlug(leadMagnetSlug) : null;
 
   const claimed = await claimRepeatableEmailSend({
     subscriberId: subscriber.id,
@@ -49,13 +55,21 @@ export async function requestChartLink({
   const utm = `utm_source=livecorrectly&utm_medium=email&utm_campaign=${CHART_LINK_EMAIL_TYPE}`;
   const newsletterPath = slug && SLUG_RE.test(slug) ? `/newsletter/${slug}` : '/newsletter';
 
+  const leadMagnet = leadMagnetRow?.slug
+    ? {
+        title: leadMagnetRow.subject,
+        url: `${appUrl}/${leadMagnetRow.slug}?s=${subscriber.id}&${utm}`,
+      }
+    : undefined;
+
   const result = await sendTransactionalEmail({
     to: formatEmailRecipient(subscriber.first_name, subscriber.last_name, subscriber.email),
-    subject,
+    subject: subjectFor(leadMagnet),
     react: React.createElement(ChartLink, {
       firstName: subscriber.first_name,
       newsletterUrl: `${appUrl}${newsletterPath}?s=${subscriber.id}&${utm}`,
       chartUrl: `${appUrl}/see-your-design/${subscriber.id}?${utm}`,
+      leadMagnet,
     }),
     emailLabel: CHART_LINK_EMAIL_TYPE,
   });
