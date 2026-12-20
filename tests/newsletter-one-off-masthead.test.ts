@@ -23,6 +23,8 @@ function issue(oneOff: boolean): RawNewsletterIssue {
     bodyHtml: DOC,
     liquidSectionMap: null,
     oneOff,
+    leadMagnet: false,
+    landingPitch: '',
     updatedAt: '2026-11-26T00:00:00.000Z',
     createdAt: '2026-11-26T00:00:00.000Z',
   };

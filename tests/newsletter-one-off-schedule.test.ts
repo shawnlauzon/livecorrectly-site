@@ -90,6 +90,8 @@ function issue(overrides: Partial<RawNewsletterIssue>): RawNewsletterIssue {
     bodyHtml: '<p>hi</p>',
     liquidSectionMap: null,
     oneOff: true,
+    leadMagnet: false,
+    landingPitch: '',
     updatedAt: '2026-10-20T00:00:00.000Z',
     createdAt: '2026-10-20T00:00:00.000Z',
     ...overrides,

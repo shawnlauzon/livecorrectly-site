@@ -15,6 +15,8 @@ const raw: RawNewsletterIssue = {
   bodyHtml: '',
   liquidSectionMap: null,
   oneOff: false,
+  leadMagnet: false,
+  landingPitch: '',
   updatedAt: '2026-10-01T00:00:00.000Z',
   createdAt: '2026-10-01T00:00:00.000Z',
 };

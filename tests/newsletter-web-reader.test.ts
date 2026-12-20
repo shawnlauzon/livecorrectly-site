@@ -26,6 +26,8 @@ const issue: RawNewsletterIssue = {
   bodyHtml: "<p>Hey {{ first_name | default: 'there' }},</p>",
   liquidSectionMap: null,
   oneOff: false,
+  leadMagnet: false,
+  landingPitch: '',
   updatedAt: '2026-09-29T00:00:00.000Z',
   createdAt: '2026-09-29T00:00:00.000Z',
 };

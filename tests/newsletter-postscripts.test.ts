@@ -61,6 +61,8 @@ describe('postscripts with variables', () => {
       bodyHtml: '<p>hi</p>',
       liquidSectionMap: null,
       oneOff: false,
+      leadMagnet: false,
+      landingPitch: '',
       updatedAt: '2026-10-20T00:00:00.000Z',
       createdAt: '2026-10-20T00:00:00.000Z',
     } satisfies RawNewsletterIssue);
@@ -89,6 +91,8 @@ describe('links in postscripts', () => {
     bodyHtml: '<p>hi</p>',
     liquidSectionMap: null,
     oneOff: false,
+    leadMagnet: false,
+    landingPitch: '',
     updatedAt: '2026-10-20T00:00:00.000Z',
     createdAt: '2026-10-20T00:00:00.000Z',
   });

@@ -31,6 +31,14 @@ export interface RawNewsletterIssue {
    * slug. See lib/newsletter/one-off.ts.
    */
   oneOff: boolean;
+  /**
+   * A lead magnet: a personalized page at its own top-level address, never
+   * part of the series, the library or any send. Issue queries filter these
+   * out. See lib/newsletter/lead-magnet.ts.
+   */
+  leadMagnet: boolean;
+  /** What an unknown visitor reads above a lead magnet's sign-up form ('' for issues) */
+  landingPitch: string;
   /** Last-modified timestamp (ISO 8601) for optimistic locking */
   updatedAt: string;
   /**

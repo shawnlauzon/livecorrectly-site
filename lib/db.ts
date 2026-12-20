@@ -4,6 +4,7 @@ import { BirthInput, EmailStatus, Subscriber, EmailSend, EmailEvent, EmailEventT
 import type { ChartGroup, ChartRecord } from './types/chart';
 import type { RawNewsletterIssue, LiquidSectionMap } from '@/lib/newsletter/loader';
 import { ONE_OFF_NUMBER_BASE } from '@/lib/newsletter/one-off';
+import { LEAD_MAGNET_NUMBER_BASE } from '@/lib/newsletter/lead-magnet';
 import {
   NEW_ONE_OFF_BODY,
   withLibraryBlock,
@@ -1406,29 +1407,32 @@ function rowToRawNewsletterIssue(row: Record<string, unknown>): RawNewsletterIss
     bodyHtml: row.body_html as string,
     liquidSectionMap: (row.liquid_section_map as LiquidSectionMap | null) ?? null,
     oneOff: (row.one_off as boolean | null) ?? false,
+    leadMagnet: (row.lead_magnet as boolean | null) ?? false,
+    landingPitch: (row.landing_pitch as string | null) ?? '',
     updatedAt: row.updated_at ? (row.updated_at as Date).toISOString() : new Date().toISOString(),
     createdAt: (row.created_at as Date).toISOString(),
   };
 }
 
 /**
- * Get a single newsletter issue by number from the DB.
+ * Get a single newsletter issue by number from the DB (never a lead magnet).
  */
 export async function getDbNewsletterIssue(num: number): Promise<RawNewsletterIssue | null> {
   const db = getDb();
   const rows = await withRetry(() => db`
-    SELECT * FROM newsletter_issues WHERE number = ${num}
+    SELECT * FROM newsletter_issues WHERE number = ${num} AND NOT lead_magnet
   `);
   return rows.length > 0 ? rowToRawNewsletterIssue(rows[0]) : null;
 }
 
 /**
- * Get all newsletter issues from the DB, keyed by number.
+ * Get all newsletter issues from the DB, keyed by number. Lead magnets aren't
+ * issues, so they're left out (see getLeadMagnets()).
  */
 export async function getDbNewsletterIssues(): Promise<Map<number, RawNewsletterIssue>> {
   const db = getDb();
   const rows = await withRetry(() => db`
-    SELECT * FROM newsletter_issues ORDER BY number
+    SELECT * FROM newsletter_issues WHERE NOT lead_magnet ORDER BY number
   `);
   const map = new Map<number, RawNewsletterIssue>();
   for (const row of rows) {
@@ -1439,19 +1443,20 @@ export async function getDbNewsletterIssues(): Promise<Map<number, RawNewsletter
 }
 
 /**
- * Get sorted array of all newsletter issue numbers from the DB.
+ * Get sorted array of all newsletter issue numbers from the DB (no lead magnets).
  */
 export async function getDbNewsletterIssueNumbers(): Promise<number[]> {
   const db = getDb();
   const rows = await withRetry(() => db`
-    SELECT number FROM newsletter_issues ORDER BY number
+    SELECT number FROM newsletter_issues WHERE NOT lead_magnet ORDER BY number
   `);
   return rows.map(r => r.number as number);
 }
 
 /**
  * Get a single newsletter issue by number with all columns.
- * Used by the editor API to load full content for editing.
+ * Used by the editor API to load full content for editing, so it returns lead
+ * magnets too (they use the same editor).
  */
 export async function getDbNewsletterIssueFull(num: number): Promise<RawNewsletterIssue | null> {
   const db = getDb();
@@ -1474,7 +1479,7 @@ export async function updateNewsletterIssueLiquidMap(
     UPDATE newsletter_issues
     SET liquid_section_map = ${JSON.stringify(map)}::jsonb,
         updated_at = now()
-    WHERE number = ${num}
+    WHERE number = ${num} AND NOT lead_magnet
   `;
 }
 
@@ -1487,6 +1492,10 @@ export async function updateNewsletterIssueLiquidMap(
  * editor loaded and is always checked: if reordering or deleting has put a
  * different issue at `num`, the save is refused with where the issue went
  * (`movedTo`, null if it no longer exists), never written over another issue.
+ *
+ * Also saves lead magnets (same editor). When a lead magnet's slug changes,
+ * the old slug joins `old_slugs` in the same statement, so its old address
+ * keeps working; going back to an old slug takes it off that list.
  */
 export async function updateNewsletterIssue(
   num: number,
@@ -1498,15 +1507,24 @@ export async function updateNewsletterIssue(
     postscripts?: string[];
     bodyJson?: unknown;
     bodyHtml?: string;
+    landingPitch?: string;
   },
   expected: { updatedAt?: string; createdAt?: string } = {},
 ): Promise<{ updatedAt: string } | 'conflict' | { movedTo: number | null }> {
   const db = getDb();
+  const newSlug = data.slug ?? null;
+  // In SET, `slug` on the right-hand side is the row's slug before this update.
   const rows = await db`
     UPDATE newsletter_issues SET
       subject = COALESCE(${data.subject ?? null}, subject),
       preview = COALESCE(${data.preview ?? null}, preview),
-      slug = COALESCE(${data.slug !== undefined ? data.slug : null}, slug),
+      old_slugs = CASE
+        WHEN lead_magnet AND ${newSlug}::text IS NOT NULL AND slug IS NOT NULL AND slug <> ${newSlug}::text
+        THEN (old_slugs - ${newSlug}::text - slug) || to_jsonb(slug)
+        ELSE old_slugs
+      END,
+      slug = COALESCE(${newSlug}, slug),
+      landing_pitch = COALESCE(${data.landingPitch ?? null}, landing_pitch),
       description = COALESCE(${data.description ?? null}, description),
       postscripts = COALESCE(${data.postscripts ? JSON.stringify(data.postscripts) : null}::jsonb, postscripts),
       body_json = COALESCE(${data.bodyJson ? JSON.stringify(data.bodyJson) : null}::jsonb, body_json),
@@ -1551,7 +1569,7 @@ export async function createNewsletterIssue(
     SELECT ${oneOff ? db`GREATEST(COALESCE(MAX(number), 0), ${ONE_OFF_NUMBER_BASE})` : db`COALESCE(MAX(number), 0)`} + 1,
            ${newsletterId}, 'Untitled', ${JSON.stringify(body.json)}::jsonb, ${body.html}, ${oneOff}
     FROM newsletter_issues
-    WHERE one_off = ${oneOff}
+    WHERE one_off = ${oneOff} AND NOT lead_magnet
     RETURNING number
   `;
   return rows[0].number as number;
@@ -1569,11 +1587,24 @@ function sendHistoryBlock(row: Record<string, unknown>, num: number): string | n
     : `Later newsletter #${row.number} ${what}, so issues can't be renumbered`;
 }
 
-/** The first issue whose content has an engagement conditional on `num`, if any. */
-async function issueWithConditionalOn(num: number): Promise<number | null> {
+/**
+ * How a row that holds an engagement conditional is named in a "blocked"
+ * message: "Newsletter #12", or a lead magnet by its title.
+ */
+function conditionalHolderLabel(row: Record<string, unknown>): string {
+  return row.lead_magnet ? `Lead magnet "${row.subject as string}"` : `Newsletter #${row.number}`;
+}
+
+/**
+ * The first issue or lead magnet whose content has an engagement conditional
+ * on `num`, named for a "blocked" message, if any. Lead magnets are scanned
+ * too: their web view resolves engagement conditionals like an issue's, so
+ * renumbering `num` would silently point theirs at another issue.
+ */
+async function issueWithConditionalOn(num: number): Promise<string | null> {
   const db = getDb();
   const rows = await db`
-    SELECT number FROM newsletter_issues
+    SELECT number, lead_magnet, subject FROM newsletter_issues
     WHERE strpos(
       coalesce(body_json::text, '') || coalesce(body_html, '') ||
       postscripts::text || coalesce(liquid_section_map::text, ''),
@@ -1582,7 +1613,7 @@ async function issueWithConditionalOn(num: number): Promise<number | null> {
     ORDER BY number
     LIMIT 1
   `;
-  return rows.length > 0 ? (rows[0].number as number) : null;
+  return rows.length > 0 ? conditionalHolderLabel(rows[0]) : null;
 }
 
 /**
@@ -1601,6 +1632,8 @@ async function issueWithConditionalOn(num: number): Promise<number | null> {
  * A one-off has the newsletter library block in its body, where a series issue
  * gets it automatically: becoming a one-off adds it before the first h1/h2, and
  * becoming a series issue removes it (see one-off-library-block.ts).
+ *
+ * A lead magnet is neither, so it is 'not_found' here.
  */
 export async function setNewsletterIssueOneOff(
   num: number,
@@ -1608,7 +1641,9 @@ export async function setNewsletterIssueOneOff(
 ): Promise<{ number: number } | 'not_found' | { blocked: string }> {
   const db = getDb();
 
-  const existing = await db`SELECT one_off, body_json, body_html FROM newsletter_issues WHERE number = ${num}`;
+  const existing = await db`
+    SELECT one_off, body_json, body_html FROM newsletter_issues WHERE number = ${num} AND NOT lead_magnet
+  `;
   if (existing.length === 0) return 'not_found';
   if (existing[0].one_off === oneOff) return { number: num };
   const saved: IssueBody = {
@@ -1623,7 +1658,7 @@ export async function setNewsletterIssueOneOff(
       EXISTS (SELECT 1 FROM newsletter_schedules s WHERE s.newsletter_num = i.number) AS has_schedules
     FROM newsletter_issues i
     WHERE i.number = ${num}
-      ${oneOff ? db`OR (i.number > ${num} AND NOT i.one_off)` : db``}
+      ${oneOff ? db`OR (i.number > ${num} AND NOT i.one_off AND NOT i.lead_magnet)` : db``}
     ORDER BY i.number
   `;
   for (const row of referenced) {
@@ -1633,13 +1668,13 @@ export async function setNewsletterIssueOneOff(
 
   const conditional = await issueWithConditionalOn(num);
   if (conditional !== null) {
-    return { blocked: `Newsletter #${conditional} has a conditional on #${num}` };
+    return { blocked: `${conditional} has a conditional on #${num}` };
   }
 
   if (!oneOff) {
     const rows = await db`
       UPDATE newsletter_issues
-      SET number = (SELECT COALESCE(MAX(number), 0) + 1 FROM newsletter_issues WHERE NOT one_off),
+      SET number = (SELECT COALESCE(MAX(number), 0) + 1 FROM newsletter_issues WHERE NOT one_off AND NOT lead_magnet),
           one_off = false, liquid_section_map = NULL, updated_at = now(),
           body_json = ${JSON.stringify(body.json)}::jsonb, body_html = ${body.html}
       WHERE number = ${num}
@@ -1653,12 +1688,12 @@ export async function setNewsletterIssueOneOff(
   const [moved] = await db.transaction([
     db`UPDATE newsletter_issues
        SET number = (SELECT GREATEST(COALESCE(MAX(number), 0), ${ONE_OFF_NUMBER_BASE}) + 1
-                     FROM newsletter_issues WHERE one_off),
+                     FROM newsletter_issues WHERE one_off AND NOT lead_magnet),
            one_off = true, liquid_section_map = NULL, updated_at = now(),
            body_json = ${JSON.stringify(body.json)}::jsonb, body_html = ${body.html}
        WHERE number = ${num}
        RETURNING number`,
-    db`UPDATE newsletter_issues SET number = -number WHERE number > ${num} AND NOT one_off`,
+    db`UPDATE newsletter_issues SET number = -number WHERE number > ${num} AND NOT one_off AND NOT lead_magnet`,
     db`UPDATE newsletter_issues SET number = -number - 1, updated_at = now() WHERE number < 0`,
   ]);
   return { number: (moved as Record<string, unknown>[])[0].number as number };
@@ -1667,8 +1702,8 @@ export async function setNewsletterIssueOneOff(
 /**
  * Delete an unsent newsletter issue. Deleting a series issue shifts every later
  * series issue down by one, so series numbers stay contiguous (segments and
- * subscribers advance by +1). One-offs aren't in the series, so deleting one
- * renumbers nothing.
+ * subscribers advance by +1). One-offs and lead magnets aren't in the series,
+ * so deleting one renumbers nothing.
  *
  * Blocked when the issue — or any later series issue that would be renumbered —
  * has sends or schedule rows, since those rows are keyed by issue number.
@@ -1678,9 +1713,9 @@ export async function deleteNewsletterIssue(
 ): Promise<'deleted' | 'not_found' | { blocked: string }> {
   const db = getDb();
 
-  const existing = await db`SELECT one_off FROM newsletter_issues WHERE number = ${num}`;
+  const existing = await db`SELECT one_off, lead_magnet FROM newsletter_issues WHERE number = ${num}`;
   if (existing.length === 0) return 'not_found';
-  const oneOff = existing[0].one_off as boolean;
+  const outsideSeries = (existing[0].one_off as boolean) || (existing[0].lead_magnet as boolean);
 
   const referenced = await db`
     SELECT i.number,
@@ -1688,7 +1723,7 @@ export async function deleteNewsletterIssue(
       EXISTS (SELECT 1 FROM newsletter_schedules s WHERE s.newsletter_num = i.number) AS has_schedules
     FROM newsletter_issues i
     WHERE i.number = ${num}
-      ${oneOff ? db`` : db`OR (i.number > ${num} AND NOT i.one_off)`}
+      ${outsideSeries ? db`` : db`OR (i.number > ${num} AND NOT i.one_off AND NOT i.lead_magnet)`}
     ORDER BY i.number
   `;
   for (const row of referenced) {
@@ -1696,7 +1731,7 @@ export async function deleteNewsletterIssue(
     if (blocked) return { blocked };
   }
 
-  if (oneOff) {
+  if (outsideSeries) {
     await db`DELETE FROM newsletter_issues WHERE number = ${num}`;
     return 'deleted';
   }
@@ -1704,7 +1739,7 @@ export async function deleteNewsletterIssue(
   // Shift through negative numbers so the primary key never collides mid-update.
   await db.transaction([
     db`DELETE FROM newsletter_issues WHERE number = ${num}`,
-    db`UPDATE newsletter_issues SET number = -number WHERE number > ${num} AND NOT one_off`,
+    db`UPDATE newsletter_issues SET number = -number WHERE number > ${num} AND NOT one_off AND NOT lead_magnet`,
     db`UPDATE newsletter_issues SET number = -number - 1, updated_at = now() WHERE number < 0`,
   ]);
   return 'deleted';
@@ -1719,7 +1754,9 @@ export async function deleteNewsletterIssue(
  * have no order), when either has sends or schedule rows (both keyed by
  * number), or when any issue's content has an engagement conditional on either
  * number (`newsletter_<n>.opened` etc.), which would silently point at the
- * wrong issue.
+ * wrong issue (lead magnets' content included, see issueWithConditionalOn()).
+ *
+ * A lead magnet has no place in the order, so it is 'not_found' here.
  */
 export async function swapNewsletterIssues(
   a: number,
@@ -1732,7 +1769,7 @@ export async function swapNewsletterIssues(
       EXISTS (SELECT 1 FROM email_sends e WHERE e.email_type = 'newsletter_' || i.number) AS has_sends,
       EXISTS (SELECT 1 FROM newsletter_schedules s WHERE s.newsletter_num = i.number) AS has_schedules
     FROM newsletter_issues i
-    WHERE i.number IN (${a}, ${b})
+    WHERE i.number IN (${a}, ${b}) AND NOT i.lead_magnet
     ORDER BY i.number
   `;
   if (referenced.length < 2) return 'not_found';
@@ -1743,9 +1780,9 @@ export async function swapNewsletterIssues(
   }
 
   const conditionals = await db`
-    SELECT number, strpos(content, ${`newsletter_${a}.`}) > 0 AS refs_a
+    SELECT number, lead_magnet, subject, strpos(content, ${`newsletter_${a}.`}) > 0 AS refs_a
     FROM (
-      SELECT number,
+      SELECT number, lead_magnet, subject,
         coalesce(body_json::text, '') || coalesce(body_html, '') ||
         postscripts::text || coalesce(liquid_section_map::text, '') AS content
       FROM newsletter_issues
@@ -1758,18 +1795,72 @@ export async function swapNewsletterIssues(
   if (conditionals.length > 0) {
     const row = conditionals[0];
     return {
-      blocked: `Newsletter #${row.number} has a conditional on #${row.refs_a ? a : b}, so issues can't be reordered`,
+      blocked: `${conditionalHolderLabel(row)} has a conditional on #${row.refs_a ? a : b}, so issues can't be reordered`,
     };
   }
 
   // Swap through negative numbers so the primary key never collides mid-update.
   await db.transaction([
-    db`UPDATE newsletter_issues SET number = -number WHERE number IN (${a}, ${b})`,
+    db`UPDATE newsletter_issues SET number = -number WHERE number IN (${a}, ${b}) AND NOT lead_magnet`,
     db`UPDATE newsletter_issues
        SET number = CASE number WHEN ${-a} THEN ${b}::int ELSE ${a}::int END, updated_at = now()
        WHERE number IN (${-a}, ${-b})`,
   ]);
   return 'swapped';
+}
+
+// --- Lead magnets (newsletter_issues rows with lead_magnet = true) ---
+
+/**
+ * Create a blank lead magnet, numbered one past the last lead magnet, from
+ * LEAD_MAGNET_NUMBER_BASE. Returns its number.
+ */
+export async function createLeadMagnet(newsletterId: number): Promise<number> {
+  const db = getDb();
+  const rows = await db`
+    INSERT INTO newsletter_issues (number, newsletter_id, subject, body_json, body_html, lead_magnet)
+    SELECT GREATEST(COALESCE(MAX(number), 0), ${LEAD_MAGNET_NUMBER_BASE}) + 1,
+           ${newsletterId}, 'Untitled', ${JSON.stringify(EMPTY_TIPTAP_DOC)}::jsonb, '', true
+    FROM newsletter_issues
+    WHERE lead_magnet
+    RETURNING number
+  `;
+  return rows[0].number as number;
+}
+
+/** A publication's lead magnets, by number. */
+export async function getLeadMagnets(newsletterId: number): Promise<RawNewsletterIssue[]> {
+  const db = getDb();
+  const rows = await withRetry(() => db`
+    SELECT * FROM newsletter_issues
+    WHERE lead_magnet AND newsletter_id = ${newsletterId}
+    ORDER BY number
+  `);
+  return rows.map(rowToRawNewsletterIssue);
+}
+
+/** The lead magnet at this slug, or null. Not cached, so edits show immediately. */
+export async function getLeadMagnetBySlug(slug: string): Promise<RawNewsletterIssue | null> {
+  const db = getDb();
+  const rows = await withRetry(() => db`
+    SELECT * FROM newsletter_issues WHERE lead_magnet AND slug = ${slug}
+  `);
+  return rows.length > 0 ? rowToRawNewsletterIssue(rows[0]) : null;
+}
+
+/**
+ * The lead magnet that used to be at this slug (it's in its `old_slugs`), or
+ * null. Not cached, so a rename redirects immediately.
+ */
+export async function getLeadMagnetByOldSlug(slug: string): Promise<RawNewsletterIssue | null> {
+  const db = getDb();
+  const rows = await withRetry(() => db`
+    SELECT * FROM newsletter_issues
+    WHERE lead_magnet AND old_slugs @> to_jsonb(${slug}::text)
+    ORDER BY updated_at DESC
+    LIMIT 1
+  `);
+  return rows.length > 0 ? rowToRawNewsletterIssue(rows[0]) : null;
 }
 
 // --- Newsletter publication (schedule/cadence) ---

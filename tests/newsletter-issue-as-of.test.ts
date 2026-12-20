@@ -26,6 +26,8 @@ describe('a newsletter issue for one subscriber (individually scheduled emails)'
       bodyHtml: '<p>{{ yearly_cycle }}, {{ time_from_birthday }}</p>',
       liquidSectionMap: null,
       oneOff: false,
+      leadMagnet: false,
+      landingPitch: '',
       updatedAt: '2026-10-20T00:00:00.000Z',
       createdAt: '2026-10-20T00:00:00.000Z',
     } satisfies RawNewsletterIssue);

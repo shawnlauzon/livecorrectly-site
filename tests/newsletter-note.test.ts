@@ -200,6 +200,8 @@ describe('broadcast rendering', () => {
       bodyHtml: DOC,
       liquidSectionMap: null,
       oneOff: false,
+      leadMagnet: false,
+      landingPitch: '',
       updatedAt: new Date().toISOString(),
       createdAt: new Date().toISOString(),
     });
