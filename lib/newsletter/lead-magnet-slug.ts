@@ -26,17 +26,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   // next.config.ts redirect/rewrite sources
   "chart",
   "i",
-  // Top-level public/ entries
-  "fake-mmi-response.json",
-  "generator-button.gif",
-  "hero-advisor.jpeg",
-  "hero-classic-builder.jpeg",
-  "hero-evaluator.jpeg",
-  "hero-express-builder.jpeg",
-  "hero-initiator.jpeg",
-  "hero-photo.jpg",
-  "ra-uru-hu-headshot.jpg",
-  "shawn-lauzon-headshot.jpg",
+  // Top-level public/ folders (files with a dot can never pass the slug format)
   "soulpreneurs",
   // Metadata routes
   "robots.txt",

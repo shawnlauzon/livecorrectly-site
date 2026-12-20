@@ -5,25 +5,47 @@ import { RESERVED_SLUGS, leadMagnetSlugError } from "@/lib/newsletter/lead-magne
 
 const root = path.resolve(__dirname, "..");
 
-function folders(dir: string): string[] {
-  return fs
-    .readdirSync(path.join(root, dir), { withFileTypes: true })
-    .filter((e) => e.isDirectory())
-    .map((e) => e.name);
+const METADATA_STEMS = ["robots", "sitemap", "icon", "apple-icon", "favicon", "opengraph-image", "twitter-image"];
+const SERVED_AS: Record<string, string> = { robots: "robots.txt", sitemap: "sitemap.xml" };
+
+/** Walks app/, descending into (group) folders (they add no path segment).
+ *  Returns the top-level URL segments and the metadata route names served. */
+function topLevel(dir: string): { segments: string[]; metadata: string[] } {
+  const segments: string[] = [];
+  const metadata: string[] = [];
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (e.isDirectory()) {
+      if (/^\(.+\)$/.test(e.name)) {
+        const inner = topLevel(path.join(dir, e.name));
+        segments.push(...inner.segments);
+        metadata.push(...inner.metadata);
+      } else if (!/^[_@[]/.test(e.name)) {
+        segments.push(e.name);
+      }
+    } else {
+      const stem = e.name.replace(/\.[^.]+$/, "");
+      if (METADATA_STEMS.includes(stem)) {
+        const isStatic = /\.(png|ico|jpg|jpeg|gif|svg)$/.test(e.name);
+        metadata.push(SERVED_AS[stem] ?? (isStatic ? e.name : stem));
+      }
+    }
+  }
+  return { segments, metadata };
 }
 
 describe("RESERVED_SLUGS", () => {
   it("covers every top-level route", () => {
-    const appFolders = folders("app").filter((n) => !n.startsWith("("));
-    const publicRouteFolders = folders("app/(public)").filter((n) => !n.startsWith("("));
-    const publicEntries = fs
-      .readdirSync(path.join(root, "public"))
-      .filter((n) => !n.startsWith("."));
+    const { segments, metadata } = topLevel(path.join(root, "app"));
+    const publicFolders = fs
+      .readdirSync(path.join(root, "public"), { withFileTypes: true })
+      .filter((e) => e.isDirectory())
+      .map((e) => e.name);
     const config = fs.readFileSync(path.join(root, "next.config.ts"), "utf8");
     const configSources = [...config.matchAll(/source:\s*['"]\/([^/:'"]+)/g)].map((m) => m[1]);
 
     expect(configSources.length).toBeGreaterThan(0);
-    const expected = [...appFolders, ...publicRouteFolders, ...publicEntries, ...configSources];
+    expect(metadata.length).toBeGreaterThan(0);
+    const expected = [...segments, ...metadata, ...publicFolders, ...configSources];
     const missing = expected.filter((s) => !RESERVED_SLUGS.has(s));
     expect(missing).toEqual([]);
   });
