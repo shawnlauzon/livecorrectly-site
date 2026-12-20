@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createRoot } from 'react-dom/client';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { createRoot, type Root } from 'react-dom/client';
 import { act } from 'react';
 import { track } from '@/lib/analytics';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -23,16 +23,32 @@ describe('ChartLinkRequest', () => {
 });
 
 describe('ChartLinkRequest sending', () => {
+  const actEnv = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  const originalActEnv = actEnv.IS_REACT_ACT_ENVIRONMENT;
+  let mounted: { root: Root; container: HTMLElement } | undefined;
+
   beforeEach(() => {
     vi.clearAllMocks();
-    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    actEnv.IS_REACT_ACT_ENVIRONMENT = true;
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
+  });
+
+  afterEach(() => {
+    if (mounted) {
+      const { root, container } = mounted;
+      act(() => root.unmount());
+      container.remove();
+      mounted = undefined;
+    }
+    vi.unstubAllGlobals();
+    actEnv.IS_REACT_ACT_ENVIRONMENT = originalActEnv;
   });
 
   async function sendWith(props: { leadMagnetSlug?: string }) {
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
+    mounted = { root, container };
     await act(async () => {
       root.render(<ChartLinkRequest location="lead_magnet" email="pat@example.com" {...props} />);
     });
@@ -50,6 +66,6 @@ describe('ChartLinkRequest sending', () => {
 
   it('omits page without a lead magnet', async () => {
     await sendWith({});
-    expect(track).toHaveBeenCalledWith('chart_link_request', { location: 'lead_magnet' });
+    expect(vi.mocked(track).mock.calls[0][1]).toStrictEqual({ location: 'lead_magnet' });
   });
 });
