@@ -1,4 +1,8 @@
-import { describe, it, expect, vi } from 'vitest';
+// @vitest-environment happy-dom
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { createRoot } from 'react-dom/client';
+import { act } from 'react';
+import { track } from '@/lib/analytics';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ChartLinkRequest from '@/components/chart-link-request';
 
@@ -15,5 +19,37 @@ describe('ChartLinkRequest', () => {
     const html = renderToStaticMarkup(<ChartLinkRequest location="x" alwaysOpen leadMagnetSlug="get-clients" />);
     expect(html).toContain('type="email"');
     expect(html).toContain('Send link');
+  });
+});
+
+describe('ChartLinkRequest sending', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true }));
+  });
+
+  async function sendWith(props: { leadMagnetSlug?: string }) {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(<ChartLinkRequest location="lead_magnet" email="pat@example.com" {...props} />);
+    });
+    await act(async () => {
+      container.querySelector('button')!.click();
+    });
+  }
+
+  it('sends leadMagnetSlug in the body and tags the event with page', async () => {
+    await sendWith({ leadMagnetSlug: 'get-clients' });
+    const body = JSON.parse(vi.mocked(fetch).mock.calls[0][1]!.body as string);
+    expect(body).toMatchObject({ email: 'pat@example.com', leadMagnetSlug: 'get-clients' });
+    expect(track).toHaveBeenCalledWith('chart_link_request', { location: 'lead_magnet', page: 'get-clients' });
+  });
+
+  it('omits page without a lead magnet', async () => {
+    await sendWith({});
+    expect(track).toHaveBeenCalledWith('chart_link_request', { location: 'lead_magnet' });
   });
 });

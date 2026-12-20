@@ -48,7 +48,7 @@ export default function ChartLinkRequest({
         body: JSON.stringify({ email: address, slug, leadMagnetSlug }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      track("chart_link_request", { location });
+      track("chart_link_request", leadMagnetSlug ? { location, page: leadMagnetSlug } : { location });
       setStatus("sent");
     } catch (err) {
       console.error("Chart link request failed:", err);
