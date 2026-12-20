@@ -1232,13 +1232,16 @@ export const cognitionNames: Record<number, string> = {
 /** Center index of the Throat (see gateToCenter). */
 export const THROAT_CENTER_INDEX = functionToCenterIndex['Communication & Action'] as number;
 
-/** Motor center indexes: Root, Sacral, Solar Plexus, Ego. */
-export const MOTOR_CENTER_INDEXES: readonly number[] = [
+/** The four motor Functions: Drive & Stamina, Energy Resource, Emotional Intelligence, Willpower. */
+export const MOTOR_FUNCTIONS: readonly string[] = [
   'Drive & Stamina',
   'Energy Resource',
   'Emotional Intelligence',
   'Willpower',
-]
+];
+
+/** Motor center indexes: Root, Sacral, Solar Plexus, Ego. */
+export const MOTOR_CENTER_INDEXES: readonly number[] = MOTOR_FUNCTIONS
   .map((fn) => functionToCenterIndex[fn] as number)
   .sort((a, b) => a - b);
 

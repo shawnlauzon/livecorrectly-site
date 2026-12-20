@@ -16,6 +16,7 @@ import {
   STRENGTH_THEME_NAMES,
   THROAT_VOICE_NAMES,
 } from '@/lib/newsletter/email-fields';
+import { MOTOR_CENTER_INDEXES, centerIndexToFunction } from '@/lib/hd-chart/constants';
 import { chartWith } from './helpers/chart-with';
 
 // Socialness (12-22): Throat to Solar Plexus, conscious. Gate 12 is the voice "I know I can try".
@@ -109,6 +110,15 @@ describe('list field conditions on a chart', () => {
 });
 
 describe('list field values', () => {
+  it('motor names are the Functions of the motor centers', () => {
+    expect([...MOTOR_NAMES].sort()).toEqual(MOTOR_CENTER_INDEXES.map(i => centerIndexToFunction[i]).sort());
+  });
+
+  it('generic contains conditions still parse as contains', () => {
+    expect(parseCondition('shadows contains "X"')).toEqual({ type: 'chart', field: 'shadows', op: 'contains', value: 'X' });
+    expect(parseCondition('not qualities contains "X"')).toEqual({ type: 'chart', field: 'qualities', op: 'not contains', value: 'X' });
+  });
+
   it('has 36 unique Strengths', () => {
     expect(STRENGTH_NAMES).toHaveLength(36);
     expect(new Set(STRENGTH_NAMES).size).toBe(36);

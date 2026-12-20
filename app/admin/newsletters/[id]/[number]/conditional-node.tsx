@@ -54,17 +54,6 @@ interface ConditionField {
   operators?: readonly string[];
 }
 
-/**
- * Chart fields available for conditions. Combines the shared EMAIL_FIELDS list
- * (same names used by the Variable node and buildLiquidContext) with
- * `shadows` (every shadow name on the chart) and `qualities` (the conscious
- * and unconscious quality names), both tested with `contains` and
- * conditional-only, as is Definition (whether a function is defined,
- * undefined or open). `mode` is not a chart field — it lives under Newsletter.
- *
- * `career_type` = BG5 career design, `type` = traditional HD type.
- * "(any)" entries expand to an `or` of their subtypes (see ANY_VALUES).
- */
 /** The dropdown values for each list field (see LIST_FIELDS). */
 const LIST_FIELD_VALUES: Record<string, string[]> = {
   definition: FUNCTION_NAMES,
@@ -75,6 +64,18 @@ const LIST_FIELD_VALUES: Record<string, string[]> = {
   throat_voice: THROAT_VOICE_NAMES,
 };
 
+/**
+ * Chart fields available for conditions. Combines the shared EMAIL_FIELDS list
+ * (same names used by the Variable node and buildLiquidContext) with
+ * `shadows` (every shadow name on the chart) and `qualities` (the conscious
+ * and unconscious quality names), both tested with `contains` and
+ * conditional-only, as are the list fields built from LIST_FIELDS: Definition
+ * (whether a function is defined, undefined or open), Strength, Communication &
+ * Action connected to, Motor connected to Throat, Strength themes and Throat voice. `mode` is not a chart field — it lives under Newsletter.
+ *
+ * `career_type` = BG5 career design, `type` = traditional HD type.
+ * "(any)" entries expand to an `or` of their subtypes (see ANY_VALUES).
+ */
 const CONDITION_FIELDS: ConditionField[] = [
   ...EMAIL_FIELDS.filter(f => f.key !== 'throat_voices').map(f => (isDurationField(f.key)
     // Compared with < or > against an amount and unit (see DurationInput)

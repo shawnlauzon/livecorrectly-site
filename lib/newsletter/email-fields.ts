@@ -24,6 +24,7 @@ import {
   channelStrengths,
   gateTraits,
   THROAT_VOICES,
+  MOTOR_FUNCTIONS,
 } from '@/lib/hd-chart/constants';
 import { LARGE_CYCLES } from '@/lib/returns';
 import { YEARLY_CYCLE_PHASES } from '@/lib/yearly-cycle';
@@ -63,7 +64,7 @@ export const STRENGTH_NAMES = channelStrengths.map(c => c.name);
 export const THROAT_CONNECTION_NAMES = FUNCTION_NAMES.filter(fn => fn !== 'Communication & Action');
 
 /** The four motor Functions. */
-export const MOTOR_NAMES = ['Drive & Stamina', 'Energy Resource', 'Emotional Intelligence', 'Willpower'];
+export const MOTOR_NAMES = [...MOTOR_FUNCTIONS];
 
 /** Strength themes (the channels' thematic groups). */
 export const STRENGTH_THEME_NAMES = unique(channelStrengths.map(c => c.thematic));
