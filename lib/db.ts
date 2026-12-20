@@ -555,6 +555,28 @@ export async function claimRepeatableEmailSend(params: {
   return rows.length > 0;
 }
 
+/**
+ * Release a claim from `claimRepeatableEmailSend` whose send failed, so the
+ * next request can claim again at once instead of waiting out the interval.
+ * Moves `sent_at` back past the interval rather than deleting the row, which
+ * email_events from earlier sends may reference. Only an unsent claim (no
+ * Resend id yet) is released.
+ */
+export async function releaseRepeatableEmailSend(params: {
+  subscriberId: string;
+  emailType: string;
+  minIntervalMinutes: number;
+}): Promise<void> {
+  const db = getDb();
+  await db`
+    UPDATE email_sends
+    SET sent_at = now() - make_interval(mins => ${params.minIntervalMinutes}) - interval '1 second'
+    WHERE subscriber_id = ${params.subscriberId}
+      AND email_type = ${params.emailType}
+      AND resend_email_id IS NULL
+  `;
+}
+
 /** Attach the Resend id to a claimed send so webhook events link back to it. */
 export async function setEmailSendResendId(
   subscriberId: string,

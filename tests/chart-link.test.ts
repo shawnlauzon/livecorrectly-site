@@ -4,6 +4,7 @@ import type { Subscriber } from '@/lib/types/subscriber';
 vi.mock('@/lib/db', () => ({
   getSubscriberByEmailIgnoreCase: vi.fn(),
   claimRepeatableEmailSend: vi.fn(),
+  releaseRepeatableEmailSend: vi.fn(),
   setEmailSendResendId: vi.fn(),
   getLeadMagnetBySlug: vi.fn(),
 }));
@@ -12,7 +13,7 @@ vi.mock('@/lib/email/send', async (importOriginal) => ({
   sendTransactionalEmail: vi.fn(),
 }));
 
-import { getSubscriberByEmailIgnoreCase, claimRepeatableEmailSend, setEmailSendResendId, getLeadMagnetBySlug } from '@/lib/db';
+import { getSubscriberByEmailIgnoreCase, claimRepeatableEmailSend, releaseRepeatableEmailSend, setEmailSendResendId, getLeadMagnetBySlug } from '@/lib/db';
 import { sendTransactionalEmail } from '@/lib/email/send';
 import { requestChartLink, CHART_LINK_EMAIL_TYPE } from '@/lib/email/chart-link';
 
@@ -94,6 +95,47 @@ describe('requestChartLink', () => {
     vi.mocked(sendTransactionalEmail).mockResolvedValue({ success: false });
     expect(await requestChartLink({ email: 'pat@example.com' })).toBe('failed');
     expect(setEmailSendResendId).not.toHaveBeenCalled();
+  });
+
+  describe('when the send fails', () => {
+    /** A claim that holds until released, like the email_sends row. */
+    function fakeClaim() {
+      let held = false;
+      vi.mocked(claimRepeatableEmailSend).mockImplementation(async () => {
+        if (held) return false;
+        held = true;
+        return true;
+      });
+      vi.mocked(releaseRepeatableEmailSend).mockImplementation(async () => {
+        held = false;
+      });
+    }
+
+    it('releases the claim, so an immediate retry sends', async () => {
+      fakeClaim();
+      vi.mocked(sendTransactionalEmail).mockResolvedValueOnce({ success: false });
+      expect(await requestChartLink({ email: 'pat@example.com' })).toBe('failed');
+      expect(releaseRepeatableEmailSend).toHaveBeenCalledWith({
+        subscriberId: ID,
+        emailType: CHART_LINK_EMAIL_TYPE,
+        minIntervalMinutes: 10,
+      });
+      expect(await requestChartLink({ email: 'pat@example.com' })).toBe('sent');
+    });
+
+    it('releases the claim when sending throws, and rethrows', async () => {
+      fakeClaim();
+      vi.mocked(sendTransactionalEmail).mockRejectedValueOnce(new Error('Resend down'));
+      await expect(requestChartLink({ email: 'pat@example.com' })).rejects.toThrow('Resend down');
+      expect(await requestChartLink({ email: 'pat@example.com' })).toBe('sent');
+    });
+
+    it('keeps the claim after a successful send', async () => {
+      fakeClaim();
+      expect(await requestChartLink({ email: 'pat@example.com' })).toBe('sent');
+      expect(releaseRepeatableEmailSend).not.toHaveBeenCalled();
+      expect(await requestChartLink({ email: 'pat@example.com' })).toBe('rate_limited');
+    });
   });
 
   describe('with a lead magnet', () => {

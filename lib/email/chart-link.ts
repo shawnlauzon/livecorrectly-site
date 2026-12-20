@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { getSubscriberByEmailIgnoreCase, claimRepeatableEmailSend, setEmailSendResendId, getLeadMagnetBySlug } from '@/lib/db';
+import { getSubscriberByEmailIgnoreCase, claimRepeatableEmailSend, releaseRepeatableEmailSend, setEmailSendResendId, getLeadMagnetBySlug } from '@/lib/db';
 import type { EmailStatus } from '@/lib/types/subscriber';
 import { sendTransactionalEmail, formatEmailRecipient } from '@/lib/email/send';
 import { PRODUCTION_URL } from '@/lib/site-url';
@@ -62,18 +62,36 @@ export async function requestChartLink({
       }
     : undefined;
 
-  const result = await sendTransactionalEmail({
-    to: formatEmailRecipient(subscriber.first_name, subscriber.last_name, subscriber.email),
-    subject: subjectFor(leadMagnet),
-    react: React.createElement(ChartLink, {
-      firstName: subscriber.first_name,
-      newsletterUrl: `${appUrl}${newsletterPath}?s=${subscriber.id}&${utm}`,
-      chartUrl: `${appUrl}/see-your-design/${subscriber.id}?${utm}`,
-      leadMagnet,
-    }),
-    emailLabel: CHART_LINK_EMAIL_TYPE,
-  });
-  if (!result.success || !result.id) return 'failed';
+  // A failed send releases the claim, so trying again works at once rather
+  // than answering rate_limited for the rest of the interval.
+  const release = () =>
+    releaseRepeatableEmailSend({
+      subscriberId: subscriber.id,
+      emailType: CHART_LINK_EMAIL_TYPE,
+      minIntervalMinutes: MIN_INTERVAL_MINUTES,
+    });
+
+  let result: Awaited<ReturnType<typeof sendTransactionalEmail>>;
+  try {
+    result = await sendTransactionalEmail({
+      to: formatEmailRecipient(subscriber.first_name, subscriber.last_name, subscriber.email),
+      subject: subjectFor(leadMagnet),
+      react: React.createElement(ChartLink, {
+        firstName: subscriber.first_name,
+        newsletterUrl: `${appUrl}${newsletterPath}?s=${subscriber.id}&${utm}`,
+        chartUrl: `${appUrl}/see-your-design/${subscriber.id}?${utm}`,
+        leadMagnet,
+      }),
+      emailLabel: CHART_LINK_EMAIL_TYPE,
+    });
+  } catch (err) {
+    await release();
+    throw err;
+  }
+  if (!result.success || !result.id) {
+    await release();
+    return 'failed';
+  }
 
   await setEmailSendResendId(subscriber.id, CHART_LINK_EMAIL_TYPE, result.id);
   return 'sent';
