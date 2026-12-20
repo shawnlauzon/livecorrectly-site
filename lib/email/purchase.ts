@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { claimRepeatableEmailSend, setEmailSendResendId } from '@/lib/db';
+import { claimRepeatableEmailSend, releaseRepeatableEmailSend, setEmailSendResendId } from '@/lib/db';
 import type { EmailStatus, Subscriber } from '@/lib/types/subscriber';
 import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import {
@@ -91,19 +91,37 @@ export async function confirmPurchase({
 
   if (!DELIVERABLE_STATUSES.includes(subscriber.email_status)) return 'not_deliverable';
 
-  const result = await sendTransactionalEmail({
-    to: formatEmailRecipient(subscriber.first_name, subscriber.last_name, subscriber.email),
-    subject: offer ? conversationSubject : guideSubject,
-    react: offer
-      ? React.createElement(ConversationConfirmation, {
-          firstName: subscriber.first_name,
-          // isBookedAfterPaying guarantees a schedule URL.
-          scheduleUrl: offer.scheduleUrl as string,
-        })
-      : React.createElement(GuideConfirmation, { firstName: subscriber.first_name }),
-    emailLabel: emailType,
-  });
-  if (!result.success || !result.id) return 'failed';
+  // A failed send releases the claim, so the next report of this purchase
+  // sends at once rather than answering already_confirmed for the day.
+  const release = () =>
+    releaseRepeatableEmailSend({
+      subscriberId: subscriber.id,
+      emailType,
+      minIntervalMinutes: MIN_INTERVAL_MINUTES,
+    });
+
+  let result: Awaited<ReturnType<typeof sendTransactionalEmail>>;
+  try {
+    result = await sendTransactionalEmail({
+      to: formatEmailRecipient(subscriber.first_name, subscriber.last_name, subscriber.email),
+      subject: offer ? conversationSubject : guideSubject,
+      react: offer
+        ? React.createElement(ConversationConfirmation, {
+            firstName: subscriber.first_name,
+            // isBookedAfterPaying guarantees a schedule URL.
+            scheduleUrl: offer.scheduleUrl as string,
+          })
+        : React.createElement(GuideConfirmation, { firstName: subscriber.first_name }),
+      emailLabel: emailType,
+    });
+  } catch (err) {
+    await release();
+    throw err;
+  }
+  if (!result.success || !result.id) {
+    await release();
+    return 'failed';
+  }
 
   await setEmailSendResendId(subscriber.id, emailType, result.id);
   return 'sent';

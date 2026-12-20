@@ -5,6 +5,7 @@ import type { Subscriber } from '@/lib/types/subscriber';
 
 vi.mock('@/lib/db', () => ({
   claimRepeatableEmailSend: vi.fn(),
+  releaseRepeatableEmailSend: vi.fn(),
   setEmailSendResendId: vi.fn(),
 }));
 vi.mock('@/lib/hd-chart/parse-for-email', () => ({
@@ -16,7 +17,7 @@ vi.mock('@/lib/email/send', async (importOriginal) => ({
   sendAdminNotification: vi.fn(),
 }));
 
-import { claimRepeatableEmailSend, setEmailSendResendId } from '@/lib/db';
+import { claimRepeatableEmailSend, releaseRepeatableEmailSend, setEmailSendResendId } from '@/lib/db';
 import { sendAdminNotification, sendTransactionalEmail } from '@/lib/email/send';
 import { confirmPurchase, GUIDE_CONFIRMATION_EMAIL_TYPE } from '@/lib/email/purchase';
 import { GuideConfirmation } from '@/emails/guide-confirmation';
@@ -82,6 +83,51 @@ describe('confirmPurchase', () => {
   it('confirms to the buyer even if the admin notice fails', async () => {
     vi.mocked(sendAdminNotification).mockRejectedValue(new Error('resend down'));
     expect(await confirmPurchase({ subscriber, sessionId: SESSION, notifyAdmin: true })).toBe('sent');
+  });
+
+  describe('when the send fails', () => {
+    /** A claim that holds until released, like the email_sends row. */
+    function fakeClaim() {
+      let held = false;
+      vi.mocked(claimRepeatableEmailSend).mockImplementation(async () => {
+        if (held) return false;
+        held = true;
+        return true;
+      });
+      vi.mocked(releaseRepeatableEmailSend).mockImplementation(async () => {
+        held = false;
+      });
+    }
+
+    it('releases the claim, so an immediate retry sends', async () => {
+      fakeClaim();
+      vi.mocked(sendTransactionalEmail).mockResolvedValueOnce({ success: false });
+      expect(await confirmPurchase({ subscriber, sessionId: SESSION, notifyAdmin: false })).toBe('failed');
+      expect(releaseRepeatableEmailSend).toHaveBeenCalledWith({
+        subscriberId: subscriber.id,
+        emailType: GUIDE_CONFIRMATION_EMAIL_TYPE,
+        minIntervalMinutes: 24 * 60,
+      });
+      expect(await confirmPurchase({ subscriber, sessionId: SESSION, notifyAdmin: false })).toBe('sent');
+    });
+
+    it('releases the claim when sending throws, and rethrows', async () => {
+      fakeClaim();
+      vi.mocked(sendTransactionalEmail).mockRejectedValueOnce(new Error('Resend down'));
+      await expect(confirmPurchase({ subscriber, sessionId: SESSION, notifyAdmin: false })).rejects.toThrow(
+        'Resend down'
+      );
+      expect(await confirmPurchase({ subscriber, sessionId: SESSION, notifyAdmin: false })).toBe('sent');
+    });
+
+    it('keeps the claim after a successful send', async () => {
+      fakeClaim();
+      expect(await confirmPurchase({ subscriber, sessionId: SESSION, notifyAdmin: false })).toBe('sent');
+      expect(releaseRepeatableEmailSend).not.toHaveBeenCalled();
+      expect(await confirmPurchase({ subscriber, sessionId: SESSION, notifyAdmin: false })).toBe(
+        'already_confirmed'
+      );
+    });
   });
 });
 
