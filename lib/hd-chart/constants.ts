@@ -1228,3 +1228,26 @@ export const cognitionNames: Record<number, string> = {
   5: 'Feeling',
   6: 'Touch',
 };
+
+/** Center index of the Throat (see gateToCenter). */
+export const THROAT_CENTER_INDEX = 6;
+
+/** Motor center indexes: Root, Sacral, Solar Plexus, Ego. */
+export const MOTOR_CENTER_INDEXES: readonly number[] = [0, 1, 3, 4];
+
+/**
+ * The Throat's eleven voices, one per Throat gate, in book order.
+ */
+export const THROAT_VOICES: ReadonlyArray<{ gate: number; voice: string }> = [
+  { gate: 62, voice: 'I think' },
+  { gate: 23, voice: 'I know' },
+  { gate: 56, voice: 'I believe' },
+  { gate: 16, voice: 'I experiment/identify' },
+  { gate: 20, voice: 'I am now' },
+  { gate: 31, voice: 'I lead' },
+  { gate: 8, voice: 'I can make a contribution' },
+  { gate: 33, voice: 'I remember' },
+  { gate: 35, voice: 'I experience/feel' },
+  { gate: 12, voice: 'I know I can try' },
+  { gate: 45, voice: 'I have' },
+];
