@@ -10,8 +10,11 @@ interface LightboxLinksProps {
   children: ReactNode;
   /** The site's own hosts (ownHosts() on the server): APP_URL isn't readable here. */
   imageHosts: string[];
-  /** The issue, for the lightbox_open event; leave out where nothing is tracked (the admin preview). */
-  analytics?: { slug: string; issue: number };
+  /**
+   * For the lightbox_open event; leave out where nothing is tracked (the admin
+   * preview). `issue` is the issue's number; a lead magnet has none to report.
+   */
+  analytics?: { slug: string; issue?: number };
 }
 
 interface Open {

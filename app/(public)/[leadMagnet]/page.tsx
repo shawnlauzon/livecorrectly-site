@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { notFound, permanentRedirect } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import SiteNav from '@/components/site-nav';
 import SiteFooter from '@/components/site-footer';
 import LeadMagnetView from '@/components/lead-magnet/lead-magnet-view';
@@ -11,6 +11,7 @@ import { renderIssueBodyForWeb } from '@/lib/newsletter/web';
 import { carryQuery } from '@/lib/newsletter/issue-link';
 import { isSubscriberId } from '@/lib/subscriber-cookie';
 import { getRememberedSubscriberId } from '@/lib/subscriber-cookie-server';
+import { PRODUCTION_URL } from '@/lib/site-url';
 
 // Reads cookies, and an edit to a lead magnet must show at once
 export const dynamic = 'force-dynamic';
@@ -25,20 +26,22 @@ interface Props {
 /**
  * The lead magnet at this address. A renamed one's old address redirects to
  * the current one, keeping the whole query (an email link's `?s=` and UTMs);
- * anything else at the top level is not found.
+ * anything else at the top level is not found. The redirect is temporary
+ * (307): a lead magnet may be renamed back to an old slug, and a cached
+ * permanent redirect would then loop.
  */
 async function findLeadMagnet(slug: string, query: Query): Promise<RawNewsletterIssue & { slug: string }> {
   const leadMagnet = await getLeadMagnetBySlug(slug);
   if (leadMagnet) return { ...leadMagnet, slug };
   const renamed = await getLeadMagnetByOldSlug(slug);
-  if (renamed?.slug) permanentRedirect(`/${renamed.slug}${carryQuery(query)}`);
+  if (renamed?.slug) redirect(`/${renamed.slug}${carryQuery(query)}`);
   notFound();
 }
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { leadMagnet: slug } = await params;
   const leadMagnet = await findLeadMagnet(slug, await searchParams);
-  const url = `https://www.livecorrectly.com/${leadMagnet.slug}`;
+  const url = `${PRODUCTION_URL}/${leadMagnet.slug}`;
   return {
     title: `${leadMagnet.subject} — Live Correctly`,
     description: leadMagnet.description,
@@ -83,7 +86,6 @@ export default async function LeadMagnetPage({ params, searchParams }: Props) {
       <SiteNav subscriberId={subscriber.id} />
       <LeadMagnetView
         slug={leadMagnet.slug}
-        number={leadMagnet.number}
         title={leadMagnet.subject}
         name={reader.name}
         bodyHtml={bodyHtml}

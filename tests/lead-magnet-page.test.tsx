@@ -21,6 +21,9 @@ vi.mock('next/navigation', () => ({
   notFound: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND');
   }),
+  redirect: vi.fn((url: string) => {
+    throw new Error(`NEXT_REDIRECT ${url}`);
+  }),
   permanentRedirect: vi.fn((url: string) => {
     throw new Error(`NEXT_REDIRECT ${url}`);
   }),
@@ -41,10 +44,11 @@ import {
   getNewsletterEngagement,
 } from '@/lib/db';
 import { getRememberedSubscriberId } from '@/lib/subscriber-cookie-server';
-import { notFound, permanentRedirect } from 'next/navigation';
+import { notFound, redirect, permanentRedirect } from 'next/navigation';
 import { track } from '@/lib/analytics';
 import LeadMagnetPage, { generateMetadata } from '@/app/(public)/[leadMagnet]/page';
 import LeadMagnetTracker from '@/components/lead-magnet/lead-magnet-tracker';
+import LeadMagnetView from '@/components/lead-magnet/lead-magnet-view';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -97,6 +101,7 @@ beforeEach(() => {
   vi.mocked(getNewsletterEngagement).mockReset().mockResolvedValue(new Map());
   vi.mocked(getRememberedSubscriberId).mockReset().mockResolvedValue(null);
   vi.mocked(notFound).mockClear();
+  vi.mocked(redirect).mockClear();
   vi.mocked(permanentRedirect).mockClear();
   vi.mocked(track).mockReset();
 });
@@ -109,7 +114,13 @@ describe('lead magnet page', () => {
 
   it('redirects an old slug to the current one, keeping the query', async () => {
     await expect(render('clients', { s: ID, utm_source: 'livecorrectly' })).rejects.toThrow('NEXT_REDIRECT');
-    expect(permanentRedirect).toHaveBeenCalledWith(`/get-clients?s=${ID}&utm_source=livecorrectly`);
+    expect(redirect).toHaveBeenCalledWith(`/get-clients?s=${ID}&utm_source=livecorrectly`);
+  });
+
+  it('redirects temporarily, since a lead magnet may be renamed back to an old slug', async () => {
+    await expect(render('clients')).rejects.toThrow('NEXT_REDIRECT');
+    expect(redirect).toHaveBeenCalled();
+    expect(permanentRedirect).not.toHaveBeenCalled();
   });
 
   it('shows a reader from an emailed link their lead magnet, not the form', async () => {
@@ -145,6 +156,15 @@ describe('lead magnet page', () => {
   });
 
   it('ignores a malformed ?s= and falls back to the remembered browser', async () => {
+    vi.mocked(getRememberedSubscriberId).mockResolvedValue(ID);
+    const div = await render('get-clients', { s: 'not-an-id' });
+    expect(getSubscriberById).toHaveBeenCalledWith(ID);
+    expect(getSubscriberById).not.toHaveBeenCalledWith('not-an-id');
+    expect(div.textContent).toContain('Hello Jane, here is the secret body.');
+    expect(div.querySelector('[data-testid="chart-form"]')).toBeNull();
+  });
+
+  it('shows the form for a malformed ?s= in a browser nobody is remembered in', async () => {
     const div = await render('get-clients', { s: 'not-an-id' });
     expect(getSubscriberById).not.toHaveBeenCalled();
     expect(div.querySelector('[data-testid="chart-form"]')).not.toBeNull();
@@ -186,7 +206,7 @@ describe('lead magnet metadata', () => {
 
   it('redirects an old slug like the page does', async () => {
     await expect(generateMetadata(props('clients', { s: ID }))).rejects.toThrow('NEXT_REDIRECT');
-    expect(permanentRedirect).toHaveBeenCalledWith(`/get-clients?s=${ID}`);
+    expect(redirect).toHaveBeenCalledWith(`/get-clients?s=${ID}`);
   });
 });
 
@@ -203,6 +223,35 @@ describe('LeadMagnetTracker', () => {
     act(() => root.render(<LeadMagnetTracker page="get-clients" fromLink={false} />));
     expect(track).toHaveBeenCalledTimes(1);
     expect(track).toHaveBeenCalledWith('lead_magnet_view', { page: 'get-clients', source: 'remembered' });
+    act(() => root.unmount());
+  });
+});
+
+describe('LeadMagnetView', () => {
+  let container: HTMLDivElement;
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+  });
+  afterEach(() => container.remove());
+
+  it('reports lightbox_open with the slug and no issue number: a lead magnet is no issue', () => {
+    const root = createRoot(container);
+    act(() =>
+      root.render(
+        <LeadMagnetView
+          slug="get-clients"
+          title={leadMagnet.subject}
+          name="Jane"
+          bodyHtml='<p><a href="https://www.livecorrectly.com/i/photo.png">the photo</a></p>'
+          subscriberId={ID}
+          fromLink={false}
+        />,
+      ),
+    );
+    act(() => container.querySelector('a[href$="/i/photo.png"]')!.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 })));
+    const params = vi.mocked(track).mock.calls.find(([name]) => name === 'lightbox_open')![1];
+    expect(params).toStrictEqual({ slug: 'get-clients' });
     act(() => root.unmount());
   });
 });

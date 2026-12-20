@@ -15,7 +15,6 @@ import styles from '@/app/(public)/[leadMagnet]/page.module.css';
  */
 export default function LeadMagnetView({
   slug,
-  number,
   title,
   name,
   bodyHtml,
@@ -23,7 +22,6 @@ export default function LeadMagnetView({
   fromLink,
 }: {
   slug: string;
-  number: number;
   title: string;
   name: string;
   bodyHtml: string;
@@ -34,8 +32,9 @@ export default function LeadMagnetView({
   return (
     <main className={issueStyles.page}>
       <LeadMagnetTracker page={slug} fromLink={fromLink} />
-      {/* Links to uploaded images open in a lightbox */}
-      <LightboxLinks imageHosts={[...ownHosts()]} analytics={{ slug, issue: number }}>
+      {/* Links to uploaded images open in a lightbox. No issue number: a lead
+          magnet's would mix into the per-issue lightbox_open reports. */}
+      <LightboxLinks imageHosts={[...ownHosts()]} analytics={{ slug }}>
         <article>
           <h1 className={issueStyles.h1}>{title}</h1>
           <p className={issueStyles.builtFor}>
