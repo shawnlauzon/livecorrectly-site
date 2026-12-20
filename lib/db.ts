@@ -1861,6 +1861,18 @@ export async function getLeadMagnets(newsletterId: number): Promise<RawNewslette
   return rows.map(rowToRawNewsletterIssue);
 }
 
+/**
+ * Every lead magnet on the site, any publication, by number. Their addresses
+ * are site-wide (/<slug>), so slug checks use this, not getLeadMagnets().
+ */
+export async function getAllLeadMagnets(): Promise<RawNewsletterIssue[]> {
+  const db = getDb();
+  const rows = await withRetry(() => db`
+    SELECT * FROM newsletter_issues WHERE lead_magnet ORDER BY number
+  `);
+  return rows.map(rowToRawNewsletterIssue);
+}
+
 /** The lead magnet at this slug, or null. Not cached, so edits show immediately. */
 export async function getLeadMagnetBySlug(slug: string): Promise<RawNewsletterIssue | null> {
   const db = getDb();

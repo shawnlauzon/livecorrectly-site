@@ -7,6 +7,7 @@ vi.mock('../lib/admin-auth', () => ({
 vi.mock('../lib/db', () => ({
   createLeadMagnet: vi.fn(),
   getLeadMagnets: vi.fn(),
+  getAllLeadMagnets: vi.fn(),
   getDbNewsletterIssueFull: vi.fn(),
   getDbNewsletterIssues: vi.fn(),
   updateNewsletterIssue: vi.fn(),
@@ -25,6 +26,7 @@ vi.mock('../lib/newsletter/loader', () => ({
 import {
   createLeadMagnet,
   getLeadMagnets,
+  getAllLeadMagnets,
   getDbNewsletterIssueFull,
   getDbNewsletterIssues,
   updateNewsletterIssue,
@@ -80,6 +82,7 @@ function params(num: number) {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(getLeadMagnets).mockResolvedValue([]);
+  vi.mocked(getAllLeadMagnets).mockResolvedValue([]);
   vi.mocked(getDbNewsletterIssues).mockResolvedValue(new Map());
   vi.mocked(updateNewsletterIssue).mockResolvedValue({ updatedAt: '2026-12-20T10:01:00.000Z' });
 });
@@ -173,13 +176,23 @@ describe('PUT /api/admin/newsletters/[number] for a lead magnet', () => {
   });
 
   it("refuses another lead magnet's old slug", async () => {
-    vi.mocked(getLeadMagnets).mockResolvedValue([
+    vi.mocked(getAllLeadMagnets).mockResolvedValue([
       issue({}),
       issue({ number: NUM + 1, slug: 'other', oldSlugs: ['taken'] }),
     ]);
     const res = await PUT(request('PUT', `/api/admin/newsletters/${NUM}`, { ...save, slug: 'taken' }), params(NUM));
     expect(res.status).toBe(400);
     expect((await res.json()).error).toBe('That address is already used by another lead magnet or issue.');
+  });
+
+  it("refuses another publication's lead magnet's slug: addresses are site-wide", async () => {
+    vi.mocked(getAllLeadMagnets).mockResolvedValue([
+      issue({}),
+      issue({ number: NUM + 1, newsletterId: 2, slug: 'elsewhere' }),
+    ]);
+    const res = await PUT(request('PUT', `/api/admin/newsletters/${NUM}`, { ...save, slug: 'elsewhere' }), params(NUM));
+    expect(res.status).toBe(400);
+    expect(updateNewsletterIssue).not.toHaveBeenCalled();
   });
 
   it("refuses an issue's current or old slug", async () => {
@@ -195,7 +208,7 @@ describe('PUT /api/admin/newsletters/[number] for a lead magnet', () => {
 
   it('may go back to one of its own old slugs', async () => {
     vi.mocked(getDbNewsletterIssueFull).mockResolvedValue(issue({ oldSlugs: ['earlier'] }));
-    vi.mocked(getLeadMagnets).mockResolvedValue([issue({ oldSlugs: ['earlier'] })]);
+    vi.mocked(getAllLeadMagnets).mockResolvedValue([issue({ oldSlugs: ['earlier'] })]);
     const res = await PUT(request('PUT', `/api/admin/newsletters/${NUM}`, { ...save, slug: 'earlier' }), params(NUM));
     expect(res.status).toBe(200);
     expect(updateNewsletterIssue).toHaveBeenCalledWith(NUM, expect.objectContaining({ slug: 'earlier' }), expect.anything());

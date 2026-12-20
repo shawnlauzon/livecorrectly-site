@@ -4,7 +4,7 @@ import { checkAdminPassword } from '@/lib/admin-auth';
 import {
   getDbNewsletterIssueFull,
   getDbNewsletterIssues,
-  getLeadMagnets,
+  getAllLeadMagnets,
   updateNewsletterIssue,
   deleteNewsletterIssue,
 } from '@/lib/db';
@@ -13,12 +13,13 @@ import { leadMagnetSlugError } from '@/lib/newsletter/lead-magnet-slug';
 
 /**
  * Every address a lead magnet can't take: other lead magnets' current and old
- * slugs, and every newsletter issue's current and old slugs. Its own old slugs
+ * slugs (any publication: /<slug> is site-wide), and every newsletter issue's
+ * current and old slugs. Its own old slugs
  * aren't in it, so it can go back to one.
  */
 async function slugsTakenByOthers(leadMagnet: RawNewsletterIssue): Promise<string[]> {
   const [leadMagnets, issues] = await Promise.all([
-    getLeadMagnets(leadMagnet.newsletterId),
+    getAllLeadMagnets(),
     getDbNewsletterIssues(),
   ]);
   const others = [
