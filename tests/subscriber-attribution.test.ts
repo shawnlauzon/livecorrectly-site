@@ -5,7 +5,9 @@ vi.mock('@/lib/db', () => ({
   createSubscriber: vi.fn(),
   advanceEmailSeries: vi.fn(),
   recordEmailSend: vi.fn(),
+  getLeadMagnetBySlug: vi.fn(),
 }));
+vi.mock('@/lib/email/chart-link', () => ({ requestChartLink: vi.fn() }));
 vi.mock('@/lib/email/purchase', () => ({ confirmPurchase: vi.fn() }));
 vi.mock('@/lib/email/send', () => ({
   sendWelcomeEmail: vi.fn(),
@@ -77,6 +79,30 @@ describe('POST /api/subscribers attribution', () => {
       utm_campaign: null,
       austin_local: false,
     });
+  });
+
+  it('keeps the rest of the attribution but no page for a slug that is no lead magnet', async () => {
+    const { db, route } = await load();
+    vi.mocked(db.getLeadMagnetBySlug).mockResolvedValue(null);
+    const res = await route.POST(
+      post({ ...base, signup: { page: 'no-such-thing', utm_source: 'instagram', austin_local: true } }),
+    );
+    expect(res.status).toBe(201);
+    expect(db.getLeadMagnetBySlug).toHaveBeenCalledWith('no-such-thing');
+    expect(vi.mocked(db.createSubscriber).mock.calls[0][0].signup).toEqual({
+      page: null,
+      utm_source: 'instagram',
+      utm_medium: null,
+      utm_campaign: null,
+      austin_local: true,
+    });
+    expect(await res.json()).not.toHaveProperty('leadMagnet');
+  });
+
+  it('does not look up a landing page as a lead magnet', async () => {
+    const { db, route } = await load();
+    await route.POST(post({ ...base, signup: { page: 'work' } }));
+    expect(db.getLeadMagnetBySlug).not.toHaveBeenCalled();
   });
 
   it('records nothing for a purchase signup', async () => {

@@ -11,4 +11,9 @@ export const LEAD_MAGNET_COPY = {
   designLink: 'See your design',
   // From the spec's landing layout
   alreadySignedUp: 'Already signed up?',
+  // Shown in place of the sign-up form once it's saved. Adapted from the chart
+  // page's "Check your inbox… drag it to Primary" (components/chart-view.tsx);
+  // NEW COPY: "I've sent you your link to <title>"
+  checkInbox: (title: string) =>
+    `Check your inbox, I’ve sent you your link to ${title}. Gmail sometimes files it under Promotions, so drag it to Primary if you want to see the rest.`,
 };

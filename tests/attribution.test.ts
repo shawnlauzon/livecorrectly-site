@@ -54,7 +54,17 @@ describe('attributionFromSearch', () => {
 describe('signupFieldsFromBody', () => {
   it('is null without a valid page', () => {
     expect(signupFieldsFromBody(undefined)).toBeNull();
-    expect(signupFieldsFromBody({ page: 'home' })).toBeNull();
+    expect(signupFieldsFromBody({ page: 'Home' })).toBeNull();
+    expect(signupFieldsFromBody({ page: 42 })).toBeNull();
+  });
+  it('accepts a lead magnet slug as the page', () => {
+    expect(signupFieldsFromBody({ page: 'get-clients' })?.page).toBe('get-clients');
+  });
+  it('rejects a page that is not a slug', () => {
+    expect(signupFieldsFromBody({ page: 'Get Clients' })).toBeNull();
+    expect(signupFieldsFromBody({ page: 'get--clients' })).toBeNull();
+    expect(signupFieldsFromBody({ page: '-get' })).toBeNull();
+    expect(signupFieldsFromBody({ page: '' })).toBeNull();
   });
   it('re-cleans values and only accepts a literal true for austin_local', () => {
     expect(

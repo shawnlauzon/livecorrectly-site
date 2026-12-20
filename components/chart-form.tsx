@@ -13,6 +13,7 @@ import ChartLinkRequest from "@/components/chart-link-request";
 import TrackedLink from "@/components/tracked-link";
 import { offerThanksPath, STARTER } from "@/lib/offers";
 import { attributionFromSearch, type LandingPage } from "@/lib/attribution";
+import { LEAD_MAGNET_COPY } from "@/app/(public)/[leadMagnet]/copy";
 
 /** Shape returned by the Maia Mechanics places API: { [timezone]: city[] } */
 interface TimeZoneCities {
@@ -46,14 +47,17 @@ async function generateChart(details: BirthDetails): Promise<ChartRecord> {
  * checkbox and records where the visitor came from (UTM values from the
  * address, read at submit time). `id` goes on the <form>, for links to it.
  *
- * `leadMagnet` is set on a lead magnet's landing view (/<slug>). Signing up
- * there doesn't do anything different yet; the lead-magnet sign-up is still
- * to be built.
+ * `leadMagnet` is set on a lead magnet's landing view (/<slug>). It acts as
+ * `page` = its slug (Austin checkbox, attribution). Once saved, the server
+ * emails the lead-magnet link, and the form is replaced by "check your inbox"
+ * — no routing, and the browser isn't remembered: the lead magnet opens only
+ * from the emailed link, so the address is proven first.
  */
 export default function ChartForm({
   purchase,
-  page,
+  page: landingPage,
   id,
+  leadMagnet,
 }: {
   purchase?: { sessionId: string | null; offer?: { id: string; scheduleUrl: string } };
   page?: LandingPage;
@@ -61,6 +65,9 @@ export default function ChartForm({
   leadMagnet?: { slug: string; title: string };
 } = {}) {
   const router = useRouter();
+  const page: string | undefined = leadMagnet?.slug ?? landingPage;
+  // Saved on a lead magnet: show "check your inbox" in place of the form
+  const [checkInbox, setCheckInbox] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [saveError, setSaveError] = useState(false);
   // The email that already has a chart, or null
@@ -325,7 +332,8 @@ export default function ChartForm({
         throw new Error(`Save failed: ${saveRes.status}`);
       }
 
-      const { id } = (await saveRes.json()) as { id: string };
+      const saved = (await saveRes.json()) as { id: string; leadMagnet?: true };
+      const { id } = saved;
 
       track("chart_generated", {
         type: hd.type(),
@@ -336,6 +344,14 @@ export default function ChartForm({
         time_unknown: birthInput.timeUnknown,
         ...(signup && { page: signup.page, utm_source: signup.utm_source }),
       });
+
+      // The server emailed the lead-magnet link only when the slug was a real
+      // lead magnet; otherwise this was an ordinary signup.
+      if (leadMagnet && saved.leadMagnet) {
+        track("lead_magnet_check_inbox", { page: leadMagnet.slug });
+        setCheckInbox(true);
+        return;
+      }
 
       router.push(
         purchase?.offer
@@ -350,6 +366,14 @@ export default function ChartForm({
       setSaveError(true);
       setSubmitting(false);
     }
+  }
+
+  if (checkInbox && leadMagnet) {
+    return (
+      <div id={id} className={`${styles.card} ${styles.formCard}`} role="status">
+        <p className={styles.resultP}>{LEAD_MAGNET_COPY.checkInbox(leadMagnet.title)}</p>
+      </div>
+    );
   }
 
   return (
@@ -643,6 +667,7 @@ export default function ChartForm({
               key={emailTaken}
               location="chart_form_duplicate"
               email={emailTaken}
+              leadMagnetSlug={leadMagnet?.slug}
             />
           </p>
         )}

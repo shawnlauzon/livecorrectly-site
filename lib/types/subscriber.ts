@@ -1,5 +1,4 @@
 import { ChartRecord } from './chart';
-import type { LandingPage } from '@/lib/attribution';
 
 export type EmailStatus = 'active' | 'unsubscribed' | 'bounced' | 'complained' | 'failed' | 'suppressed';
 
@@ -26,11 +25,12 @@ export interface Subscriber {
   email_status_at: string | null; // ISO timestamp
   unsub_token: string;
   created_at: string; // ISO timestamp
-  // Set once at a landing-page signup; null = unknown or never asked (see migration 040)
+  // Set once at a landing-page or lead-magnet signup; null = unknown or never asked (see migrations 040, 041)
   utm_source: string | null;
   utm_medium: string | null;
   utm_campaign: string | null;
-  page: LandingPage | null;
+  /** 'work', 'design', or the slug a lead magnet had at signup */
+  page: string | null;
   austin_local: boolean | null;
 }
 

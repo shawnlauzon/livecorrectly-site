@@ -1,7 +1,8 @@
 /**
- * Where a signup came from. The landing pages (/work, /design) read the
- * UTM values from their address at submit time; POST /api/subscribers runs
- * every value through here again, because it never trusts the client.
+ * Where a signup came from. The landing pages (/work, /design) and lead
+ * magnets (/<slug>) read the UTM values from their address at submit time;
+ * POST /api/subscribers runs every value through here again, because it never
+ * trusts the client.
  */
 
 export type LandingPage = 'work' | 'design';
@@ -39,16 +40,29 @@ export function attributionFromSearch(search: string): Attribution {
   };
 }
 
+/** Shape of a lead magnet's slug, which is also its address (/<slug>). */
+const PAGE_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
 export interface SignupFields extends Attribution {
-  page: LandingPage;
+  /**
+   * A landing page (`work`, `design`) or a lead magnet's slug. Only shaped like
+   * a slug here: POST /api/subscribers checks a lead magnet exists, and sets
+   * this to null (keeping the rest) when none does.
+   */
+  page: string | null;
   austin_local: boolean;
 }
 
-/** The `signup` part of a signup request, or null when it isn't from a landing page. */
+/**
+ * The `signup` part of a signup request, or null when it isn't from a landing
+ * page or something shaped like a lead magnet's slug.
+ */
 export function signupFieldsFromBody(raw: unknown): SignupFields | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const body = raw as Record<string, unknown>;
-  if (!isLandingPage(body.page)) return null;
+  if (!isLandingPage(body.page) && !(typeof body.page === 'string' && PAGE_SLUG.test(body.page))) {
+    return null;
+  }
   return {
     page: body.page,
     utm_source: cleanUtmValue(body.utm_source) ?? DIRECT,

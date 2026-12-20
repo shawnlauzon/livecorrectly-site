@@ -21,13 +21,14 @@ let container: HTMLDivElement;
 let root: Root;
 let fetchMock: ReturnType<typeof vi.fn>;
 
-function stubFetch(exists: boolean) {
+function stubFetch(exists: boolean, saved: Record<string, unknown> = { id: SAVED_ID }) {
   fetchMock = vi.fn(async (input: string | URL | Request) => {
     const url = String(input);
     const json = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
     if (url.includes('maiamechanics')) return json({ 'America/Chicago': ['Austin'] });
     if (url.startsWith('/api/subscribers/check-email')) return json({ exists });
-    if (url === '/api/subscribers') return json({ id: SAVED_ID });
+    if (url === '/api/subscribers') return json(saved);
+    if (url === '/api/subscribers/chart-link') return json({ ok: true });
     if (url === '/api/guide/purchase') return json({ ok: true });
     throw new Error(`Unexpected fetch ${url}`);
   });
@@ -169,5 +170,85 @@ describe('ChartForm on a purchase thank-you page', () => {
     expect(austinBox()).toBeNull();
     expect(bodyOf('/api/subscribers')).not.toHaveProperty('signup');
     expect(track).toHaveBeenCalledWith('generate_lead', { type: 'Generator', time_unknown: false });
+  });
+});
+
+describe('ChartForm on a lead magnet', () => {
+  const leadMagnet = { slug: 'get-clients', title: 'How you’re built to get clients' };
+  const saved = { id: SAVED_ID, leadMagnet: true };
+
+  beforeEach(() => {
+    window.history.replaceState({}, '', '/get-clients?utm_source=meetup');
+    document.cookie.split(';').forEach((c) => {
+      document.cookie = `${c.split('=')[0].trim()}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
+    });
+  });
+
+  it('shows the Austin checkbox and sends the slug as the page', async () => {
+    stubFetch(false, saved);
+    act(() => root.render(<ChartForm leadMagnet={leadMagnet} />));
+    expect(austinBox()).not.toBeNull();
+    act(() => root.unmount());
+    root = createRoot(container);
+    await fillAndSubmit(<ChartForm leadMagnet={leadMagnet} />);
+    expect(bodyOf('/api/subscribers').signup).toEqual({
+      page: 'get-clients',
+      utm_source: 'meetup',
+      utm_medium: null,
+      utm_campaign: null,
+      austin_local: false,
+    });
+  });
+
+  it('shows check-your-inbox in place of the form, without routing or remembering the browser', async () => {
+    stubFetch(false, saved);
+    await fillAndSubmit(<ChartForm leadMagnet={leadMagnet} />);
+    expect(container.querySelector('form')).toBeNull();
+    expect(container.textContent).toContain('Check your inbox');
+    expect(container.textContent).toContain(leadMagnet.title);
+    expect(push).not.toHaveBeenCalled();
+    expect(document.cookie).toBe('');
+  });
+
+  it('fires generate_lead and lead_magnet_check_inbox with the slug as page', async () => {
+    stubFetch(false, saved);
+    await fillAndSubmit(<ChartForm leadMagnet={leadMagnet} />);
+    expect(track).toHaveBeenCalledWith('generate_lead', expect.objectContaining({ page: 'get-clients' }));
+    expect(track).toHaveBeenCalledWith('lead_magnet_check_inbox', { page: 'get-clients' });
+  });
+
+  it('does not fire lead_magnet_check_inbox when the save fails', async () => {
+    stubFetch(false, saved);
+    const base = fetchMock.getMockImplementation() as (input: string | URL | Request, init?: RequestInit) => unknown;
+    fetchMock.mockImplementation((input: string | URL | Request, init?: RequestInit) =>
+      String(input) === '/api/subscribers' ? { ok: false, status: 500, json: async () => ({}) } : base(input, init),
+    );
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await fillAndSubmit(<ChartForm leadMagnet={leadMagnet} />);
+    expect(track).not.toHaveBeenCalledWith('lead_magnet_check_inbox', expect.anything());
+    expect(container.querySelector('form')).not.toBeNull();
+  });
+
+  it('goes to the design page as usual when the server did not treat it as a lead magnet', async () => {
+    stubFetch(false, { id: SAVED_ID });
+    await fillAndSubmit(<ChartForm leadMagnet={leadMagnet} />);
+    expect(push).toHaveBeenCalledWith(`/see-your-design/${SAVED_ID}?from=form`);
+    expect(track).not.toHaveBeenCalledWith('lead_magnet_check_inbox', expect.anything());
+  });
+
+  it('offers a duplicate email the one-step link to the lead magnet', async () => {
+    stubFetch(true);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await fillAndSubmit(<ChartForm leadMagnet={leadMagnet} />);
+    const button = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent === 'Email me my link',
+    )!;
+    expect(button).toBeDefined();
+    act(() => button.click());
+    await flush();
+    expect(bodyOf('/api/subscribers/chart-link')).toEqual({
+      email: 'ada@example.com',
+      leadMagnetSlug: 'get-clients',
+    });
   });
 });

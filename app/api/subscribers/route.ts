@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createSubscriber, advanceEmailSeries, recordEmailSend } from '@/lib/db';
+import { createSubscriber, advanceEmailSeries, recordEmailSend, getLeadMagnetBySlug } from '@/lib/db';
 import { sendWelcomeEmail, sendAdminNotification, formatEmailRecipient, buildUnsubscribeUrl } from '@/lib/email/send';
 import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import { getWelcomeSubject } from '@/lib/email/subjects';
@@ -7,7 +7,8 @@ import { getWelcomeEmail } from '@/lib/email/welcome';
 import { syncContactToResend } from '@/lib/resend/contacts';
 import { isCheckoutSessionId, findOffer, isBookedAfterPaying } from '@/lib/offers';
 import { confirmPurchase } from '@/lib/email/purchase';
-import { signupFieldsFromBody } from '@/lib/attribution';
+import { signupFieldsFromBody, isLandingPage } from '@/lib/attribution';
+import { requestChartLink } from '@/lib/email/chart-link';
 
 export async function POST(request: NextRequest) {
   try {
@@ -49,6 +50,16 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // A page that isn't a landing page must be a lead magnet's slug; anything
+    // else is dropped (the rest of the attribution is kept).
+    const signup = signupFieldsFromBody(body.signup);
+    let leadMagnetSlug: string | null = null;
+    if (signup?.page && !isLandingPage(signup.page)) {
+      const leadMagnet = await getLeadMagnetBySlug(signup.page);
+      if (leadMagnet?.slug) leadMagnetSlug = leadMagnet.slug;
+      else signup.page = null;
+    }
+
     const subscriber = await createSubscriber({
       email,
       first_name,
@@ -61,7 +72,7 @@ export async function POST(request: NextRequest) {
         country: birth_input.country,
       },
       chart,
-      signup: signupFieldsFromBody(body.signup),
+      signup,
     });
 
     // Parse chart once — used for both Resend contact sync and welcome email
@@ -154,7 +165,27 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    return NextResponse.json({ id: subscriber.id }, { status: 201 });
+    // Signed up on a lead magnet: email the link that opens it, so the address
+    // is proven before it's shown. Never fails the signup — the subscriber is saved.
+    if (leadMagnetSlug) {
+      if (!process.env.RESEND_API_KEY) {
+        console.warn(`[subscribe] Lead-magnet link not sent to ${subscriber.email}: RESEND_API_KEY is not set`);
+      } else {
+        try {
+          const result = await requestChartLink({ email: subscriber.email, leadMagnetSlug });
+          if (result !== 'sent') {
+            console.error(`[subscribe] Lead-magnet link (${leadMagnetSlug}) not sent to ${subscriber.email}: ${result}`);
+          }
+        } catch (err) {
+          console.error(`[subscribe] Failed to send lead-magnet link (${leadMagnetSlug}) to ${subscriber.email}:`, err);
+        }
+      }
+    }
+
+    return NextResponse.json(
+      { id: subscriber.id, ...(leadMagnetSlug && { leadMagnet: true }) },
+      { status: 201 },
+    );
   } catch (error) {
     console.error('Error creating subscriber:', error);
     return NextResponse.json(
