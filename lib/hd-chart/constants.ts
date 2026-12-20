@@ -1230,10 +1230,17 @@ export const cognitionNames: Record<number, string> = {
 };
 
 /** Center index of the Throat (see gateToCenter). */
-export const THROAT_CENTER_INDEX = 6;
+export const THROAT_CENTER_INDEX = functionToCenterIndex['Communication & Action'] as number;
 
 /** Motor center indexes: Root, Sacral, Solar Plexus, Ego. */
-export const MOTOR_CENTER_INDEXES: readonly number[] = [0, 1, 3, 4];
+export const MOTOR_CENTER_INDEXES: readonly number[] = [
+  'Drive & Stamina',
+  'Energy Resource',
+  'Emotional Intelligence',
+  'Willpower',
+]
+  .map((fn) => functionToCenterIndex[fn] as number)
+  .sort((a, b) => a - b);
 
 /**
  * The Throat's eleven voices, one per Throat gate, in book order.

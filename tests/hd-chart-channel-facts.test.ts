@@ -8,7 +8,7 @@ import {
   consciousMercuryTrait,
   throatVoices,
 } from '../lib/hd-chart/channel-facts';
-import { channelStrengths, gateTraits } from '../lib/hd-chart/constants';
+import { channelStrengths, gateTraits, gateToCenter, THROAT_VOICES } from '../lib/hd-chart/constants';
 import type { Chart, PlanetActivation } from '../lib/types/chart';
 
 function planet(gate: number, activation: number, id = 0): PlanetActivation {
@@ -89,6 +89,16 @@ describe('channel facts', () => {
   it('motor reaches throat through G', () => {
     const chart = chartWith({ channels: [[2, 14], [7, 31]] });
     expect(motorsToThroat(chart)).toEqual(['Energy Resource']);
+  });
+
+  it('solar plexus and ego reach the throat', () => {
+    expect(motorsToThroat(chartWith({ channels: [[12, 22]] }))).toEqual(['Emotional Intelligence']);
+    expect(motorsToThroat(chartWith({ channels: [[21, 45]] }))).toEqual(['Willpower']);
+  });
+
+  it('every throat voice gate is on the throat', () => {
+    expect(THROAT_VOICES).toHaveLength(11);
+    for (const { gate } of THROAT_VOICES) expect(gateToCenter[gate]).toBe(6);
   });
 
   it('root reaches throat through spleen', () => {
