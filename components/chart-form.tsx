@@ -332,8 +332,9 @@ export default function ChartForm({
         throw new Error(`Save failed: ${saveRes.status}`);
       }
 
-      const saved = (await saveRes.json()) as { id: string; leadMagnet?: true };
-      const { id } = saved;
+      // A lead-magnet signup comes back without an id (only the emailed link
+      // opens the lead magnet); any other signup comes back with one.
+      const saved = (await saveRes.json()) as { id: string } | { leadMagnet: true };
 
       track("chart_generated", {
         type: hd.type(),
@@ -347,11 +348,17 @@ export default function ChartForm({
 
       // The server emailed the lead-magnet link only when the slug was a real
       // lead magnet; otherwise this was an ordinary signup.
-      if (leadMagnet && saved.leadMagnet) {
-        track("lead_magnet_check_inbox", { page: leadMagnet.slug });
-        setCheckInbox(true);
-        return;
+      if ('leadMagnet' in saved) {
+        if (leadMagnet) {
+          track("lead_magnet_check_inbox", { page: leadMagnet.slug });
+          setCheckInbox(true);
+          return;
+        }
+        // Only a lead magnet's slug is sent as a page that the server treats as
+        // one, and that slug comes from the leadMagnet prop.
+        throw new Error('Save failed: lead-magnet response without a lead magnet');
       }
+      const { id } = saved;
 
       router.push(
         purchase?.offer

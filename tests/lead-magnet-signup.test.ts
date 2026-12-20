@@ -79,7 +79,7 @@ describe('POST /api/subscribers from a lead magnet', () => {
       email: 'pat@example.com',
       leadMagnetSlug: 'get-clients',
     });
-    expect(await res.json()).toEqual({ id: subscriber.id, leadMagnet: true });
+    expect(await res.json()).toEqual({ leadMagnet: true });
   });
 
   it('still succeeds and logs when the email fails to send', async () => {
@@ -87,7 +87,7 @@ describe('POST /api/subscribers from a lead magnet', () => {
     vi.mocked(chartLink.requestChartLink).mockResolvedValue('failed');
     const res = await route.POST(post(body));
     expect(res.status).toBe(201);
-    expect(await res.json()).toEqual({ id: subscriber.id, leadMagnet: true });
+    expect(await res.json()).toEqual({ leadMagnet: true });
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('pat@example.com'));
   });
 
@@ -96,7 +96,7 @@ describe('POST /api/subscribers from a lead magnet', () => {
     vi.mocked(chartLink.requestChartLink).mockRejectedValue(new Error('Resend down'));
     const res = await route.POST(post(body));
     expect(res.status).toBe(201);
-    expect(await res.json()).toEqual({ id: subscriber.id, leadMagnet: true });
+    expect(await res.json()).toEqual({ leadMagnet: true });
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('pat@example.com'), expect.any(Error));
   });
 
@@ -105,7 +105,7 @@ describe('POST /api/subscribers from a lead magnet', () => {
     const { chartLink, route } = await load();
     const res = await route.POST(post(body));
     expect(res.status).toBe(201);
-    expect(await res.json()).toEqual({ id: subscriber.id, leadMagnet: true });
+    expect(await res.json()).toEqual({ leadMagnet: true });
     expect(chartLink.requestChartLink).not.toHaveBeenCalled();
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('RESEND_API_KEY'));
   });

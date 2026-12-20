@@ -175,7 +175,7 @@ describe('ChartForm on a purchase thank-you page', () => {
 
 describe('ChartForm on a lead magnet', () => {
   const leadMagnet = { slug: 'get-clients', title: 'How you’re built to get clients' };
-  const saved = { id: SAVED_ID, leadMagnet: true };
+  const saved = { leadMagnet: true };
 
   beforeEach(() => {
     window.history.replaceState({}, '', '/get-clients?utm_source=meetup');
@@ -206,8 +206,10 @@ describe('ChartForm on a lead magnet', () => {
     expect(container.querySelector('form')).toBeNull();
     expect(container.textContent).toContain('Check your inbox');
     expect(container.textContent).toContain(leadMagnet.title);
+    // The browser is remembered only by pages a link opens (RememberSubscriber),
+    // so not routing to the chart page is what keeps it unremembered; the
+    // response carries no id to remember it by.
     expect(push).not.toHaveBeenCalled();
-    expect(document.cookie).toBe('');
   });
 
   it('fires generate_lead and lead_magnet_check_inbox with the slug as page', async () => {

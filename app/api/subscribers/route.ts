@@ -182,8 +182,10 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // A lead-magnet signup gets no id back: the id opens /<slug>?s=<id>, and
+    // only the emailed link may do that (it proves the address).
     return NextResponse.json(
-      { id: subscriber.id, ...(leadMagnetSlug && { leadMagnet: true }) },
+      leadMagnetSlug ? { leadMagnet: true } : { id: subscriber.id },
       { status: 201 },
     );
   } catch (error) {
