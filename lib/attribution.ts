@@ -1,3 +1,5 @@
+import { LEAD_MAGNET_SLUG_FORMAT } from '@/lib/newsletter/lead-magnet-slug';
+
 /**
  * Where a signup came from. The landing pages (/work, /design) and lead
  * magnets (/<slug>) read the UTM values from their address at submit time;
@@ -40,9 +42,6 @@ export function attributionFromSearch(search: string): Attribution {
   };
 }
 
-/** Shape of a lead magnet's slug, which is also its address (/<slug>). */
-const PAGE_SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-
 export interface SignupFields extends Attribution {
   /**
    * A landing page (`work`, `design`) or a lead magnet's slug. Only shaped like
@@ -60,7 +59,7 @@ export interface SignupFields extends Attribution {
 export function signupFieldsFromBody(raw: unknown): SignupFields | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const body = raw as Record<string, unknown>;
-  if (!isLandingPage(body.page) && !(typeof body.page === 'string' && PAGE_SLUG.test(body.page))) {
+  if (!isLandingPage(body.page) && !(typeof body.page === 'string' && LEAD_MAGNET_SLUG_FORMAT.test(body.page))) {
     return null;
   }
   return {

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requestChartLink } from '@/lib/email/chart-link';
+import { LEAD_MAGNET_SLUG_FORMAT } from '@/lib/newsletter/lead-magnet-slug';
 
-const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
   const slug = typeof body.slug === 'string' ? body.slug : undefined;
 
   const leadMagnetSlug =
-    typeof body.leadMagnetSlug === 'string' && SLUG_RE.test(body.leadMagnetSlug)
+    typeof body.leadMagnetSlug === 'string' && LEAD_MAGNET_SLUG_FORMAT.test(body.leadMagnetSlug)
       ? body.leadMagnetSlug
       : undefined;
 

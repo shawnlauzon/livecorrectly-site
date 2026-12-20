@@ -40,7 +40,8 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "_next",
 ]);
 
-const SLUG_FORMAT = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/** Shape of a lead magnet's slug, which is also its address (/<slug>). */
+export const LEAD_MAGNET_SLUG_FORMAT = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /** null when the slug is usable; otherwise a short admin-facing message.
  *  `otherSlugs`: other lead magnets' current and old slugs, and newsletter
@@ -49,7 +50,7 @@ export function leadMagnetSlugError(
   slug: string,
   taken: { otherSlugs: string[] },
 ): string | null {
-  if (!SLUG_FORMAT.test(slug)) {
+  if (!LEAD_MAGNET_SLUG_FORMAT.test(slug)) {
     return "Use lowercase letters, numbers and single hyphens only.";
   }
   if (RESERVED_SLUGS.has(slug)) {

@@ -3,6 +3,7 @@ import { getSubscriberByEmailIgnoreCase, claimRepeatableEmailSend, releaseRepeat
 import type { EmailStatus } from '@/lib/types/subscriber';
 import { sendTransactionalEmail, formatEmailRecipient } from '@/lib/email/send';
 import { PRODUCTION_URL } from '@/lib/site-url';
+import { LEAD_MAGNET_SLUG_FORMAT } from '@/lib/newsletter/lead-magnet-slug';
 import { ChartLink, subjectFor } from '@/emails/chart-link';
 
 /** email_type / Resend label for the "email me my link" message. */
@@ -18,6 +19,7 @@ const MIN_INTERVAL_MINUTES = 10;
  */
 const ELIGIBLE_STATUSES: readonly EmailStatus[] = ['active', 'failed', 'unsubscribed'];
 
+/** Shape of a newsletter issue's slug (/newsletter/<slug>). */
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 export type ChartLinkResult = 'sent' | 'not_found' | 'rate_limited' | 'failed';
@@ -41,7 +43,7 @@ export async function requestChartLink({
   if (!subscriber || !ELIGIBLE_STATUSES.includes(subscriber.email_status)) return 'not_found';
 
   const leadMagnetRow =
-    leadMagnetSlug && SLUG_RE.test(leadMagnetSlug) ? await getLeadMagnetBySlug(leadMagnetSlug) : null;
+    leadMagnetSlug && LEAD_MAGNET_SLUG_FORMAT.test(leadMagnetSlug) ? await getLeadMagnetBySlug(leadMagnetSlug) : null;
 
   const claimed = await claimRepeatableEmailSend({
     subscriberId: subscriber.id,
