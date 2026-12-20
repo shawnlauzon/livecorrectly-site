@@ -54,6 +54,31 @@
   border-color: var(--grape);
 }
 
+/* A lead magnet's address: the site's host, then the slug input */
+.addressField {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.addressPrefix {
+  font-size: 0.875rem;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+/* The landing pitch spans both columns of the metadata grid */
+.landingPitchField {
+  grid-column: 1 / -1;
+}
+
+.landingPitchField textarea {
+  resize: vertical;
+}
+
 /* Badges */
 .badge {
   display: inline-block;

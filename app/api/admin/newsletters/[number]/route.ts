@@ -1,8 +1,32 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { POSTSCRIPT_CONDITION_ERROR, postscriptHasCondition } from '@/lib/newsletter/postscripts';
 import { checkAdminPassword } from '@/lib/admin-auth';
-import { getDbNewsletterIssueFull, updateNewsletterIssue, deleteNewsletterIssue } from '@/lib/db';
-import { clearNewsletterIssueCache } from '@/lib/newsletter/loader';
+import {
+  getDbNewsletterIssueFull,
+  getDbNewsletterIssues,
+  getLeadMagnets,
+  updateNewsletterIssue,
+  deleteNewsletterIssue,
+} from '@/lib/db';
+import { clearNewsletterIssueCache, type RawNewsletterIssue } from '@/lib/newsletter/loader';
+import { leadMagnetSlugError } from '@/lib/newsletter/lead-magnet-slug';
+
+/**
+ * Every address a lead magnet can't take: other lead magnets' current and old
+ * slugs, and every newsletter issue's current and old slugs. Its own old slugs
+ * aren't in it, so it can go back to one.
+ */
+async function slugsTakenByOthers(leadMagnet: RawNewsletterIssue): Promise<string[]> {
+  const [leadMagnets, issues] = await Promise.all([
+    getLeadMagnets(leadMagnet.newsletterId),
+    getDbNewsletterIssues(),
+  ]);
+  const others = [
+    ...leadMagnets.filter(lm => lm.number !== leadMagnet.number),
+    ...issues.values(),
+  ];
+  return others.flatMap(o => [...(o.slug ? [o.slug] : []), ...o.oldSlugs]);
+}
 
 /**
  * GET /api/admin/newsletters/[number]
@@ -46,6 +70,8 @@ export async function GET(
       bodyJson: newsletter.bodyJson,
       bodyHtml: newsletter.bodyHtml,
       oneOff: newsletter.oneOff,
+      leadMagnet: newsletter.leadMagnet,
+      landingPitch: newsletter.landingPitch,
       updatedAt: newsletter.updatedAt,
       createdAt: newsletter.createdAt,
     });
@@ -59,6 +85,10 @@ export async function GET(
  * PUT /api/admin/newsletters/[number]
  *
  * Save editor content (TipTap JSON + pre-rendered HTML) and metadata.
+ *
+ * A lead magnet also saves `landingPitch`, ignores postscripts (it has none),
+ * and its slug is its public address: a slug leadMagnetSlugError() refuses is
+ * a 400 with that message. A null or missing slug leaves the slug as it is.
  */
 export async function PUT(
   request: NextRequest,
@@ -89,6 +119,7 @@ export async function PUT(
       slug,
       description,
       postscripts,
+      landingPitch,
       expectedUpdatedAt,
       expectedCreatedAt,
     } = body;
@@ -100,7 +131,19 @@ export async function PUT(
       );
     }
 
-    if (Array.isArray(postscripts) && postscripts.some((ps: unknown) => typeof ps === 'string' && postscriptHasCondition(ps))) {
+    // Decided from the lead_magnet column (via the row), never the number
+    const current = await getDbNewsletterIssueFull(num);
+    const leadMagnet = current?.leadMagnet === true;
+
+    if (leadMagnet && slug != null) {
+      const typed = typeof slug === 'string' ? slug : '';
+      const slugError = leadMagnetSlugError(typed, { otherSlugs: await slugsTakenByOthers(current!) });
+      if (slugError) {
+        return NextResponse.json({ error: slugError }, { status: 400 });
+      }
+    }
+
+    if (!leadMagnet && Array.isArray(postscripts) && postscripts.some((ps: unknown) => typeof ps === 'string' && postscriptHasCondition(ps))) {
       return NextResponse.json({ error: POSTSCRIPT_CONDITION_ERROR }, { status: 400 });
     }
 
@@ -111,7 +154,8 @@ export async function PUT(
       preview,
       slug,
       description,
-      postscripts,
+      postscripts: leadMagnet ? undefined : postscripts,
+      landingPitch: leadMagnet && typeof landingPitch === 'string' ? landingPitch : undefined,
     }, { updatedAt: expectedUpdatedAt, createdAt: expectedCreatedAt });
 
     if (result !== 'conflict' && 'movedTo' in result) {

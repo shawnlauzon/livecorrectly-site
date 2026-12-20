@@ -46,6 +46,10 @@ import { Bodygraph } from '@/components/bodygraph/bodygraph';
 import { ChartLightbox } from '@/components/admin/chart-lightbox';
 import { clearAdminPassword, getAdminPassword } from '@/lib/admin-client-auth';
 import { issueLabel } from '@/lib/newsletter/one-off';
+import { PRODUCTION_URL } from '@/lib/site-url';
+
+/** Shown before a lead magnet's slug: its public address is /<slug> */
+const ADDRESS_PREFIX = `${new URL(PRODUCTION_URL).host.replace(/^www\./, '')}/`;
 
 interface NewsletterData {
   number: number;
@@ -58,6 +62,10 @@ interface NewsletterData {
   bodyHtml: string | null;
   /** Sent once to a chosen segment, outside the series (see lib/newsletter/one-off.ts) */
   oneOff: boolean;
+  /** A lead magnet: shown at its own address, never sent (see lib/newsletter/lead-magnet.ts) */
+  leadMagnet: boolean;
+  /** A lead magnet's landing pitch, shown to visitors who aren't signed up */
+  landingPitch: string;
   updatedAt: string;
   createdAt: string;
 }
@@ -188,6 +196,8 @@ function EditorPanel({
   slug,
   description,
   postscripts,
+  leadMagnet,
+  landingPitch,
   dirty,
   setDirty,
   editorRef,
@@ -213,6 +223,9 @@ function EditorPanel({
   slug: string;
   description: string;
   postscripts: string[];
+  /** A lead magnet saves its landing pitch and has no postscripts */
+  leadMagnet: boolean;
+  landingPitch: string;
   dirty: boolean;
   setDirty: (d: boolean) => void;
   editorRef: React.RefObject<EditorHandle | null>;
@@ -306,9 +319,9 @@ function EditorPanel({
           bodyHtml: processedHtml,
           subject: subject || undefined,
           preview: preview || undefined,
-          slug: slug || null,
+          slug: slug.trim() || null,
           description: description || undefined,
-          postscripts,
+          ...(leadMagnet ? { landingPitch } : { postscripts }),
           // After a conflict, saving again is an explicit overwrite (see banner),
           // so skip the stale-version check that would just 409 again.
           expectedUpdatedAt: conflictedRef.current ? undefined : updatedAt,
@@ -347,7 +360,7 @@ function EditorPanel({
       savingRef.current = false;
       setSaving(false);
     }
-  }, [editorRef, num, subject, preview, slug, description, postscripts, setDirty, updatedAt, setUpdatedAt, createdAt, onConflict, onConflictResolved, onMoved]);
+  }, [editorRef, num, subject, preview, slug, description, postscripts, leadMagnet, landingPitch, setDirty, updatedAt, setUpdatedAt, createdAt, onConflict, onConflictResolved, onMoved]);
 
   // Auto-save every 30 seconds when dirty
   const dirtyRef = useRef(dirty);
@@ -413,7 +426,7 @@ function EditorPanel({
       {/* Bar above the editor's box, level with the preview's header. Full
           screen shows only errors, not "Saved". */}
       <div className={styles.saveBar}>
-        <span className={styles.editorLabel}>Email body</span>
+        <span className={styles.editorLabel}>{leadMagnet ? 'Body' : 'Email body'}</span>
         {saveMessage && (!fullScreen || saveMessage.startsWith('Error')) && (
           <span
             className={
@@ -518,6 +531,7 @@ function PreviewPane({
   num,
   slug,
   oneOff,
+  leadMagnet,
 }: {
   /** The preview's scrolling box, kept in step with the editor */
   scrollRef: React.RefObject<HTMLDivElement | null>;
@@ -529,6 +543,8 @@ function PreviewPane({
   slug: string;
   /** The "Send as" setting: a one-off has no Permission Slip masthead, and its library block is in its body */
   oneOff: boolean;
+  /** A lead magnet is previewed as the reader sees it on the web, not as an email */
+  leadMagnet: boolean;
 }) {
   const [subscribers, setSubscribers] = useState<Subscriber[]>([]);
   const [selectedId, setSelectedId] = useState<string>('');
@@ -588,7 +604,7 @@ function PreviewPane({
             'Content-Type': 'application/json',
             ...(pwd ? { Authorization: `Bearer ${pwd}` } : {}),
           },
-          body: JSON.stringify({ html, subscriberId: subscriber.id, newsletterNumber: num, postscripts, slug, oneOff }),
+          body: JSON.stringify({ html, subscriberId: subscriber.id, newsletterNumber: num, postscripts, slug, oneOff, leadMagnet }),
         });
         if (cancelled) return;
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -604,7 +620,7 @@ function PreviewPane({
     }, 500);
 
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [previewTrigger, selectedId, subscribers, editorRef, postscripts, num, slug, oneOff]);
+  }, [previewTrigger, selectedId, subscribers, editorRef, postscripts, num, slug, oneOff, leadMagnet]);
 
   const selectedChart = subscribers.find(s => s.id === selectedId)?.chart?.chart ?? null;
 
@@ -707,6 +723,8 @@ export default function NewsletterEditorPage() {
   // Each P.S. text box, so its image button can read the selected words
   const postscriptInputs = useRef<(HTMLInputElement | null)[]>([]);
   const [oneOff, setOneOff] = useState(false);
+  const [leadMagnet, setLeadMagnet] = useState(false);
+  const [landingPitch, setLandingPitch] = useState('');
   const [changingKind, setChangingKind] = useState(false);
 
   // Editor content — set once after load
@@ -761,6 +779,8 @@ export default function NewsletterEditorPage() {
       setDescription(json.description);
       setPostscripts(json.postscripts ?? []);
       setOneOff(json.oneOff);
+      setLeadMagnet(json.leadMagnet);
+      setLandingPitch(json.landingPitch ?? '');
       setUpdatedAt(json.updatedAt);
       setCreatedAt(json.createdAt);
 
@@ -853,7 +873,9 @@ export default function NewsletterEditorPage() {
       <Toaster position="top-center" richColors />
       <div className={styles.pageHeader}>
         <div>
-          <h1 className={adminStyles.title}>Newsletter {params.id} — {issueLabel(num, oneOff)}</h1>
+          <h1 className={adminStyles.title}>
+            {leadMagnet ? `Lead magnet — ${subject}` : <>Newsletter {params.id} — {issueLabel(num, oneOff)}</>}
+          </h1>
           <p className={adminStyles.subtitle}>
             <NextLink href={`/admin/newsletters/${params.id}`} style={{ color: 'var(--grape)' }}>
               Back to newsletters
@@ -883,7 +905,7 @@ export default function NewsletterEditorPage() {
               className={styles.fieldInput}
             />
           </label>
-          <label className={styles.fieldLabel}>
+          {!leadMagnet && <label className={styles.fieldLabel}>
             Send as
             <select
               value={oneOff ? 'one-off' : 'series'}
@@ -897,17 +919,33 @@ export default function NewsletterEditorPage() {
               <option value="series">Series issue</option>
               <option value="one-off">One-off</option>
             </select>
-          </label>
-          <label className={styles.fieldLabel}>
-            Slug
-            <input
-              type="text"
-              value={slug}
-              onChange={(e) => { setSlug(e.target.value); setDirty(true); }}
-              className={styles.fieldInput}
-              placeholder="url-safe-slug"
-            />
-          </label>
+          </label>}
+          {leadMagnet ? (
+            <label className={styles.fieldLabel}>
+              Address
+              <span className={styles.addressField}>
+                <span className={styles.addressPrefix}>{ADDRESS_PREFIX}</span>
+                <input
+                  type="text"
+                  value={slug}
+                  onChange={(e) => { setSlug(e.target.value); setDirty(true); }}
+                  className={styles.fieldInput}
+                  placeholder="url-safe-slug"
+                />
+              </span>
+            </label>
+          ) : (
+            <label className={styles.fieldLabel}>
+              Slug
+              <input
+                type="text"
+                value={slug}
+                onChange={(e) => { setSlug(e.target.value); setDirty(true); }}
+                className={styles.fieldInput}
+                placeholder="url-safe-slug"
+              />
+            </label>
+          )}
           <label className={styles.fieldLabel}>
             Description
             <input
@@ -917,6 +955,17 @@ export default function NewsletterEditorPage() {
               className={styles.fieldInput}
             />
           </label>
+          {leadMagnet && (
+            <label className={`${styles.fieldLabel} ${styles.landingPitchField}`}>
+              Landing pitch
+              <textarea
+                value={landingPitch}
+                onChange={(e) => { setLandingPitch(e.target.value); setDirty(true); }}
+                className={styles.fieldInput}
+                rows={3}
+              />
+            </label>
+          )}
         </div>
       </div>
 
@@ -934,6 +983,8 @@ export default function NewsletterEditorPage() {
               slug={slug}
               description={description}
               postscripts={postscripts}
+              leadMagnet={leadMagnet}
+              landingPitch={landingPitch}
               dirty={dirty}
               setDirty={setDirty}
               editorRef={editorRef}
@@ -954,7 +1005,7 @@ export default function NewsletterEditorPage() {
           )}
 
           {/* Postscripts */}
-          {!fullScreen.active && <div className={styles.postscriptsSection}>
+          {!fullScreen.active && !leadMagnet && <div className={styles.postscriptsSection}>
             <h3 className={styles.sectionTitle}>Postscripts</h3>
             {postscripts.map((ps, i) => (
               <div key={i} className={styles.postscriptRow}>
@@ -1001,7 +1052,8 @@ export default function NewsletterEditorPage() {
             previewTrigger={previewTrigger}
             slug={slug}
             oneOff={oneOff}
-            postscripts={postscripts}
+            leadMagnet={leadMagnet}
+            postscripts={leadMagnet ? [] : postscripts}
             num={num}
           />
         )}

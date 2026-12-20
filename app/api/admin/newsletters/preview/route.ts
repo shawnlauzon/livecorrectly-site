@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkAdminPassword } from '@/lib/admin-auth';
-import { getSubscriberById, getNewsletterEngagement, getNewsletterPublication } from '@/lib/db';
+import { getSubscriberById, getNewsletterEngagement, getNewsletterPublication, getDbNewsletterIssueFull } from '@/lib/db';
 import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
 import { resolveNewsletterHtml } from '@/lib/newsletter/resolve';
 import type { EngagementData } from '@/lib/newsletter/resolve';
 import { renderNewsletterEmail } from '@/lib/newsletter/email-template';
 import { getUpcomingNote } from '@/lib/newsletter/notes';
+import { renderIssueBodyForWeb } from '@/lib/newsletter/web';
 
 /**
  * POST /api/admin/newsletters/preview
@@ -13,12 +14,15 @@ import { getUpcomingNote } from '@/lib/newsletter/notes';
  * Resolve Liquid tags in editor HTML for a specific subscriber.
  * Used by the admin newsletter editor's live preview pane.
  *
- * Body: { html: string, subscriberId: string, newsletterNumber?: number, postscripts?: string[], slug?: string, oneOff?: boolean }
+ * Body: { html: string, subscriberId: string, newsletterNumber?: number, postscripts?: string[], slug?: string, oneOff?: boolean, leadMagnet?: boolean }
  *
  * `slug` is the slug as typed in the editor: with one, the preview shows the
  * automatic share line and {{share_url}} shares the issue's web page.
  * `oneOff` is the editor's "Send as" setting: a one-off is previewed, as it is
  * sent, without the Permission Slip masthead or the automatic library block.
+ * `leadMagnet` previews lead magnet `newsletterNumber` as the reader sees it at
+ * its address: the web rendering of the body (renderIssueBodyForWeb), with no
+ * email chrome, note, P.S. or share line.
  * Returns: { html: string, noteDate: string | null }
  *
  * The earliest note dated today or later is shown above the body (an issue being
@@ -37,7 +41,7 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json();
-  const { html, subscriberId, newsletterNumber, postscripts, slug, oneOff } = body as {
+  const { html, subscriberId, newsletterNumber, postscripts, slug, oneOff, leadMagnet } = body as {
     html?: string;
     subscriberId?: string;
     newsletterNumber?: number;
@@ -45,6 +49,7 @@ export async function POST(request: NextRequest) {
     /** The slug as typed in the editor (may be unsaved); decides the share link */
     slug?: string | null;
     oneOff?: boolean;
+    leadMagnet?: boolean;
   };
   const share = { slug: slug?.trim() || null, newsletterNumber: newsletterNumber ?? 0 };
 
@@ -61,6 +66,21 @@ export async function POST(request: NextRequest) {
   }
 
   const chart = subscriber.chart?.chart ? parseChartRecordForEmail(subscriber.chart) : null;
+
+  if (leadMagnet === true) {
+    const saved = newsletterNumber ? await getDbNewsletterIssueFull(newsletterNumber) : null;
+    if (!saved?.leadMagnet) {
+      return NextResponse.json({ error: 'Lead magnet not found' }, { status: 404 });
+    }
+    // The editor's unsaved body and slug, as the reader would see them
+    const webHtml = await renderIssueBodyForWeb({ ...saved, bodyHtml: html, slug: share.slug }, {
+      chart,
+      subscriberId,
+      firstName: subscriber.first_name,
+      lastName: subscriber.last_name ?? undefined,
+    });
+    return NextResponse.json({ html: webHtml, noteDate: null });
+  }
 
   // Load engagement data for newsletter conditionals (opened/sent checks)
   const engagementMap = await getNewsletterEngagement(subscriberId);
