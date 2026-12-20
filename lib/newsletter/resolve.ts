@@ -152,6 +152,8 @@ const contactProperties: Record<string, (chart: EmailChartData) => string> = {
   quality_conscious_name:      chart => chart.qualityConsciousName ?? '',
   quality_unconscious:         chart => chart.qualityUnconscious?.toString() ?? '',
   quality_unconscious_name:    chart => chart.qualityUnconsciousName ?? '',
+  conscious_mercury_trait:     chart => chart.consciousMercuryTrait ?? '',
+  throat_voices:               chart => chart.throatVoices.join(', '),
 };
 
 export default contactProperties;
@@ -641,6 +643,8 @@ export function buildLiquidContext(
     quality_conscious_name: chart.qualityConsciousName ?? '',
     quality_unconscious: chart.qualityUnconscious?.toString() ?? '',
     quality_unconscious_name: chart.qualityUnconsciousName ?? '',
+    conscious_mercury_trait: chart.consciousMercuryTrait ?? '',
+    throat_voices: chart.throatVoices.join(', '),
     ...milestoneValues(chart, asOf),
     ...milestoneDistances(chart, asOf),
     ...yearlyCycleValues(chart, asOf),
@@ -657,6 +661,19 @@ export function buildLiquidContext(
     defined_functions: chart.definedFunctions,
     undefined_functions: chart.undefinedFunctions,
     open_functions: chart.openFunctions,
+
+    // Strengths (defined channels) and the Throat, for conditions such as
+    // `{% if conscious_throat_connections contains "Willpower" %}`. Lists are
+    // exact-match: throat_voice_list contains "I know" doesn't match "I know I can try".
+    strengths: chart.strengths,
+    conscious_strengths: chart.consciousStrengths,
+    unconscious_strengths: chart.unconsciousStrengths,
+    throat_connections: chart.throatConnections,
+    conscious_throat_connections: chart.consciousThroatConnections,
+    unconscious_throat_connections: chart.unconsciousThroatConnections,
+    motors_to_throat: chart.motorsToThroat,
+    strength_themes: chart.strengthThemes,
+    throat_voice_list: chart.throatVoices,
 
     // Boolean flags
     isBuilder: chart.isGenerator,

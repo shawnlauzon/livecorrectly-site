@@ -26,6 +26,14 @@ import {
   type CenterStatus
 } from './constants';
 import hdChart from './index';
+import {
+  definedStrengths,
+  throatConnections,
+  motorsToThroat,
+  strengthThemes,
+  consciousMercuryTrait,
+  throatVoices,
+} from './channel-facts';
 import { hangingGateDescriptions } from '../../emails/content';
 
 /**
@@ -93,7 +101,29 @@ export interface EmailChartData {
   cycles: Cycles | null;
   /** Birth and Design times from the chart's meta (for the yearly cycle), or null if unknown */
   birthTime: BirthTime | null;
+  /** Names of the defined channels (Strengths), each once */
+  strengths: string[];
+  /** Strengths whose channel has a conscious activation on both gates */
+  consciousStrengths: string[];
+  /** Strengths that are not fully conscious */
+  unconsciousStrengths: string[];
+  /** Functions the Throat connects to through a defined channel, each once */
+  throatConnections: string[];
+  /** Throat connections through a conscious channel */
+  consciousThroatConnections: string[];
+  /** Throat connections through a channel that is not fully conscious */
+  unconsciousThroatConnections: string[];
+  /** Motor Functions reachable from the Throat */
+  motorsToThroat: string[];
+  /** Themes of the defined channels: Empowerment, Sharing, Support */
+  strengthThemes: string[];
+  /** Voices of every Throat gate the chart activates, in book order */
+  throatVoices: string[];
+  /** Trait of the conscious Mercury gate, null when none */
+  consciousMercuryTrait: string | null;
 }
+
+const unique = (items: string[]) => [...new Set(items)];
 
 /**
  * Parse a raw chart into flat values for email templates.
@@ -158,6 +188,9 @@ export function parseChartForEmail(chart: Chart, birthTime: BirthTime | null): E
     return { ...bridge, description };
   });
 
+  const strengths = definedStrengths(chart);
+  const connections = throatConnections(chart);
+
   return {
     type: types[typeIndex],
     isGenerator: typeIndex === 0 || typeIndex === 1,
@@ -199,6 +232,16 @@ export function parseChartForEmail(chart: Chart, birthTime: BirthTime | null): E
     bridgeDescriptions,
     cycles: chart.cycles ?? null,
     birthTime,
+    strengths: unique(strengths.map(s => s.name)),
+    consciousStrengths: unique(strengths.filter(s => s.conscious).map(s => s.name)),
+    unconsciousStrengths: unique(strengths.filter(s => !s.conscious).map(s => s.name)),
+    throatConnections: unique(connections.map(c => c.fn)),
+    consciousThroatConnections: unique(connections.filter(c => c.conscious).map(c => c.fn)),
+    unconsciousThroatConnections: unique(connections.filter(c => !c.conscious).map(c => c.fn)),
+    motorsToThroat: unique(motorsToThroat(chart)),
+    strengthThemes: unique(strengthThemes(chart)),
+    throatVoices: unique(throatVoices(chart)),
+    consciousMercuryTrait: consciousMercuryTrait(chart),
   };
 }
 
