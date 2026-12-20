@@ -38,7 +38,7 @@ describe("RESERVED_SLUGS", () => {
     const { segments, metadata } = topLevel(path.join(root, "app"));
     const publicFolders = fs
       .readdirSync(path.join(root, "public"), { withFileTypes: true })
-      .filter((e) => e.isDirectory())
+      .filter((e) => !e.name.startsWith(".") && (e.isDirectory() || !e.name.includes(".")))
       .map((e) => e.name);
     const config = fs.readFileSync(path.join(root, "next.config.ts"), "utf8");
     const configSources = [...config.matchAll(/source:\s*['"]\/([^/:'"]+)/g)].map((m) => m[1]);
