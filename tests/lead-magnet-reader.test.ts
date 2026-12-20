@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import fakeResponse from '@/public/fake-mmi-response.json';
 import { resolveLeadMagnetReader } from '@/lib/newsletter/lead-magnet-reader';
 import type { Subscriber } from '@/lib/types/subscriber';
@@ -96,5 +96,13 @@ describe('resolveLeadMagnetReader', () => {
   it('unsubscribed via cookie is still known', async () => {
     const sub = subscriber({ id: COOKIE_ID, email_status: 'unsubscribed' });
     expect(await resolveLeadMagnetReader({ linkId: null, rememberedId: COOKIE_ID }, store(sub))).not.toBeNull();
+  });
+
+  it('a stored chart that cannot be read → null, and logged', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const sub = subscriber({ chart: {} as ChartRecord });
+    expect(await resolveLeadMagnetReader({ linkId: LINK_ID, rememberedId: null }, store(sub))).toBeNull();
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
   });
 });

@@ -1,0 +1,51 @@
+/* A lead magnet's page. The reading layout (.page, .h1, .builtFor, .body)
+   comes from the newsletter issue page's module; these are the additions. */
+
+/* "Not you?" inside the name line (as on the newsletter index) */
+.notYou {
+  font: inherit;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--ink-soft);
+  background: none;
+  border: none;
+  padding: 0;
+  margin-left: 0.5rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.designLink {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--stone-line);
+}
+
+.designLink a {
+  color: var(--plum);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* ---- Landing view (unknown visitor) ---- */
+
+.pitch {
+  margin-bottom: 2rem;
+}
+
+.pitch p {
+  font-size: clamp(1.05rem, 1.6vw, 1.2rem);
+  line-height: 1.6;
+  color: var(--ink-soft);
+  margin-bottom: 1rem;
+}
+
+.alreadySignedUp {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--stone-line);
+  color: var(--ink-soft);
+}

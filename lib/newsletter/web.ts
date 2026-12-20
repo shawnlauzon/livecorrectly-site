@@ -77,16 +77,59 @@ function addHeadingIds(html: string): string {
 }
 
 /**
- * Render a RawNewsletterIssue for web display.
- * Returns null if the newsletter has no slug (email-only issue).
- *
- * Processing pipeline:
+ * The body of an issue (or lead magnet) for one web reader. Pipeline:
  * 1. Start from editor HTML (bodyHtml), unwrapped to its <body> contents
  * 2. Strip inline style attributes for clean web CSS
  * 3. Add heading IDs for anchor linking
- * 4. Resolve Liquid conditionals and output tags ({{ var | filter }})
- * 5. Resolve {{{contact.key}}} variables
- * 6. Extract thumbnail from original (unstyled-stripped) HTML
+ * 4. Resolve Liquid conditionals, output tags ({{ var | filter }}) and
+ *    {{{contact.key}}} variables
+ *
+ * `useSampleChart` renders against SAMPLE_CHART with chart values highlighted.
+ * `engagement` is loaded for the reader when not given (callers that also
+ * render the P.S. pass it, so it's read once).
+ */
+export async function renderIssueBodyForWeb(
+  raw: RawNewsletterIssue,
+  reader: WebReader,
+  options: { useSampleChart?: boolean; engagement?: EngagementData | null } = {},
+): Promise<string> {
+  const { useSampleChart = false } = options;
+  const engagement = options.engagement !== undefined ? options.engagement : await loadEngagement(reader);
+  let html = stripInlineStyles(extractBodyContent(raw.bodyHtml));
+  html = addHeadingIds(html);
+  return resolveNewsletterHtml(html, resolveOptions(raw, reader, useSampleChart, engagement));
+}
+
+/** Opened/sent data for engagement conditionals; null without a subscriber. */
+async function loadEngagement(reader: WebReader): Promise<EngagementData | null> {
+  if (!reader.subscriberId) return null;
+  return { newsletters: await getNewsletterEngagement(reader.subscriberId) };
+}
+
+function resolveOptions(
+  raw: RawNewsletterIssue,
+  reader: WebReader,
+  useSampleChart: boolean,
+  engagement: EngagementData | null,
+) {
+  const { chart, subscriberId, firstName, lastName } = reader;
+  return {
+    chart: useSampleChart ? SAMPLE_CHART : chart,
+    highlightChartValues: useSampleChart,
+    mode: 'web' as const,
+    firstName,
+    lastName,
+    subscriberId,
+    newsletterNumber: raw.number,
+    slug: raw.slug,
+    engagement,
+  };
+}
+
+/**
+ * Render a RawNewsletterIssue for web display: the body
+ * (renderIssueBodyForWeb), the postscripts and the thumbnail.
+ * Returns null if the newsletter has no slug (email-only issue).
  */
 async function renderForWeb(
   raw: RawNewsletterIssue,
@@ -96,32 +139,11 @@ async function renderForWeb(
   useSampleChart = false,
 ): Promise<WebNewsletter | null> {
   if (!raw.slug) return null;
-  const { chart, subscriberId, firstName, lastName } = reader;
 
   // Extract thumbnail from original editor HTML (before style stripping)
   const thumbnailUrl = extractFirstImageUrl(raw.bodyHtml);
 
-  // Load engagement data if we have a subscriber (for opened/sent conditionals)
-  let engagement: EngagementData | null = null;
-  if (subscriberId) {
-    const engagementMap = await getNewsletterEngagement(subscriberId);
-    engagement = { newsletters: engagementMap };
-  }
-
-  let html = stripInlineStyles(extractBodyContent(raw.bodyHtml));
-  html = addHeadingIds(html);
-
-  html = await resolveNewsletterHtml(html, {
-    chart: useSampleChart ? SAMPLE_CHART : chart,
-    highlightChartValues: useSampleChart,
-    mode: 'web',
-    firstName,
-    lastName,
-    subscriberId,
-    newsletterNumber: raw.number,
-    slug: raw.slug,
-    engagement,
-  });
+  const engagement = await loadEngagement(reader);
 
   return {
     slug: raw.slug,
@@ -133,18 +155,10 @@ async function renderForWeb(
     thumbnailUrl,
     publishedAt,
     published,
-    bodyHtml: html,
-    ps: await Promise.all(raw.rawPs.map(ps => resolveNewsletterHtml(ps, {
-      chart: useSampleChart ? SAMPLE_CHART : chart,
-      highlightChartValues: useSampleChart,
-      mode: 'web',
-      firstName,
-      lastName,
-      subscriberId,
-      newsletterNumber: raw.number,
-      slug: raw.slug,
-      engagement,
-    }))),
+    bodyHtml: await renderIssueBodyForWeb(raw, reader, { useSampleChart, engagement }),
+    ps: await Promise.all(raw.rawPs.map(ps =>
+      resolveNewsletterHtml(ps, resolveOptions(raw, reader, useSampleChart, engagement)),
+    )),
     usesSampleChart: useSampleChart,
   };
 }

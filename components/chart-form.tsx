@@ -45,6 +45,10 @@ async function generateChart(details: BirthDetails): Promise<ChartRecord> {
  * `page` is set on a landing page (/work, /design): the form shows the Austin
  * checkbox and records where the visitor came from (UTM values from the
  * address, read at submit time). `id` goes on the <form>, for links to it.
+ *
+ * `leadMagnet` is set on a lead magnet's landing view (/<slug>). Signing up
+ * there doesn't do anything different yet; the lead-magnet sign-up is still
+ * to be built.
  */
 export default function ChartForm({
   purchase,
@@ -54,6 +58,7 @@ export default function ChartForm({
   purchase?: { sessionId: string | null; offer?: { id: string; scheduleUrl: string } };
   page?: LandingPage;
   id?: string;
+  leadMagnet?: { slug: string; title: string };
 } = {}) {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);

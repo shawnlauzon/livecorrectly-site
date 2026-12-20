@@ -1,0 +1,208 @@
+// @vitest-environment happy-dom
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import * as React from 'react';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { renderToStaticMarkup } from 'react-dom/server';
+import fakeResponse from '@/public/fake-mmi-response.json';
+import type { RawNewsletterIssue } from '@/lib/newsletter/loader';
+import type { Subscriber } from '@/lib/types/subscriber';
+import type { ChartRecord } from '@/lib/types/chart';
+
+vi.mock('@/lib/db', () => ({
+  getLeadMagnetBySlug: vi.fn(),
+  getLeadMagnetByOldSlug: vi.fn(),
+  getSubscriberById: vi.fn(),
+  getNewsletterEngagement: vi.fn(),
+  getNewsletterSendDates: vi.fn(),
+}));
+vi.mock('@/lib/subscriber-cookie-server', () => ({ getRememberedSubscriberId: vi.fn() }));
+vi.mock('next/navigation', () => ({
+  notFound: vi.fn(() => {
+    throw new Error('NEXT_NOT_FOUND');
+  }),
+  permanentRedirect: vi.fn((url: string) => {
+    throw new Error(`NEXT_REDIRECT ${url}`);
+  }),
+}));
+vi.mock('@/lib/analytics', () => ({ track: vi.fn() }));
+// SiteNav is an async server component that reads cookies; renderToStaticMarkup can't render it.
+vi.mock('@/components/site-nav', () => ({ default: () => <header data-testid="nav" /> }));
+vi.mock('@/components/chart-form', () => ({
+  default: ({ leadMagnet }: { leadMagnet?: { slug: string; title: string } }) => (
+    <form data-testid="chart-form" data-lead-magnet={leadMagnet?.slug} data-title={leadMagnet?.title} />
+  ),
+}));
+
+import {
+  getLeadMagnetBySlug,
+  getLeadMagnetByOldSlug,
+  getSubscriberById,
+  getNewsletterEngagement,
+} from '@/lib/db';
+import { getRememberedSubscriberId } from '@/lib/subscriber-cookie-server';
+import { notFound, permanentRedirect } from 'next/navigation';
+import { track } from '@/lib/analytics';
+import LeadMagnetPage, { generateMetadata } from '@/app/(public)/[leadMagnet]/page';
+import LeadMagnetTracker from '@/components/lead-magnet/lead-magnet-tracker';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const ID = '11111111-1111-4111-8111-111111111111';
+
+const leadMagnet: RawNewsletterIssue = {
+  number: 2001,
+  newsletterId: 1,
+  subject: 'How you’re built to get clients',
+  preview: '',
+  slug: 'get-clients',
+  description: 'Your own way to get clients.',
+  oldSlugs: ['clients'],
+  rawPs: ['Never shown'],
+  bodyJson: {},
+  bodyHtml: "<p>Hello {{ first_name | default: 'there' }}, here is the secret body.</p>",
+  liquidSectionMap: null,
+  oneOff: false,
+  leadMagnet: true,
+  landingPitch: 'First pitch paragraph.\n\nSecond pitch paragraph.',
+  updatedAt: '2026-12-20T00:00:00.000Z',
+  createdAt: '2026-12-20T00:00:00.000Z',
+};
+
+function subscriber(overrides: Partial<Subscriber> = {}): Subscriber {
+  return {
+    id: ID,
+    first_name: 'Jane',
+    last_name: 'Doe',
+    email_status: 'active',
+    chart: fakeResponse as unknown as ChartRecord,
+    ...overrides,
+  } as Subscriber;
+}
+
+function props(slug: string, query: Record<string, string> = {}) {
+  return { params: Promise.resolve({ leadMagnet: slug }), searchParams: Promise.resolve(query) };
+}
+
+async function render(slug: string, query: Record<string, string> = {}) {
+  const div = document.createElement('div');
+  div.innerHTML = renderToStaticMarkup(await LeadMagnetPage(props(slug, query)));
+  return div;
+}
+
+beforeEach(() => {
+  vi.mocked(getLeadMagnetBySlug).mockReset().mockImplementation(async (slug) => (slug === 'get-clients' ? leadMagnet : null));
+  vi.mocked(getLeadMagnetByOldSlug).mockReset().mockImplementation(async (slug) => (slug === 'clients' ? leadMagnet : null));
+  vi.mocked(getSubscriberById).mockReset().mockResolvedValue(subscriber());
+  vi.mocked(getNewsletterEngagement).mockReset().mockResolvedValue(new Map());
+  vi.mocked(getRememberedSubscriberId).mockReset().mockResolvedValue(null);
+  vi.mocked(notFound).mockClear();
+  vi.mocked(permanentRedirect).mockClear();
+  vi.mocked(track).mockReset();
+});
+
+describe('lead magnet page', () => {
+  it('is not found when the slug is no lead magnet, current or old', async () => {
+    await expect(render('nothing-here')).rejects.toThrow('NEXT_NOT_FOUND');
+    expect(notFound).toHaveBeenCalled();
+  });
+
+  it('redirects an old slug to the current one, keeping the query', async () => {
+    await expect(render('clients', { s: ID, utm_source: 'livecorrectly' })).rejects.toThrow('NEXT_REDIRECT');
+    expect(permanentRedirect).toHaveBeenCalledWith(`/get-clients?s=${ID}&utm_source=livecorrectly`);
+  });
+
+  it('shows a reader from an emailed link their lead magnet, not the form', async () => {
+    const div = await render('get-clients', { s: ID });
+    const text = div.textContent!;
+    expect(div.querySelector('h1')!.textContent).toBe(leadMagnet.subject);
+    expect(text).toContain('for Jane Doe');
+    expect(text).toContain('Hello Jane, here is the secret body.');
+    expect(text).toContain('Not you?');
+    expect(div.querySelector(`a[href="/see-your-design/${ID}"]`)).not.toBeNull();
+    expect(div.querySelector('[data-testid="chart-form"]')).toBeNull();
+    expect(text).not.toContain(leadMagnet.landingPitch.split('\n')[0]);
+    expect(getSubscriberById).toHaveBeenCalledWith(ID);
+  });
+
+  it('leaves out the P.S. and the share line', async () => {
+    const text = (await render('get-clients', { s: ID })).textContent!;
+    expect(text).not.toContain('Never shown');
+    expect(text).not.toMatch(/share/i);
+  });
+
+  it('uses the first name alone when there is no last name', async () => {
+    vi.mocked(getSubscriberById).mockResolvedValue(subscriber({ last_name: null }));
+    const text = (await render('get-clients', { s: ID })).textContent!;
+    expect(text).toContain('for Jane');
+    expect(text).not.toContain('for Jane null');
+  });
+
+  it('shows a remembered browser the lead magnet', async () => {
+    vi.mocked(getRememberedSubscriberId).mockResolvedValue(ID);
+    const text = (await render('get-clients')).textContent!;
+    expect(text).toContain('Hello Jane, here is the secret body.');
+  });
+
+  it('ignores a malformed ?s= and falls back to the remembered browser', async () => {
+    const div = await render('get-clients', { s: 'not-an-id' });
+    expect(getSubscriberById).not.toHaveBeenCalled();
+    expect(div.querySelector('[data-testid="chart-form"]')).not.toBeNull();
+  });
+
+  it('shows an unknown visitor the pitch and the form, not the body', async () => {
+    const div = await render('get-clients');
+    const text = div.textContent!;
+    expect(div.querySelector('h1')!.textContent).toBe(leadMagnet.subject);
+    const paragraphs = [...div.querySelectorAll('p')].map((p) => p.textContent);
+    expect(paragraphs).toContain('First pitch paragraph.');
+    expect(paragraphs).toContain('Second pitch paragraph.');
+    const form = div.querySelector('[data-testid="chart-form"]')!;
+    expect(form.getAttribute('data-lead-magnet')).toBe('get-clients');
+    expect(form.getAttribute('data-title')).toBe(leadMagnet.subject);
+    expect(text).toContain('Already signed up?');
+    expect(text).not.toContain('secret body');
+    expect(text).not.toContain('Not you?');
+  });
+
+  it('treats a reader whose stored chart is malformed as unknown, and logs it', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(getSubscriberById).mockResolvedValue(subscriber({ chart: {} as ChartRecord }));
+    const div = await render('get-clients', { s: ID });
+    expect(div.querySelector('[data-testid="chart-form"]')).not.toBeNull();
+    expect(div.textContent).not.toContain('secret body');
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+});
+
+describe('lead magnet metadata', () => {
+  it('titles the page, describes it and points the canonical at its address', async () => {
+    const meta = await generateMetadata(props('get-clients'));
+    expect(meta.title).toBe(`${leadMagnet.subject} — Live Correctly`);
+    expect(meta.description).toBe(leadMagnet.description);
+    expect(meta.alternates?.canonical).toBe('https://www.livecorrectly.com/get-clients');
+  });
+
+  it('redirects an old slug like the page does', async () => {
+    await expect(generateMetadata(props('clients', { s: ID }))).rejects.toThrow('NEXT_REDIRECT');
+    expect(permanentRedirect).toHaveBeenCalledWith(`/get-clients?s=${ID}`);
+  });
+});
+
+describe('LeadMagnetTracker', () => {
+  let container: HTMLDivElement;
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+  });
+  afterEach(() => container.remove());
+
+  it('fires lead_magnet_view once, with the page and where the reader came from', () => {
+    const root = createRoot(container);
+    act(() => root.render(<LeadMagnetTracker page="get-clients" fromLink={false} />));
+    expect(track).toHaveBeenCalledTimes(1);
+    expect(track).toHaveBeenCalledWith('lead_magnet_view', { page: 'get-clients', source: 'remembered' });
+    act(() => root.unmount());
+  });
+});
