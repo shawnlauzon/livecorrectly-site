@@ -11,12 +11,16 @@ export function leadMagnetImage(image: string | undefined): string | undefined {
 }
 
 /**
- * The first sentence of a lead magnet's pitch, for its link preview: the
- * app's own text under the preview already shows the title, so the image
- * says something else. A first paragraph with no sentence end is used whole.
+ * The first paragraph of a lead magnet's pitch, for the plain address's link
+ * preview, split after its first sentence: the image shows the first sentence
+ * large and the rest smaller. The app's own text under the preview already
+ * shows the title, so the image says something else. Blank lines separate
+ * paragraphs; a paragraph with no sentence end is all first sentence.
  */
-export function pitchFirstSentence(pitch: string | undefined): string | undefined {
+export function pitchPreviewLines(pitch: string | undefined): { lead: string; rest?: string } | undefined {
   const paragraph = pitch?.trim().split(/\n\s*\n/)[0]?.trim();
   if (!paragraph) return undefined;
-  return paragraph.match(/^[\s\S]*?[.!?…]+["'”’)]*(?=\s|$)/)?.[0] ?? paragraph;
+  const lead = paragraph.match(/^[\s\S]*?[.!?…]+["'”’)]*(?=\s|$)/)?.[0] ?? paragraph;
+  const rest = paragraph.slice(lead.length).trim();
+  return rest ? { lead, rest } : { lead };
 }

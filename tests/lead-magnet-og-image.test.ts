@@ -6,7 +6,7 @@ import fakeResponse from '@/public/fake-mmi-response.json';
 vi.mock('@/lib/db', () => ({ getLeadMagnetBySlug: vi.fn(), getSubscriberById: vi.fn() }));
 vi.mock('@/lib/og-image', () => ({
   OG_SIZE: { width: 1200, height: 627 },
-  renderOgImage: vi.fn(async (heading: string, options?: { forName?: string; photo?: string }) =>
+  renderOgImage: vi.fn(async (heading: string, options?: { subheading?: string; forName?: string; photo?: string }) =>
     new Response(JSON.stringify({ heading, ...options }))),
 }));
 
@@ -56,13 +56,18 @@ describe("a lead magnet's link-preview image", () => {
     expect(await get()).toEqual({ heading: 'Your guide' });
   });
 
-  it("shows the pitch's first sentence in place of the title, which the preview's text already shows", async () => {
-    withMetadata({ landingPitch: 'You\'ve read all the books. Tried posting every day?\n\nThat\'s what this guide tells you.' });
-    expect(await get(`?s=${ID}`)).toEqual({ heading: 'You\'ve read all the books.', forName: 'Jane Doe' });
-    withMetadata({ landingPitch: 'How do you know what works for you?  Read on.' });
+  it("shows the pitch's first paragraph in place of the title, which the preview's text already shows: its first sentence large, the rest smaller", async () => {
+    withMetadata({ landingPitch: 'You\'ve read all the books. Tried posting? Every day?\n\nThat\'s what this guide tells you.' });
+    expect(await get()).toEqual({ heading: 'You\'ve read all the books.', subheading: 'Tried posting? Every day?' });
+    withMetadata({ landingPitch: 'How do you know what works for you?\n\nRead on.' });
     expect(await get()).toEqual({ heading: 'How do you know what works for you?' });
-    withMetadata({ landingPitch: 'One line without a full stop\n\nSecond paragraph.' });
+    withMetadata({ landingPitch: 'One line without a full stop' });
     expect(await get()).toEqual({ heading: 'One line without a full stop' });
+  });
+
+  it("keeps the title on a reader's own link, with their name under it", async () => {
+    withMetadata({ landingPitch: 'You\'ve read all the books.' });
+    expect(await get(`?s=${ID}`)).toEqual({ heading: 'Your guide', forName: 'Jane Doe' });
   });
 
   it('is not found for a slug that is no lead magnet', async () => {

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getLeadMagnetBySlug, getSubscriberById } from '@/lib/db';
 import { renderOgImage } from '@/lib/og-image';
-import { leadMagnetImage, pitchFirstSentence } from '@/lib/newsletter/lead-magnet-image';
+import { leadMagnetImage, pitchPreviewLines } from '@/lib/newsletter/lead-magnet-image';
 import { resolveLeadMagnetReader } from '@/lib/newsletter/lead-magnet-reader';
 import { isSubscriberId } from '@/lib/subscriber-cookie';
 
@@ -11,11 +11,11 @@ export const dynamic = 'force-dynamic';
 /**
  * GET /api/lead-magnet-image/<slug>[?s=<subscriber id>]
  *
- * A lead magnet's link-preview image: the first sentence of its pitch (the
- * title when it has none: apps print the title under the image anyway), its
- * image beside it when it has one, and on a reader's own link (`?s=`) "for <name>", the name the page
- * shows under its title. A file-based opengraph-image can't do that: it never
- * sees the page's query. The page's metadata points here (generateMetadata).
+ * A lead magnet's link-preview image, with its image beside the text when it
+ * has one. On a reader's own link (`?s=`): the title and "for <name>", as the
+ * page shows them. Otherwise the first paragraph of its pitch, its first
+ * sentence large and the rest smaller (the title when it has none), since apps print the title under the image anyway. A
+ * file-based opengraph-image can't do that: it never sees the page's query. The page's metadata points here (generateMetadata).
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const leadMagnet = await getLeadMagnetBySlug((await params).slug);
@@ -27,7 +27,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     : null;
 
   const photo = leadMagnetImage(leadMagnet.metadata.image);
-  return renderOgImage(pitchFirstSentence(leadMagnet.metadata.landingPitch) ?? leadMagnet.subject, {
+  const pitch = reader ? undefined : pitchPreviewLines(leadMagnet.metadata.landingPitch);
+  return renderOgImage(pitch?.lead ?? leadMagnet.subject, {
+    ...(pitch?.rest ? { subheading: pitch.rest } : {}),
     ...(reader ? { forName: reader.name } : {}),
     ...(photo ? { photo } : {}),
   });
