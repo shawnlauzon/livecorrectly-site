@@ -1,7 +1,7 @@
 import { Liquid } from 'liquidjs';
 import type { EmailChartData } from '@/lib/hd-chart/parse-for-email';
 import { functionToCenterIndex, shortCareerType } from '@/lib/hd-chart/constants';
-import { DAYS_PER_MONTH, DAYS_PER_YEAR, formatDuration, getNearestLargeCycle } from '@/lib/returns';
+import { DAYS_PER_MONTH, DAYS_PER_YEAR, formatApproxDuration, formatDuration, getNearestLargeCycle, getNextLargeCycle } from '@/lib/returns';
 import { getYearlyCycle } from '@/lib/yearly-cycle';
 import { ageGroup } from '@/lib/hd-chart/client-facts';
 import type { LiquidSectionMap } from './loader';
@@ -63,11 +63,15 @@ function topShadowFunction(chart: EmailChartData): string {
  * The nearest milestone as of `asOf`: the next one once it is 3.5 years away
  * or less, otherwise the one just passed (see getNearestLargeCycle). Its BG5
  * name ("30 Year"), whether it is "upcoming" or "past", and the time until or
- * since it. Every chart with cycle dates has one.
+ * since it. Every chart with cycle dates has one. Also the approximate time
+ * until the next milestone (the first still ahead; none once all have passed).
  */
 function milestoneValues(chart: EmailChartData, asOf: Date) {
   const nearest = getNearestLargeCycle(chart.cycles, asOf);
+  // The next milestone is the first still ahead, however far: not always the nearest
+  const next = getNextLargeCycle(chart.cycles, asOf);
   return {
+    time_to_next_milestone_approx: next ? formatApproxDuration(next.date, asOf) : '',
     nearest_milestone: nearest?.bg5Name ?? '',
     nearest_milestone_timing: nearest ? (nearest.date > asOf ? 'upcoming' : 'past') : '',
     time_to_nearest_milestone: nearest ? formatDuration(nearest.date, asOf) : '',
@@ -117,6 +121,7 @@ export const TIME_DEPENDENT_VARS = new Set([
   'nearest_milestone',
   'nearest_milestone_timing',
   'time_to_nearest_milestone',
+  'time_to_next_milestone_approx',
   'nearest_milestone_days',
   'nearest_milestone_months',
   'nearest_milestone_years',

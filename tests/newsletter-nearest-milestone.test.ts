@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { resolveLiquid, buildContactPropertyValues } from '@/lib/newsletter/resolve';
 import { parseChartRecordForEmail } from '@/lib/hd-chart/parse-for-email';
-import { getNearestLargeCycle, LARGE_CYCLES } from '@/lib/returns';
+import { getNearestLargeCycle, getNextLargeCycle, LARGE_CYCLES } from '@/lib/returns';
 import type { ChartRecord, Cycles } from '@/lib/types/chart';
 import { EMAIL_FIELDS } from '@/lib/newsletter/email-fields';
 import shawnsChartData from './fixtures/shawns-chart.json';
@@ -111,5 +111,44 @@ describe('nearest milestone fields in the editor', () => {
 
   it('offer the time to the nearest milestone', () => {
     expect(field('time_to_nearest_milestone')).toBeDefined();
+    expect(field('time_to_next_milestone_approx')?.label).toBe('Time to Next Milestone (approx.)');
+    expect(field('time_to_nearest_milestone_approx')).toBeUndefined();
+  });
+});
+
+describe('the next milestone', () => {
+  const cycles: Cycles = {
+    saturn: '2003-05-28T08:26:13Z',
+    uranus: '2016-01-01T00:00:00Z',
+    chiron: '2030-05-01T00:00:00Z', // ~3.6 years ahead: not the nearest, still the next
+    secondSaturn: '2040-01-01T00:00:00Z',
+  };
+
+  it('is the first one still ahead, however far away', () => {
+    expect(getNextLargeCycle(cycles, NOW)?.bg5Name).toBe('50 Year');
+    expect(getNearestLargeCycle(cycles, NOW)?.bg5Name).toBe('40 Year');
+  });
+
+  it('is null once every milestone has passed, or with no cycles', () => {
+    const old = { ...cycles, chiron: '2010-01-01T00:00:00Z', secondSaturn: '2020-01-01T00:00:00Z' };
+    expect(getNextLargeCycle(old, NOW)).toBeNull();
+    expect(getNextLargeCycle(undefined, NOW)).toBeNull();
+  });
+
+  describe('approximate time to it', () => {
+    beforeEach(() => { vi.useFakeTimers(); });
+    afterEach(() => { vi.useRealTimers(); });
+
+    it('is the time until the next one, even when the nearest is past', async () => {
+      vi.setSystemTime(NOW); // Chiron Return (past) is nearest; Second Saturn Return 2032-07-07 is next
+      expect(await resolveLiquid('{{ time_to_next_milestone_approx }}', { chart })).toBe('just under 6 years');
+      vi.setSystemTime(new Date('2029-06-01T00:00:00Z'));
+      expect(await resolveLiquid('{{ time_to_next_milestone_approx }}', { chart })).toBe('just over 3 years');
+    });
+
+    it('is blank once every milestone has passed', async () => {
+      vi.setSystemTime(new Date('2033-01-01T00:00:00Z'));
+      expect(await resolveLiquid('{{ time_to_next_milestone_approx }}', { chart })).toBe('');
+    });
   });
 });

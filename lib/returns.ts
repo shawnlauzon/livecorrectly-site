@@ -88,6 +88,13 @@ export function getNearbyLargeCycles(
     .sort((a, b) => a.date.getTime() - b.date.getTime());
 }
 
+/** The first large cycle after `now`, however far off; null once every one has passed (or with no cycle dates). */
+export function getNextLargeCycle(cycles: Cycles | null | undefined, now: Date = new Date()): CycleDate | null {
+  return getCycleDates(cycles)
+    .sort((a, b) => a.date.getTime() - b.date.getTime())
+    .find(({ date }) => date > now) ?? null;
+}
+
 /**
  * The large cycle a person is "in": the next one once it is `months` away or
  * less, otherwise the most recent past one. Before the first cycle that is the
@@ -142,6 +149,52 @@ export function formatDuration(date: Date, now: Date = new Date()): string {
   if (years > 0) parts.push(`${years} ${years === 1 ? 'year' : 'years'}`);
   if (months > 0) parts.push(`${months} ${months === 1 ? 'month' : 'months'}`);
   return parts.join(', ');
+}
+
+/** From this share of a month (about 26 days) the approximate time is in months, and of a year (about 10 months) in years */
+const APPROX_SCALE_FROM = 0.85;
+/** Within this share of a unit of the rounded amount it's "about"; further off, "just under" or "just over" */
+const APPROX_ABOUT_WITHIN = 0.05;
+
+function approxYears(years: number): string {
+  const whole = Math.floor(years);
+  const half = years % 1 !== 0;
+  if (whole === 1) return half ? 'a year and a half' : 'a year';
+  return half ? `${whole} and a half years` : `${whole} years`;
+}
+
+/**
+ * The time between now and `date` on one scale, with a modifier: "12 days",
+ * "just under a month", "about 5 months", "just under a year",
+ * "about a year and a half", "just over 3 years". Either direction; '' when
+ * under half a day. Days are exact. Months round to the nearest month and
+ * years to the nearest half year; "about" when within 5% of a unit of that,
+ * otherwise "just under" or "just over".
+ */
+export function formatApproxDuration(date: Date, now: Date = new Date()): string {
+  const days = Math.abs(date.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
+  const years = days / DAYS_PER_YEAR;
+  const months = days / DAYS_PER_MONTH;
+
+  let amount: number;
+  let rounded: number;
+  let words: string;
+  if (years >= APPROX_SCALE_FROM) {
+    amount = years;
+    rounded = Math.round(years * 2) / 2;
+    words = approxYears(rounded);
+  } else if (months >= APPROX_SCALE_FROM) {
+    amount = months;
+    rounded = Math.round(months);
+    words = rounded === 1 ? 'a month' : `${rounded} months`;
+  } else {
+    const wholeDays = Math.round(days);
+    return wholeDays > 0 ? `${wholeDays} ${wholeDays === 1 ? 'day' : 'days'}` : '';
+  }
+
+  const off = amount - rounded;
+  const modifier = Math.abs(off) <= APPROX_ABOUT_WITHIN ? 'about' : off < 0 ? 'just under' : 'just over';
+  return `${modifier} ${words}`;
 }
 
 /** "in 1 year, 2 months" / "3 months ago" / "today". */

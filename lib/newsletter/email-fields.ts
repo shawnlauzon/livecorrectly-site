@@ -112,6 +112,7 @@ export const EMAIL_FIELDS: EmailField[] = [
   { key: 'nearest_milestone', label: 'Nearest Milestone', values: LARGE_CYCLES.map(c => c.bg5Name) },
   { key: 'nearest_milestone_timing', label: 'Nearest Milestone Timing', values: ['upcoming', 'past'] },
   { key: 'time_to_nearest_milestone', label: 'Time to Nearest Milestone' },
+  { key: 'time_to_next_milestone_approx', label: 'Time to Next Milestone (approx.)' },
   { key: 'yearly_cycle', label: 'Yearly Cycle', values: Object.values(YEARLY_CYCLE_PHASES) },
   { key: 'time_from_birthday', label: 'Time to or from Birthday' },
   { key: 'conscious_mercury_trait', label: 'Conscious Mercury Trait', values: MERCURY_TRAIT_NAMES },
@@ -138,6 +139,8 @@ export const EMAIL_FIELDS: EmailField[] = [
  * (their list twins, e.g. Circuits / Top Shadows, are the conditions).
  */
 export const TEXT_ONLY_FIELDS: ReadonlySet<string> = new Set([
+  // Text only: conditions on milestone timing use Time to Nearest Milestone (an amount of days, months or years)
+  'time_to_next_milestone_approx',
   'throat_voices',
   'conscious_mercury_gate',
   'strength_names',

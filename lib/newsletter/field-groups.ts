@@ -41,7 +41,7 @@ export const FIELD_GROUPS: readonly FieldGroup[] = [
   {
     label: 'Timing',
     keys: [
-      'nearest_milestone', 'nearest_milestone_timing', 'time_to_nearest_milestone', 'yearly_cycle',
+      'nearest_milestone', 'nearest_milestone_timing', 'time_to_nearest_milestone', 'time_to_next_milestone_approx', 'yearly_cycle',
       'time_from_birthday', 'age_group',
     ],
   },

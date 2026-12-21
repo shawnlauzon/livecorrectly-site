@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { ChartRecord } from '@/lib/types/chart';
 import {
+  formatApproxDuration,
   formatDuration,
   formatRelativeDate,
   formatReturnDate,
@@ -122,5 +123,38 @@ describe('formatDuration', () => {
 
   it('counts days under a month', () => {
     expect(formatDuration(new Date('2026-10-30T12:00:00Z'), NOW)).toBe('28 days');
+  });
+});
+
+describe('formatApproxDuration', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const inDays = (days: number) => new Date(NOW.getTime() + days * DAY);
+  const approx = (days: number) => formatApproxDuration(inDays(days), NOW);
+
+  it('counts days exactly under about a month, either direction', () => {
+    expect(approx(1)).toBe('1 day');
+    expect(approx(12)).toBe('12 days');
+    expect(approx(-12)).toBe('12 days');
+    expect(approx(25)).toBe('25 days');
+    expect(approx(0.2)).toBe('');
+  });
+
+  it('uses months from about 26 days, with one modifier', () => {
+    expect(approx(26)).toBe('just under a month');
+    expect(approx(30)).toBe('about a month');
+    expect(approx(140)).toBe('just under 5 months');
+    expect(approx(152)).toBe('about 5 months');
+    expect(approx(310)).toBe('just over 10 months');
+  });
+
+  it('uses years, with halves, from about 10 months', () => {
+    expect(approx(312)).toBe('just under a year');
+    expect(approx(335)).toBe('just under a year');
+    expect(approx(365)).toBe('about a year');
+    expect(approx(396)).toBe('just over a year');
+    expect(approx(548)).toBe('about a year and a half');
+    expect(approx(883)).toBe('just under 2 and a half years');
+    expect(approx(1132)).toBe('just over 3 years');
+    expect(approx(-1132)).toBe('just over 3 years');
   });
 });
