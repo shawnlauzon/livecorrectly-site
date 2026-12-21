@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback, Suspense } from 'react';
-import { ArrowDown, ArrowUp, Check, Copy, Eye, Moon, RefreshCw, Save, X } from 'lucide-react';
+import { useState, useEffect, useCallback, useMemo, Suspense } from 'react';
+import { ArrowDown, ArrowUp, Check, Copy, Eye, Magnet, Moon, RefreshCw, Save, X } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { Subscriber } from '@/lib/types/subscriber';
@@ -11,6 +11,8 @@ import { innerAuthorityTypes, careerDesigns } from '@/lib/hd-chart/constants';
 import { ChartLightbox } from '@/components/admin/chart-lightbox';
 import { LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { formatUnsubFrom } from './utils';
+import { attractClientsTitle } from '@/lib/hd-chart/client-facts';
+import { attractClientsHref } from '@/lib/newsletter/lead-magnet';
 import { formatRelativeDate, formatReturnDate, getNearbyLargeCycles, getUpcomingSolarReturn, LARGE_CYCLE_WINDOW_MONTHS, LARGE_CYCLES, SOLAR_WINDOW_MONTHS } from '@/lib/returns';
 import styles from './admin.module.css';
 import { clearAdminPassword, getAdminPassword, setAdminPassword } from '@/lib/admin-client-auth';
@@ -1082,6 +1084,23 @@ function AdminPageContent() {
 
   const closeLightbox = useCallback(() => setLightboxChart(null), []);
 
+  // Each reader's attract-clients title, for the Magnet link's tooltip
+  const attractTitles = useMemo(() => {
+    const titles: Record<string, string> = {};
+    for (const s of subscribers) {
+      if (!s.chart?.chart) continue;
+      try {
+        titles[s.id] = attractClientsTitle(s.chart.chart);
+      } catch (error) {
+        // One unreadable stored chart must not break the list: the link stays,
+        // with a plain tooltip, and the error is logged for a look later.
+        console.error(`Attract-clients title failed for subscriber ${s.id}`, error);
+        titles[s.id] = 'Attract clients page';
+      }
+    }
+    return titles;
+  }, [subscribers]);
+
   const handleViewChart = (chart: Chart, e: React.MouseEvent) => {
     e.stopPropagation(); // Prevent row click
     setLightboxChart(chart);
@@ -1335,6 +1354,9 @@ function AdminPageContent() {
           {subscribers.length} registered · {subscribers.filter(s => s.email_status === 'active').length} subscribed{' \u00b7 '}
           <Link href="/admin/newsletters" style={{ color: 'var(--grape)' }}>
             Newsletters
+          </Link>{' \u00b7 '}
+          <Link href="/admin/lead-magnets" style={{ color: 'var(--grape)' }}>
+            Lead magnets
           </Link>
         </p>
       </div>
@@ -1511,6 +1533,19 @@ function AdminPageContent() {
                         >
                           <Eye size={16} aria-hidden="true" />
                         </button>
+                    )}
+                    {subscriber.chart?.chart && (
+                        <a
+                          href={attractClientsHref(subscriber.id)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          title={attractTitles[subscriber.id]}
+                          aria-label={`Attract clients page for ${subscriber.first_name}`}
+                          style={{ padding: '4px', display: 'flex', alignItems: 'center', opacity: 0.6, color: 'inherit' }}
+                        >
+                          <Magnet size={16} aria-hidden="true" />
+                        </a>
                     )}
                     {freshCharts[subscriber.id] ? (
                       <button

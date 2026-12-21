@@ -4,7 +4,7 @@
 /** A gate activation with its mode */
 export interface ChartGate {
   gate: number;
-  /** 0 = personality only, 1 = design only, 2 = both */
+  /** 0 = design only, 1 = personality only, 2 = both (one person's chart; a connection chart differs) */
   mode: number;
 }
 

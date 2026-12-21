@@ -58,7 +58,7 @@ describe('signupFieldsFromBody', () => {
     expect(signupFieldsFromBody({ page: 42 })).toBeNull();
   });
   it('accepts a lead magnet slug as the page', () => {
-    expect(signupFieldsFromBody({ page: 'get-clients' })?.page).toBe('get-clients');
+    expect(signupFieldsFromBody({ page: 'attract-clients' })?.page).toBe('attract-clients');
   });
   it('rejects a page that is not a slug', () => {
     expect(signupFieldsFromBody({ page: 'Get Clients' })).toBeNull();

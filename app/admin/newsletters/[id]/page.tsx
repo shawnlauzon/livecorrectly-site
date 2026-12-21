@@ -8,7 +8,6 @@ import styles from '../../admin.module.css';
 import type { ScheduleStepId, ScheduleEvent, ScheduleCompleteEvent } from '@/lib/types/schedule-progress';
 import { clearAdminPassword, getAdminPassword } from '@/lib/admin-client-auth';
 import { ONE_OFF_NUMBER_BASE } from '@/lib/newsletter/one-off';
-import { LeadMagnetsSection } from './lead-magnets-section';
 
 /** All pipeline steps in display order. */
 const SCHEDULE_STEPS: { id: ScheduleStepId; label: string }[] = [
@@ -2325,8 +2324,6 @@ export default function AdminNewsletterDetailPage() {
       {newsletters.length === 0 && (
         <div className={styles.empty}>No newsletters found</div>
       )}
-
-      <LeadMagnetsSection publicationId={id} />
 
       {/* Schedule progress modal */}
       {scheduleProgress && (

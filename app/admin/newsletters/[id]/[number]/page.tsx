@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import type { LeadMagnetMetadata } from '@/lib/newsletter/lead-magnet';
 import { Maximize, Minimize, Save, X } from 'lucide-react';
 import { useRouter, useParams } from 'next/navigation';
 import NextLink from 'next/link';
-import { Extension, InputRule, type Content, type Editor, type JSONContent } from '@tiptap/core';
+import { type Content, type Editor, type JSONContent } from '@tiptap/core';
 import { PluginKey } from '@tiptap/pm/state';
 import { EditorProvider, useCurrentEditor } from '@tiptap/react';
 import { Placeholder } from '@tiptap/extension-placeholder';
@@ -13,7 +14,7 @@ import { EmailTheming, useEditorImage, imageSlashCommand } from '@react-email/ed
 import { BubbleMenu, SlashCommand, defaultSlashCommands } from '@react-email/editor/ui';
 import { composeReactEmail } from '@react-email/editor/core';
 import { toast, Toaster } from 'sonner';
-import { EmailNewsletter } from '@/components/admin/email-newsletter';
+import { PreviewBody } from './preview-body';
 import { LinkBubble, TextBubbleMenu } from './link-bubble';
 import { RelativeLink } from './relative-link';
 import '@react-email/editor/themes/default.css';
@@ -23,12 +24,18 @@ import { validateButtonHref } from './link-href';
 import { EMAIL_BODY_FONT_SIZE } from '@/lib/email/fonts';
 import adminStyles from '../../../admin.module.css';
 import { VariableNode, VariableEditForm, VARIABLE } from './variable-node';
-import { ConditionalBlockNode, ConditionalBranchNode, ConditionalKeymap, IF_THEN_ELSE, DEFAULT_CONDITION } from './conditional-node';
+import { InlineConditionNode, InlineConditionEditForm } from './inline-condition-node';
+import { BraceShortcuts } from './brace-shortcuts';
+import { convertInlineLiquidInDoc } from './liquid-paste';
+import { ConditionalBlockNode, ConditionalBranchNode, ConditionalKeymap, IF_THEN_ELSE } from './conditional-node';
 import { LiquidClipboard } from './liquid-paste-extension';
 import { NEWSLETTER_LIBRARY } from './library-block-command';
 import { SHARE_LINK } from './share-link-command';
 import { JustForYouNode, JUST_FOR_YOU_COMMAND } from './just-for-you-node';
+import { OneParagraphNode, ONE_PARAGRAPH_COMMAND } from './one-paragraph-node';
+import { joinOneParagraphs } from '@/lib/newsletter/one-paragraph';
 import { useFocusMode } from './focus-mode';
+import { adminEditorRedirect, LEAD_MAGNETS_ADMIN_PATH } from '@/lib/newsletter/lead-magnet';
 import { elementSide, syncScroll } from './scroll-sync';
 import { uploadNewsletterImage } from './upload-image-client';
 import { PostscriptImageButton, type PostscriptSelection } from './postscript-image-button';
@@ -64,8 +71,8 @@ interface NewsletterData {
   oneOff: boolean;
   /** A lead magnet: shown at its own address, never sent (see lib/newsletter/lead-magnet.ts) */
   leadMagnet: boolean;
-  /** A lead magnet's landing pitch, shown to visitors who aren't signed up */
-  landingPitch: string;
+  /** Settings only some issues use: a lead magnet's landing pitch and button wording */
+  metadata: LeadMagnetMetadata;
   updatedAt: string;
   createdAt: string;
 }
@@ -90,7 +97,8 @@ function RefBridge({
   React.useImperativeHandle(editorRef, () => ({
     getEmailHTML: async () => {
       if (!editor) return '';
-      return (await composeReactEmail({ editor })).html;
+      // Saved and previewed HTML: a One paragraph block is already one paragraph
+      return joinOneParagraphs((await composeReactEmail({ editor })).html);
     },
     getJSON: () => editor?.getJSON() ?? { type: 'doc', content: [] },
   }), [editor]);
@@ -105,41 +113,8 @@ function RefBridge({
   return null;
 }
 
-// {{ → insert Variable node, {% → insert Conditional node
-const BraceShortcuts = Extension.create({
-  name: 'braceShortcuts',
-  addInputRules() {
-    return [
-      new InputRule({
-        find: /\{\{$/,
-        handler: ({ chain, range }) => {
-          chain()
-            .deleteRange(range)
-            .insertContent({ type: 'variableNode', attrs: {} })
-            .setNodeSelection(range.from)
-            .run();
-        },
-      }),
-      new InputRule({
-        find: /\{%$/,
-        handler: ({ chain, range }) => {
-          chain()
-            .deleteRange(range)
-            .insertContent({
-              type: 'conditionalBlock',
-              content: [
-                { type: 'conditionalBranch', attrs: { branchType: 'if', condition: DEFAULT_CONDITION }, content: [{ type: 'paragraph' }] },
-                { type: 'conditionalBranch', attrs: { branchType: 'else', condition: '' }, content: [{ type: 'paragraph' }] },
-              ],
-            })
-            .run();
-        },
-      }),
-    ];
-  },
-});
-
 const variableBubblePluginKey = new PluginKey('variableBubbleMenu');
+const inlineConditionBubblePluginKey = new PluginKey('inlineConditionBubbleMenu');
 
 /**
  * Walk a TipTap JSON tree and collect hrefs that have `data-relative: "true"`.
@@ -183,7 +158,7 @@ function injectRelativeAttrs(html: string, json: JSONContent): string {
 }
 
 const slashCommandItems = orderForSlashMenu([
-  ...defaultSlashCommands, imageSlashCommand, VARIABLE, IF_THEN_ELSE, JUST_FOR_YOU_COMMAND, NEWSLETTER_LIBRARY, SHARE_LINK,
+  ...defaultSlashCommands, imageSlashCommand, VARIABLE, IF_THEN_ELSE, JUST_FOR_YOU_COMMAND, ONE_PARAGRAPH_COMMAND, NEWSLETTER_LIBRARY, SHARE_LINK,
 ]);
 
 
@@ -197,7 +172,7 @@ function EditorPanel({
   description,
   postscripts,
   leadMagnet,
-  landingPitch,
+  metadata,
   dirty,
   setDirty,
   editorRef,
@@ -223,9 +198,9 @@ function EditorPanel({
   slug: string;
   description: string;
   postscripts: string[];
-  /** A lead magnet saves its landing pitch and has no postscripts */
+  /** A lead magnet saves its metadata (landing pitch, button wording) and has no postscripts */
   leadMagnet: boolean;
-  landingPitch: string;
+  metadata: LeadMagnetMetadata;
   dirty: boolean;
   setDirty: (d: boolean) => void;
   editorRef: React.RefObject<EditorHandle | null>;
@@ -281,12 +256,14 @@ function EditorPanel({
     }),
     imageExtension,
     VariableNode,
+    InlineConditionNode,
     ContentBlockNode,
     ContentBlockTrigger,
     ConditionalBlockNode,
     ConditionalBranchNode,
     ConditionalKeymap,
     JustForYouNode,
+    OneParagraphNode,
     BraceShortcuts,
     LiquidClipboard,
   ], [imageExtension]);
@@ -321,7 +298,7 @@ function EditorPanel({
           preview: preview || undefined,
           slug: slug.trim() || null,
           description: description || undefined,
-          ...(leadMagnet ? { landingPitch } : { postscripts }),
+          ...(leadMagnet ? { metadata } : { postscripts }),
           // After a conflict, saving again is an explicit overwrite (see banner),
           // so skip the stale-version check that would just 409 again.
           expectedUpdatedAt: conflictedRef.current ? undefined : updatedAt,
@@ -360,7 +337,7 @@ function EditorPanel({
       savingRef.current = false;
       setSaving(false);
     }
-  }, [editorRef, num, subject, preview, slug, description, postscripts, leadMagnet, landingPitch, setDirty, updatedAt, setUpdatedAt, createdAt, onConflict, onConflictResolved, onMoved]);
+  }, [editorRef, num, subject, preview, slug, description, postscripts, leadMagnet, metadata, setDirty, updatedAt, setUpdatedAt, createdAt, onConflict, onConflictResolved, onMoved]);
 
   // Auto-save every 30 seconds when dirty
   const dirtyRef = useRef(dirty);
@@ -484,6 +461,14 @@ function EditorPanel({
             placement="bottom"
           >
             <VariableEditForm />
+          </BubbleMenu>
+          <BubbleMenu
+            pluginKey={inlineConditionBubblePluginKey}
+            trigger={({ editor: e }: { editor: Editor }) =>
+              e.isActive('inlineCondition', { tagType: 'if' }) || e.isActive('inlineCondition', { tagType: 'elsif' })}
+            placement="bottom"
+          >
+            <InlineConditionEditForm />
           </BubbleMenu>
           <SlashCommand items={slashCommandItems} filterItems={filterSlashItems} />
         </EditorProvider>
@@ -689,7 +674,7 @@ function PreviewPane({
           // Lightbox links open as on the web issue page, instead of the
           // image replacing the editor (and its unsaved changes)
           <LightboxLinks imageHosts={browserImageHosts(window.location.origin)}>
-            <EmailNewsletter html={previewHtml} />
+            <PreviewBody html={previewHtml} leadMagnet={leadMagnet} />
           </LightboxLinks>
         )}
       </div>
@@ -724,7 +709,7 @@ export default function NewsletterEditorPage() {
   const postscriptInputs = useRef<(HTMLInputElement | null)[]>([]);
   const [oneOff, setOneOff] = useState(false);
   const [leadMagnet, setLeadMagnet] = useState(false);
-  const [landingPitch, setLandingPitch] = useState('');
+  const [metadata, setMetadata] = useState<LeadMagnetMetadata>({});
   const [changingKind, setChangingKind] = useState(false);
 
   // Editor content — set once after load
@@ -780,12 +765,24 @@ export default function NewsletterEditorPage() {
       setPostscripts(json.postscripts ?? []);
       setOneOff(json.oneOff);
       setLeadMagnet(json.leadMagnet);
-      setLandingPitch(json.landingPitch ?? '');
+      // A lead magnet lives at /admin/lead-magnets/<number>, an issue under its newsletter
+      const redirect = adminEditorRedirect({
+        leadMagnet: json.leadMagnet,
+        newsletterId: typeof params.id === 'string' ? params.id : undefined,
+        number: num,
+      });
+      if (redirect) {
+        router.replace(redirect);
+        return;
+      }
+      setMetadata(json.metadata ?? {});
       setUpdatedAt(json.updatedAt);
       setCreatedAt(json.createdAt);
 
       if (json.bodyJson) {
-        setEditorContent(json.bodyJson as Content);
+        // `{% %}` / `{{ }}` text left inside sentences shows as chips; saving
+        // writes the same Liquid back
+        setEditorContent(convertInlineLiquidInDoc(json.bodyJson as JSONContent) as Content);
       } else {
         setEditorContent('<p></p>');
       }
@@ -795,7 +792,7 @@ export default function NewsletterEditorPage() {
     } finally {
       setLoading(false);
     }
-  }, [num, router]);
+  }, [num, router, params.id]);
 
   useEffect(() => {
     void (async () => { await fetchNewsletter(); })();
@@ -877,9 +874,15 @@ export default function NewsletterEditorPage() {
             {leadMagnet ? `Lead magnet — ${subject}` : <>Newsletter {params.id} — {issueLabel(num, oneOff)}</>}
           </h1>
           <p className={adminStyles.subtitle}>
-            <NextLink href={`/admin/newsletters/${params.id}`} style={{ color: 'var(--grape)' }}>
-              Back to newsletters
-            </NextLink>
+            {leadMagnet ? (
+              <NextLink href={LEAD_MAGNETS_ADMIN_PATH} style={{ color: 'var(--grape)' }}>
+                Back to lead magnets
+              </NextLink>
+            ) : (
+              <NextLink href={`/admin/newsletters/${params.id}`} style={{ color: 'var(--grape)' }}>
+                Back to newsletters
+              </NextLink>
+            )}
           </p>
         </div>
       </div>
@@ -959,10 +962,22 @@ export default function NewsletterEditorPage() {
             <label className={`${styles.fieldLabel} ${styles.landingPitchField}`}>
               Landing pitch
               <textarea
-                value={landingPitch}
-                onChange={(e) => { setLandingPitch(e.target.value); setDirty(true); }}
+                value={metadata.landingPitch ?? ''}
+                onChange={(e) => { setMetadata({ ...metadata, landingPitch: e.target.value }); setDirty(true); }}
                 className={styles.fieldInput}
                 rows={3}
+              />
+            </label>
+          )}
+          {leadMagnet && (
+            <label className={styles.fieldLabel}>
+              Button
+              <input
+                type="text"
+                value={metadata.submitButton ?? ''}
+                placeholder="See my design"
+                onChange={(e) => { setMetadata({ ...metadata, submitButton: e.target.value }); setDirty(true); }}
+                className={styles.fieldInput}
               />
             </label>
           )}
@@ -984,7 +999,7 @@ export default function NewsletterEditorPage() {
               description={description}
               postscripts={postscripts}
               leadMagnet={leadMagnet}
-              landingPitch={landingPitch}
+              metadata={metadata}
               dirty={dirty}
               setDirty={setDirty}
               editorRef={editorRef}

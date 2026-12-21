@@ -29,14 +29,14 @@ const subscriber = {
   chart: { chart: {} },
 };
 
-const leadMagnet = { slug: 'get-clients', subject: 'How you’re built to get clients' };
+const leadMagnet = { slug: 'attract-clients', subject: 'How you’re designed to attract clients' };
 
 const body = {
   email: 'pat@example.com',
   first_name: 'Pat',
   birth_input: { date: '1990-01-01', city: 'Austin', country: 'US' },
   chart: { chart: {} },
-  signup: { page: 'get-clients', utm_source: 'direct', austin_local: false },
+  signup: { page: 'attract-clients', utm_source: 'direct', austin_local: false },
 };
 
 function post(b: unknown) {
@@ -74,10 +74,10 @@ describe('POST /api/subscribers from a lead magnet', () => {
     const { db, chartLink, route } = await load();
     const res = await route.POST(post(body));
     expect(res.status).toBe(201);
-    expect(vi.mocked(db.createSubscriber).mock.calls[0][0].signup?.page).toBe('get-clients');
+    expect(vi.mocked(db.createSubscriber).mock.calls[0][0].signup?.page).toBe('attract-clients');
     expect(chartLink.requestChartLink).toHaveBeenCalledWith({
       email: 'pat@example.com',
-      leadMagnetSlug: 'get-clients',
+      leadMagnetSlug: 'attract-clients',
     });
     expect(await res.json()).toEqual({ leadMagnet: true });
   });

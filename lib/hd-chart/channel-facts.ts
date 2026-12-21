@@ -2,7 +2,7 @@
 // connects to other Functions, which motors reach it, Mercury's trait and the
 // Throat's voices. Reads the engine output; calculates nothing about the chart.
 
-import type { Chart } from '../types/chart';
+import type { Chart, PlanetActivation } from '../types/chart';
 import {
   channelStrengths,
   centerIndexToFunction,
@@ -13,7 +13,7 @@ import {
   THROAT_VOICES,
 } from './constants';
 
-const MERCURY_PLANET_ID = 5;
+export const MERCURY_PLANET_ID = 5;
 const THEME_ORDER = ['Empowerment', 'Sharing', 'Support'];
 
 /** True when both gates of the channel have a black (personality) activation. */
@@ -93,11 +93,20 @@ export function strengthThemes(chart: Chart): string[] {
   return THEME_ORDER.filter((theme) => present.has(theme));
 }
 
+/** The conscious (personality) Mercury activation, or undefined. */
+export function consciousMercury(chart: Chart): PlanetActivation | undefined {
+  return chart.planets.find((p) => p.id === MERCURY_PLANET_ID && p.activation === 1);
+}
+
+/** The conscious Mercury's gate and line, e.g. "62.3", or ''. */
+export function consciousMercuryGate(chart: Chart): string {
+  const mercury = consciousMercury(chart);
+  return mercury ? `${mercury.gate}.${mercury.line}` : '';
+}
+
 /** The trait of the conscious (personality) Mercury gate, or null. */
 export function consciousMercuryTrait(chart: Chart): string | null {
-  const mercury = chart.planets.find(
-    (p) => p.id === MERCURY_PLANET_ID && p.activation === 1,
-  );
+  const mercury = consciousMercury(chart);
   if (!mercury) return null;
   return gateTraits[mercury.gate]?.trait ?? null;
 }

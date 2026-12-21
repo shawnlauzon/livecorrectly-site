@@ -62,7 +62,7 @@ export default function ChartForm({
   purchase?: { sessionId: string | null; offer?: { id: string; scheduleUrl: string } };
   page?: LandingPage;
   id?: string;
-  leadMagnet?: { slug: string; title: string };
+  leadMagnet?: { slug: string; title: string; submitButton?: string };
 } = {}) {
   const router = useRouter();
   const page: string | undefined = leadMagnet?.slug ?? landingPage;
@@ -613,7 +613,9 @@ export default function ChartForm({
             ? "Working out your design\u2026"
             : purchase
               ? "Send my details"
-              : "See my design"}
+              : leadMagnet
+                ? leadMagnet.submitButton || "See my design"
+                : "See my design"}
         </button>
 
         {!purchase && (

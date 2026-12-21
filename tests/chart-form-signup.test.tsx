@@ -174,14 +174,24 @@ describe('ChartForm on a purchase thank-you page', () => {
 });
 
 describe('ChartForm on a lead magnet', () => {
-  const leadMagnet = { slug: 'get-clients', title: 'How you’re built to get clients' };
+  const leadMagnet = { slug: 'attract-clients', title: 'How you’re designed to attract clients' };
   const saved = { leadMagnet: true };
 
   beforeEach(() => {
-    window.history.replaceState({}, '', '/get-clients?utm_source=meetup');
+    window.history.replaceState({}, '', '/attract-clients?utm_source=meetup');
     document.cookie.split(';').forEach((c) => {
       document.cookie = `${c.split('=')[0].trim()}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/`;
     });
+  });
+
+  it("labels the button with the lead magnet's own wording", () => {
+    act(() => root.render(<ChartForm leadMagnet={{ ...leadMagnet, submitButton: 'Find more clients' }} />));
+    expect(container.querySelector('button[type="submit"]')!.textContent).toBe('Find more clients');
+  });
+
+  it('keeps "See my design" for a lead magnet with no button wording of its own', () => {
+    act(() => root.render(<ChartForm leadMagnet={leadMagnet} />));
+    expect(container.querySelector('button[type="submit"]')!.textContent).toBe('See my design');
   });
 
   it('shows the Austin checkbox and sends the slug as the page', async () => {
@@ -192,7 +202,7 @@ describe('ChartForm on a lead magnet', () => {
     root = createRoot(container);
     await fillAndSubmit(<ChartForm leadMagnet={leadMagnet} />);
     expect(bodyOf('/api/subscribers').signup).toEqual({
-      page: 'get-clients',
+      page: 'attract-clients',
       utm_source: 'meetup',
       utm_medium: null,
       utm_campaign: null,
@@ -215,8 +225,8 @@ describe('ChartForm on a lead magnet', () => {
   it('fires generate_lead and lead_magnet_check_inbox with the slug as page', async () => {
     stubFetch(false, saved);
     await fillAndSubmit(<ChartForm leadMagnet={leadMagnet} />);
-    expect(track).toHaveBeenCalledWith('generate_lead', expect.objectContaining({ page: 'get-clients' }));
-    expect(track).toHaveBeenCalledWith('lead_magnet_check_inbox', { page: 'get-clients' });
+    expect(track).toHaveBeenCalledWith('generate_lead', expect.objectContaining({ page: 'attract-clients' }));
+    expect(track).toHaveBeenCalledWith('lead_magnet_check_inbox', { page: 'attract-clients' });
   });
 
   it('does not fire lead_magnet_check_inbox when the save fails', async () => {
@@ -250,7 +260,7 @@ describe('ChartForm on a lead magnet', () => {
     await flush();
     expect(bodyOf('/api/subscribers/chart-link')).toEqual({
       email: 'ada@example.com',
-      leadMagnetSlug: 'get-clients',
+      leadMagnetSlug: 'attract-clients',
     });
   });
 });

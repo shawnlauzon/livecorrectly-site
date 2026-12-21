@@ -46,7 +46,7 @@ function issue(overrides: Partial<RawNewsletterIssue>): RawNewsletterIssue {
   return {
     number: NUM,
     newsletterId: 1,
-    subject: 'How you\'re built to get clients',
+    subject: 'How you\'re designed to attract clients',
     preview: '',
     slug: 'clients',
     description: '',
@@ -57,7 +57,7 @@ function issue(overrides: Partial<RawNewsletterIssue>): RawNewsletterIssue {
     liquidSectionMap: null,
     oneOff: false,
     leadMagnet: true,
-    landingPitch: 'Find out how',
+    metadata: { landingPitch: 'Find out how', submitButton: 'Find more clients' },
     updatedAt: '2026-12-20T10:00:00.000Z',
     createdAt: '2026-12-19T10:00:00.000Z',
     ...overrides,
@@ -106,7 +106,7 @@ describe('GET /api/admin/lead-magnets', () => {
     expect(await res.json()).toEqual({
       leadMagnets: [{
         number: NUM,
-        title: 'How you\'re built to get clients',
+        title: 'How you\'re designed to attract clients',
         slug: 'clients',
         updatedAt: '2026-12-20T10:00:00.000Z',
       }],
@@ -131,12 +131,13 @@ describe('POST /api/admin/lead-magnets', () => {
 });
 
 describe('GET /api/admin/newsletters/[number] for a lead magnet', () => {
-  it('returns leadMagnet and landingPitch', async () => {
+  it('returns leadMagnet and its metadata', async () => {
     vi.mocked(getDbNewsletterIssueFull).mockResolvedValue(issue({}));
     const res = await GET(request('GET', `/api/admin/newsletters/${NUM}`), params(NUM));
     const json = await res.json();
     expect(json.leadMagnet).toBe(true);
-    expect(json.landingPitch).toBe('Find out how');
+    expect(json.metadata).toEqual({ landingPitch: 'Find out how', submitButton: 'Find more clients' });
+    expect(json).not.toHaveProperty('landingPitch');
   });
 });
 
@@ -152,14 +153,25 @@ describe('PUT /api/admin/newsletters/[number] for a lead magnet', () => {
     vi.mocked(getDbNewsletterIssueFull).mockResolvedValue(issue({}));
   });
 
-  it('saves the landing pitch', async () => {
-    const res = await PUT(request('PUT', `/api/admin/newsletters/${NUM}`, { ...save, landingPitch: 'New pitch' }), params(NUM));
+  it('saves the landing pitch in its metadata', async () => {
+    const res = await PUT(request('PUT', `/api/admin/newsletters/${NUM}`, { ...save, metadata: { landingPitch: 'New pitch' } }), params(NUM));
     expect(res.status).toBe(200);
     expect(updateNewsletterIssue).toHaveBeenCalledWith(
       NUM,
-      expect.objectContaining({ landingPitch: 'New pitch' }),
+      expect.objectContaining({ metadata: { landingPitch: 'New pitch' } }),
       { updatedAt: save.expectedUpdatedAt, createdAt: save.expectedCreatedAt },
     );
+  });
+
+  it('saves its metadata, cleaned', async () => {
+    const res = await PUT(request('PUT', `/api/admin/newsletters/${NUM}`, { ...save, metadata: { submitButton: ' Go ', junk: 1 } }), params(NUM));
+    expect(res.status).toBe(200);
+    expect(vi.mocked(updateNewsletterIssue).mock.calls[0][1].metadata).toEqual({ submitButton: 'Go' });
+  });
+
+  it('leaves the metadata alone when the save sends none', async () => {
+    await PUT(request('PUT', `/api/admin/newsletters/${NUM}`, save), params(NUM));
+    expect(vi.mocked(updateNewsletterIssue).mock.calls[0][1].metadata).toBeUndefined();
   });
 
   it('refuses a reserved slug with the message', async () => {
@@ -236,11 +248,11 @@ describe('PUT /api/admin/newsletters/[number] for a newsletter issue', () => {
       bodyJson: { type: 'doc' },
       bodyHtml: '<p>x</p>',
       slug: 'admin',
-      landingPitch: 'nope',
+      metadata: { landingPitch: 'nope', submitButton: 'nope' },
     }), params(11));
     expect(res.status).toBe(200);
     const data = vi.mocked(updateNewsletterIssue).mock.calls[0][1];
-    expect(data.landingPitch).toBeUndefined();
+    expect(data.metadata).toBeUndefined();
     expect(data.slug).toBe('admin');
   });
 });

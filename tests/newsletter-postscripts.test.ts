@@ -62,7 +62,7 @@ describe('postscripts with variables', () => {
       liquidSectionMap: null,
       oneOff: false,
       leadMagnet: false,
-      landingPitch: '',
+      metadata: {},
       updatedAt: '2026-10-20T00:00:00.000Z',
       createdAt: '2026-10-20T00:00:00.000Z',
     } satisfies RawNewsletterIssue);
@@ -92,7 +92,7 @@ describe('links in postscripts', () => {
     liquidSectionMap: null,
     oneOff: false,
     leadMagnet: false,
-    landingPitch: '',
+    metadata: {},
     updatedAt: '2026-10-20T00:00:00.000Z',
     createdAt: '2026-10-20T00:00:00.000Z',
   });

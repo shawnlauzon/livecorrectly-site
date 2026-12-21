@@ -26,7 +26,18 @@ function render(field: string, op: string, value: string, onUpdate = vi.fn()) {
   return onUpdate;
 }
 
+// The field is a search picker, not a select: the selects are the operator, then the unit
 const selects = () => [...container.querySelectorAll('select')];
+
+/** Open the field picker, search, and take the best match. */
+function pickField(search: string) {
+  act(() => container.querySelector('button')!.click());
+  const input = container.querySelector<HTMLInputElement>('input[type="search"]')!;
+  change(input, search);
+  act(() => {
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+  });
+}
 
 function change(el: HTMLInputElement | HTMLSelectElement, value: string) {
   const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')!.set!;
@@ -39,7 +50,7 @@ function change(el: HTMLInputElement | HTMLSelectElement, value: string) {
 describe('Time to Nearest Milestone in the condition editor', () => {
   it('offers < and >, an amount and a unit', () => {
     render('time_to_nearest_milestone', '<', '6 months');
-    const [, ops, units] = selects();
+    const [ops, units] = selects();
     expect([...ops.options].map(o => o.value)).toEqual(['<', '>']);
     expect((container.querySelector('input[type="number"]') as HTMLInputElement).value).toBe('6');
     expect([...units.options].map(o => o.value)).toEqual(['days', 'months', 'years']);
@@ -50,13 +61,13 @@ describe('Time to Nearest Milestone in the condition editor', () => {
     const onUpdate = render('time_to_nearest_milestone', '<', '6 months');
     change(container.querySelector('input[type="number"]') as HTMLInputElement, '9');
     expect(onUpdate).toHaveBeenLastCalledWith('time_to_nearest_milestone', '<', '9 months');
-    change(selects()[2], 'years');
+    change(selects()[1], 'years');
     expect(onUpdate).toHaveBeenLastCalledWith('time_to_nearest_milestone', '<', '6 years');
   });
 
   it('starts at < 6 months when the field is picked', () => {
     const onUpdate = render('career_type', '==', 'Initiator');
-    change(selects()[0], 'time_to_nearest_milestone');
+    pickField('time to nearest');
     expect(onUpdate).toHaveBeenLastCalledWith('time_to_nearest_milestone', '<', '6 months');
   });
 });

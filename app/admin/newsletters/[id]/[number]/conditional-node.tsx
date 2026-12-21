@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { Extension, mergeAttributes } from '@tiptap/core';
 import { EmailNode } from '@react-email/editor/core';
@@ -22,7 +22,10 @@ import {
   MOTOR_NAMES,
   STRENGTH_THEME_NAMES,
   THROAT_VOICE_NAMES,
+  TEXT_ONLY_FIELDS,
 } from '@/lib/newsletter/email-fields';
+import { CIRCUIT_NAMES } from '@/lib/hd-chart/client-facts';
+import { FieldPicker } from './field-picker';
 import {
   NEWSLETTER_ENGAGEMENT_PROPERTIES,
   NEWSLETTER_FIELDS,
@@ -36,8 +39,11 @@ import {
   DURATION_UNITS,
   isDurationField,
   parseDuration,
+  parseConditionRows,
+  composeConditionRows,
+  anyValueFits,
 } from '@/lib/newsletter/condition-syntax';
-import type { NewsletterEngagementProperty } from '@/lib/newsletter/condition-syntax';
+import type { ConditionJoin, NewsletterEngagementProperty } from '@/lib/newsletter/condition-syntax';
 import { fetchNewsletterIssues, getCachedNewsletterIssues, type EditorIssue } from './issue-list';
 
 // ---------------------------------------------------------------------------
@@ -62,6 +68,9 @@ const LIST_FIELD_VALUES: Record<string, string[]> = {
   motor_to_throat: MOTOR_NAMES,
   strength_theme: STRENGTH_THEME_NAMES,
   throat_voice: THROAT_VOICE_NAMES,
+  circuit: [...CIRCUIT_NAMES],
+  other_circuit: [...CIRCUIT_NAMES],
+  top_shadow_in: SHADOW_NAMES,
 };
 
 /**
@@ -76,8 +85,8 @@ const LIST_FIELD_VALUES: Record<string, string[]> = {
  * `career_type` = BG5 career design, `type` = traditional HD type.
  * "(any)" entries expand to an `or` of their subtypes (see ANY_VALUES).
  */
-const CONDITION_FIELDS: ConditionField[] = [
-  ...EMAIL_FIELDS.filter(f => f.key !== 'throat_voices').map(f => (isDurationField(f.key)
+export const CONDITION_FIELDS: ConditionField[] = [
+  ...EMAIL_FIELDS.filter(f => !TEXT_ONLY_FIELDS.has(f.key)).map(f => (isDurationField(f.key)
     // Compared with < or > against an amount and unit (see DurationInput)
     ? { key: f.key, label: f.label, operators: DURATION_OPERATORS }
     : { key: f.key, label: f.label, values: f.values })),
@@ -93,7 +102,7 @@ const CONDITION_FIELDS: ConditionField[] = [
 
 const FIELD_BY_KEY = new Map(CONDITION_FIELDS.map(f => [f.key, f]));
 
-const BRANCH_COLORS: Record<string, { bg: string; text: string; border: string }> = {
+export const BRANCH_COLORS: Record<string, { bg: string; text: string; border: string }> = {
   if: { bg: '#E8F5E9', text: '#2E7D32', border: '#A5D6A7' },
   elsif: { bg: '#FFF3E0', text: '#E65100', border: '#FFCC80' },
   else: { bg: '#F3E5F5', text: '#7B1FA2', border: '#CE93D8' },
@@ -162,35 +171,41 @@ export function ChartConditionSelectors({
   value,
   colors,
   onUpdate,
+  autoFocus = false,
+  valueFits = () => true,
 }: {
   field: string;
   op: string;
   value: string;
   colors: { border: string };
   onUpdate: (f: string, o: string, v: string) => void;
+  /** Open the field search at once (a condition just typed with `{%`). */
+  autoFocus?: boolean;
+  /** Which values may be picked with this operator (an (any) value only fits a box with its own join) */
+  valueFits?: (value: string, op: string) => boolean;
 }) {
   const fieldDef = FIELD_BY_KEY.get(field);
   const operators = fieldDef?.operators ?? OPERATORS;
+  const values = fieldDef?.values?.filter(v => v === value || valueFits(v, op));
 
   return (
     <>
-      <select
+      <FieldPicker
+        fields={CONDITION_FIELDS}
         value={field}
-        onChange={(e) => {
-          const newField = e.target.value;
+        autoFocus={autoFocus}
+        placeholder="Select field…"
+        onPick={(newField) => {
           const newFieldDef = FIELD_BY_KEY.get(newField);
-          const newValue = isDurationField(newField) ? DEFAULT_DURATION : newFieldDef?.values?.[0] ?? '';
           const newOperators = newFieldDef?.operators ?? OPERATORS;
           const newOp = newOperators.includes(op) ? op : newOperators[0];
+          const newValue = isDurationField(newField)
+            ? DEFAULT_DURATION
+            : newFieldDef?.values?.find(v => valueFits(v, newOp)) ?? '';
           onUpdate(newField, newOp, newValue);
         }}
-        onMouseDown={(e) => e.stopPropagation()}
-        style={selectStyle(colors.border)}
-      >
-        {CONDITION_FIELDS.map((f) => (
-          <option key={f.key} value={f.key}>{f.label}</option>
-        ))}
-      </select>
+        style={{ fontSize: 12, minWidth: 140 }}
+      />
 
       <select
         value={op}
@@ -205,17 +220,17 @@ export function ChartConditionSelectors({
 
       {isDurationField(field) ? (
         <DurationInput value={value} colors={colors} onChange={(v) => onUpdate(field, op, v)} />
-      ) : fieldDef?.values ? (
+      ) : values ? (
         <select
-          value={fieldDef.values.includes(value) ? value : ''}
+          value={values.includes(value) ? value : ''}
           onChange={(e) => onUpdate(field, op, e.target.value)}
           onMouseDown={(e) => e.stopPropagation()}
           style={selectStyle(colors.border)}
         >
-          {!fieldDef.values.includes(value) && value && (
+          {!values.includes(value) && value && (
             <option value="">{value}</option>
           )}
-          {fieldDef.values.map((v) => (
+          {values.map((v) => (
             <option key={v} value={v}>{v}</option>
           ))}
         </select>
@@ -356,6 +371,215 @@ function ModeConditionSelectors({
   );
 }
 
+/** A new row's condition: Career Type = Classic Builder (a plain value, so it fits either join). */
+const NEW_ROW_CONDITION = composeCondition('career_type', '==', 'Classic Builder');
+
+/**
+ * One condition's pickers: Chart (field, operator, value) or Newsletter
+ * (issue engagement or rendering mode).
+ */
+function ConditionRow({
+  condition,
+  colors,
+  autoFocus = false,
+  valueFits,
+  onChange,
+}: {
+  condition: string;
+  colors: { border: string };
+  autoFocus?: boolean;
+  valueFits?: (value: string, op: string) => boolean;
+  onChange: (condition: string) => void;
+}) {
+  const parsed = parseCondition(condition);
+  const conditionType = parsed?.type === 'newsletter' || parsed?.type === 'mode' ? 'newsletter' : 'chart';
+  const newsletterField = parsed?.type === 'mode' ? 'mode' : 'issue';
+
+  const chartField = parsed?.type === 'chart' ? parsed.field : CONDITION_FIELDS[0].key;
+  const chartOp = parsed?.type === 'chart' ? parsed.op : '==';
+  const chartValue = parsed?.type === 'chart' ? parsed.value : '';
+  const nlNumber = parsed?.type === 'newsletter' ? parsed.number : 0;
+  const nlProperty = parsed?.type === 'newsletter' ? parsed.property : NEWSLETTER_ENGAGEMENT_PROPERTIES[0];
+  const nlNegated = parsed?.type === 'newsletter' ? parsed.negated : false;
+  const modeOp = parsed?.type === 'mode' ? parsed.op : '==';
+  const modeValue = parsed?.type === 'mode' ? parsed.value : MODE_VALUES[0];
+
+  return (
+    <>
+      <select
+        value={conditionType}
+        onChange={(e) => {
+          if (e.target.value === 'newsletter') {
+            // Switch to newsletter — trigger lazy load and set default condition
+            void fetchNewsletterIssues();
+            onChange(composeNewsletterCondition(0, NEWSLETTER_ENGAGEMENT_PROPERTIES[0], false));
+          } else {
+            onChange(NEW_ROW_CONDITION);
+          }
+        }}
+        onMouseDown={(e) => e.stopPropagation()}
+        style={{ ...selectStyle(colors.border), fontWeight: 600 }}
+      >
+        <option value="chart">Chart</option>
+        <option value="newsletter">Newsletter</option>
+      </select>
+
+      {conditionType === 'chart' ? (
+        <ChartConditionSelectors
+          autoFocus={autoFocus}
+          field={chartField}
+          op={chartOp}
+          value={chartValue}
+          colors={colors}
+          valueFits={valueFits}
+          onUpdate={(f, o, v) => onChange(composeCondition(f, o, v))}
+        />
+      ) : (
+        <>
+          {/* Newsletter field: issue engagement or rendering mode */}
+          <select
+            value={newsletterField}
+            onChange={(e) => onChange(e.target.value === 'mode'
+              ? composeModeCondition('==', MODE_VALUES[0])
+              : composeNewsletterCondition(0, NEWSLETTER_ENGAGEMENT_PROPERTIES[0], false))}
+            onMouseDown={(e) => e.stopPropagation()}
+            style={selectStyle(colors.border)}
+          >
+            {NEWSLETTER_FIELDS.map((f) => (
+              <option key={f.key} value={f.key}>{f.label}</option>
+            ))}
+          </select>
+
+          {newsletterField === 'mode' ? (
+            <ModeConditionSelectors
+              op={modeOp}
+              value={modeValue}
+              colors={colors}
+              onUpdate={(o, v) => onChange(composeModeCondition(o, v))}
+            />
+          ) : (
+            <EngagementConditionSelectors
+              issueNumber={nlNumber}
+              property={nlProperty}
+              negated={nlNegated}
+              colors={colors}
+              onUpdate={(num, p, neg) => onChange(composeNewsletterCondition(num, p, neg))}
+            />
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+/**
+ * An if-then's condition as rows: one condition, or several joined by "all of"
+ * (and) or "any of" (or), one join per box (Liquid has no parentheses and
+ * reads a mix of and/or right to left; for a mix, put one box inside another).
+ * A condition the rows can't show is edited as text.
+ */
+export function ConditionRowsEditor({
+  condition,
+  colors,
+  autoFocus = false,
+  onChange,
+}: {
+  condition: string;
+  colors: { border: string; text: string };
+  autoFocus?: boolean;
+  onChange: (condition: string) => void;
+}) {
+  const [rawDraft, setRawDraft] = useState<string | null>(null);
+  const parsed = condition ? parseConditionRows(condition) : { join: 'and' as ConditionJoin, rows: [DEFAULT_CONDITION] };
+
+  if (!parsed) {
+    return (
+      <input
+        type="text"
+        aria-label="Condition"
+        value={rawDraft ?? condition}
+        onChange={(e) => setRawDraft(e.target.value)}
+        onBlur={() => {
+          if (rawDraft !== null && rawDraft.trim()) onChange(rawDraft.trim());
+          setRawDraft(null);
+        }}
+        onKeyDown={(e) => {
+          e.stopPropagation();
+          if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+        }}
+        onMouseDown={(e) => e.stopPropagation()}
+        title="This condition can't be shown with the pickers; edit it as text"
+        style={{ ...selectStyle(colors.border), flex: 1, minWidth: 240, fontFamily: 'monospace' }}
+      />
+    );
+  }
+
+  const { join, rows } = parsed;
+  const multi = rows.length > 1;
+  const update = (nextJoin: ConditionJoin, nextRows: string[]) => onChange(composeConditionRows(nextJoin, nextRows));
+  // A row's value must fit the box's join only once there's more than one row
+  const fits = (v: string, op: string) => !multi || anyValueFits(v, op, join);
+  // A join that some row's (any) value wouldn't fit can't be chosen
+  const joinFits = (j: ConditionJoin) => rows.every(r => {
+    const p = parseCondition(r);
+    return p?.type !== 'chart' || anyValueFits(p.value, p.op, j);
+  });
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 4, flex: 1, minWidth: 0 }}>
+      {multi && (
+        <select
+          aria-label="Join"
+          value={join}
+          onChange={(e) => update(e.target.value as ConditionJoin, rows)}
+          onMouseDown={(e) => e.stopPropagation()}
+          style={{ ...selectStyle(colors.border), alignSelf: 'flex-start', fontWeight: 600 }}
+        >
+          <option value="and" disabled={!joinFits('and')}>all of</option>
+          <option value="or" disabled={!joinFits('or')}>any of</option>
+        </select>
+      )}
+      {rows.map((row, i) => (
+        <div key={i} data-condition-row style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <ConditionRow
+            condition={row}
+            colors={colors}
+            autoFocus={autoFocus && i === 0}
+            valueFits={fits}
+            onChange={(c) => update(join, rows.map((r, k) => (k === i ? c : r)))}
+          />
+          {multi && (
+            <button
+              type="button"
+              aria-label={`Remove condition ${i + 1}`}
+              title="Remove this condition"
+              onClick={() => update(join, rows.filter((_, k) => k !== i))}
+              onMouseDown={(e) => e.stopPropagation()}
+              style={{ background: 'none', border: 'none', color: colors.text, cursor: 'pointer', padding: '0 2px', opacity: 0.6 }}
+            >
+              <X size={12} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      ))}
+      <button
+        type="button"
+        onClick={() => update(join, [...rows, NEW_ROW_CONDITION])}
+        onMouseDown={(e) => e.stopPropagation()}
+        style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: colors.text, cursor: 'pointer', fontSize: 12, fontWeight: 600, padding: '2px 0' }}
+      >
+        + condition
+      </button>
+    </div>
+  );
+}
+
+/** Set by `{%` so the If of the block it inserts opens its field search; taken by that branch. */
+let focusNewCondition = false;
+export function requestNewConditionFocus(): void {
+  focusNewCondition = true;
+}
+
 function ConditionalBranchView({ node, updateAttributes, deleteNode }: ReactNodeViewProps) {
   const branchType: string = node.attrs.branchType ?? 'if';
   const condition: string = node.attrs.condition ?? '';
@@ -363,23 +587,17 @@ function ConditionalBranchView({ node, updateAttributes, deleteNode }: ReactNode
   const showCondition = branchType !== 'else';
   const canDelete = branchType !== 'if';
 
-  const parsed = showCondition ? parseCondition(condition) : null;
-  const conditionType = parsed?.type === 'newsletter' || parsed?.type === 'mode' ? 'newsletter' : 'chart';
-  const newsletterField = parsed?.type === 'mode' ? 'mode' : 'issue';
-
-  // Chart condition state
-  const chartField = parsed?.type === 'chart' ? parsed.field : CONDITION_FIELDS[0].key;
-  const chartOp = parsed?.type === 'chart' ? parsed.op : '==';
-  const chartValue = parsed?.type === 'chart' ? parsed.value : '';
-
-  // Newsletter engagement condition state
-  const nlNumber = parsed?.type === 'newsletter' ? parsed.number : 0;
-  const nlProperty = parsed?.type === 'newsletter' ? parsed.property : NEWSLETTER_ENGAGEMENT_PROPERTIES[0];
-  const nlNegated = parsed?.type === 'newsletter' ? parsed.negated : false;
-
-  // Mode condition state
-  const modeOp = parsed?.type === 'mode' ? parsed.op : '==';
-  const modeValue = parsed?.type === 'mode' ? parsed.value : MODE_VALUES[0];
+  // A block just typed with `{%`: its If opens the field search
+  const [focusPicker, setFocusPicker] = useState(false);
+  useEffect(() => {
+    if (branchType === 'if' && focusNewCondition) {
+      focusNewCondition = false;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time hand-off from the `{%` shortcut
+      setFocusPicker(true);
+    }
+    // Only when the branch first appears
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <NodeViewWrapper data-branch-type={branchType}>
@@ -388,7 +606,7 @@ function ConditionalBranchView({ node, updateAttributes, deleteNode }: ReactNode
         contentEditable={false}
         style={{
           display: 'flex',
-          alignItems: 'center',
+          alignItems: 'flex-start',
           gap: 6,
           padding: '6px 10px',
           background: colors.bg,
@@ -411,74 +629,13 @@ function ConditionalBranchView({ node, updateAttributes, deleteNode }: ReactNode
         </span>
 
         {showCondition && (
-          <>
-            {/* Condition type selector */}
-            <select
-              value={conditionType}
-              onChange={(e) => {
-                if (e.target.value === 'newsletter') {
-                  // Switch to newsletter — trigger lazy load and set default condition
-                  void fetchNewsletterIssues();
-                  updateAttributes({ condition: composeNewsletterCondition(0, NEWSLETTER_ENGAGEMENT_PROPERTIES[0], false) });
-                } else {
-                  // Switch to chart field — same default as a new If block
-                  updateAttributes({ condition: DEFAULT_CONDITION });
-                }
-              }}
-              onMouseDown={(e) => e.stopPropagation()}
-              style={{ ...selectStyle(colors.border), fontWeight: 600 }}
-            >
-              <option value="chart">Chart</option>
-              <option value="newsletter">Newsletter</option>
-            </select>
-
-            {conditionType === 'chart' ? (
-              <ChartConditionSelectors
-                field={chartField}
-                op={chartOp}
-                value={chartValue}
-                colors={colors}
-                onUpdate={(f, o, v) => updateAttributes({ condition: composeCondition(f, o, v) })}
-              />
-            ) : (
-              <>
-                {/* Newsletter field: issue engagement or rendering mode */}
-                <select
-                  value={newsletterField}
-                  onChange={(e) => {
-                    updateAttributes({
-                      condition: e.target.value === 'mode'
-                        ? composeModeCondition('==', MODE_VALUES[0])
-                        : composeNewsletterCondition(0, NEWSLETTER_ENGAGEMENT_PROPERTIES[0], false),
-                    });
-                  }}
-                  onMouseDown={(e) => e.stopPropagation()}
-                  style={selectStyle(colors.border)}
-                >
-                  {NEWSLETTER_FIELDS.map((f) => (
-                    <option key={f.key} value={f.key}>{f.label}</option>
-                  ))}
-                </select>
-
-                {newsletterField === 'mode' ? (
-                  <ModeConditionSelectors
-                    op={modeOp}
-                    value={modeValue}
-                    colors={colors}
-                    onUpdate={(o, v) => updateAttributes({ condition: composeModeCondition(o, v) })}
-                  />
-                ) : (
-                  <EngagementConditionSelectors
-                    issueNumber={nlNumber}
-                    property={nlProperty}
-                    negated={nlNegated}
-                    colors={colors}
-                    onUpdate={(num, p, neg) => updateAttributes({ condition: composeNewsletterCondition(num, p, neg) })}
-                  />
-                )}
-              </>
-            )}
-          </>
+          <ConditionRowsEditor
+            key={focusPicker ? 'focus' : 'idle'}
+            autoFocus={focusPicker}
+            condition={condition}
+            colors={colors}
+            onChange={(c) => updateAttributes({ condition: c })}
+          />
         )}
 
         {canDelete && (

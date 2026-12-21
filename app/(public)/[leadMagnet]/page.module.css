@@ -43,9 +43,39 @@
   margin-bottom: 1rem;
 }
 
+/* Above a reader's guide: the body sits inside the email's layout tables,
+   so its first heading's top margin doesn't collapse into this one. No
+   margin below, so the gap is that heading's own, as everywhere in the body. */
+.readerPitch,
+.readerPitch p:last-child {
+  margin-bottom: 0;
+}
+
 .alreadySignedUp {
   margin-top: 2rem;
   padding-top: 1.5rem;
   border-top: 1px solid var(--stone-line);
   color: var(--ink-soft);
+}
+
+/* ---- Body additions ----
+   A lead magnet's bullets are mostly one paragraph each: no paragraph gap
+   inside an item, so items sit at the list's own spacing (.body li). */
+.leadMagnetBody li > p {
+  margin-bottom: 0;
+}
+
+/* Headings: a Heading 1 or 2 (title, "for" line) stays close to what
+   follows; a Heading 3 gets room before its text. A heading right under
+   another one doesn't open the usual gap above it. (The site resets heading
+   margins to 0; a Heading 1 has no .body rule at all.) */
+.leadMagnetBody h1,
+.leadMagnetBody h2 {
+  margin-bottom: 0.5rem;
+}
+.leadMagnetBody h3 {
+  margin-bottom: 1rem;
+}
+.leadMagnetBody :is(h1, h2, h3) + :is(h1, h2, h3) {
+  margin-top: 0.75rem;
 }

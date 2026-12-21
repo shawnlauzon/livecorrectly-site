@@ -27,7 +27,7 @@ describe('a newsletter issue for one subscriber (individually scheduled emails)'
       liquidSectionMap: null,
       oneOff: false,
       leadMagnet: false,
-      landingPitch: '',
+      metadata: {},
       updatedAt: '2026-10-20T00:00:00.000Z',
       createdAt: '2026-10-20T00:00:00.000Z',
     } satisfies RawNewsletterIssue);

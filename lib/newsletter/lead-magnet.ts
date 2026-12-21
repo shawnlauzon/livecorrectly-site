@@ -5,3 +5,52 @@
  * `lead_magnet` column; the base only chooses which numbers they are given.
  */
 export const LEAD_MAGNET_NUMBER_BASE = 20000;
+
+/** The address of "How you're designed to attract clients", created from the admin UI. */
+export const ATTRACT_CLIENTS_SLUG = 'attract-clients';
+
+/** A reader's attract-clients lead magnet, opened from admin as a preview. */
+export function attractClientsHref(subscriberId: string): string {
+  return `/${ATTRACT_CLIENTS_SLUG}?s=${subscriberId}&preview=true`;
+}
+
+/** Where lead magnets are listed in admin; each is edited at its number under it. */
+export const LEAD_MAGNETS_ADMIN_PATH = '/admin/lead-magnets';
+
+export function leadMagnetAdminHref(number: number): string {
+  return `${LEAD_MAGNETS_ADMIN_PATH}/${number}`;
+}
+
+/**
+ * The editor serves issues at /admin/newsletters/<id>/<number> and lead
+ * magnets at /admin/lead-magnets/<number>. Opened at the other kind's
+ * address, it moves there: a lead magnet to its own address, an issue to the
+ * newsletters list (a lead-magnet address names no publication). null = stay.
+ */
+export function adminEditorRedirect(
+  { leadMagnet, newsletterId, number }: { leadMagnet: boolean; newsletterId: string | undefined; number: number },
+): string | null {
+  if (leadMagnet) return newsletterId === undefined ? null : leadMagnetAdminHref(number);
+  return newsletterId === undefined ? '/admin/newsletters' : null;
+}
+
+/** An issue's metadata (newsletter_issues.metadata): settings only some issues use. */
+export interface LeadMagnetMetadata {
+  /** What an unknown visitor reads above a lead magnet's sign-up form (blank lines separate paragraphs) */
+  landingPitch?: string;
+  /** The lead magnet's sign-up button wording; the form says "See my design" without it */
+  submitButton?: string;
+}
+
+const METADATA_KEYS = ['landingPitch', 'submitButton'] as const;
+
+/** Only the known keys, as trimmed non-empty strings; {} for anything else. */
+export function cleanLeadMagnetMetadata(value: unknown): LeadMagnetMetadata {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const clean: LeadMagnetMetadata = {};
+  for (const key of METADATA_KEYS) {
+    const v = (value as Record<string, unknown>)[key];
+    if (typeof v === 'string' && v.trim()) clean[key] = v.trim();
+  }
+  return clean;
+}

@@ -16,7 +16,7 @@ describe('ChartLinkRequest', () => {
   });
 
   it('with alwaysOpen, renders the email field and button immediately', () => {
-    const html = renderToStaticMarkup(<ChartLinkRequest location="x" alwaysOpen leadMagnetSlug="get-clients" />);
+    const html = renderToStaticMarkup(<ChartLinkRequest location="x" alwaysOpen leadMagnetSlug="attract-clients" />);
     expect(html).toContain('type="email"');
     expect(html).toContain('Send link');
   });
@@ -58,10 +58,10 @@ describe('ChartLinkRequest sending', () => {
   }
 
   it('sends leadMagnetSlug in the body and tags the event with page', async () => {
-    await sendWith({ leadMagnetSlug: 'get-clients' });
+    await sendWith({ leadMagnetSlug: 'attract-clients' });
     const body = JSON.parse(vi.mocked(fetch).mock.calls[0][1]!.body as string);
-    expect(body).toMatchObject({ email: 'pat@example.com', leadMagnetSlug: 'get-clients' });
-    expect(track).toHaveBeenCalledWith('chart_link_request', { location: 'lead_magnet', page: 'get-clients' });
+    expect(body).toMatchObject({ email: 'pat@example.com', leadMagnetSlug: 'attract-clients' });
+    expect(track).toHaveBeenCalledWith('chart_link_request', { location: 'lead_magnet', page: 'attract-clients' });
   });
 
   it('omits page without a lead magnet', async () => {

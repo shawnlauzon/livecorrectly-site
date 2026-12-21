@@ -362,7 +362,7 @@ describe('GET /api/admin/newsletters/[number]', () => {
       liquidSectionMap: null,
       oneOff: false,
       leadMagnet: false,
-      landingPitch: '',
+      metadata: {},
       updatedAt: '2026-10-06T21:00:00.000Z',
       createdAt: '2026-10-01T22:20:56.646Z',
     });
@@ -386,7 +386,7 @@ describe('GET /api/admin/newsletters/[number]', () => {
       liquidSectionMap: null,
       oneOff: true,
       leadMagnet: false,
-      landingPitch: '',
+      metadata: {},
       updatedAt: '2026-10-06T21:00:00.000Z',
       createdAt: '2026-10-01T22:20:56.646Z',
     });

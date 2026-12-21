@@ -725,3 +725,43 @@
   font-size: 0.75rem;
   color: var(--plum);
 }
+
+/* A lead magnet's preview: the web page's ground and margins around its reading layout */
+.webPreview {
+  min-height: 100%;
+  background: var(--ground);
+  padding: 1.5rem 2rem 3rem;
+}
+
+/* Inline if-then chip ({% if %} … {% endif %} inside a sentence); colours
+   come from the node (the if-then boxes' branch colours) */
+.editorWrap :global(span[data-inline-condition]) {
+  border-radius: 3px;
+  padding: 0 4px;
+  font-family: var(--body);
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  vertical-align: 0.1em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.editorWrap :global(span[data-inline-condition].ProseMirror-selectednode) {
+  outline: 2px solid var(--grape);
+  outline-offset: 1px;
+}
+
+/* Divider: the library draws a 1px line with no selected look, so a click
+   rarely lands on it and a selection doesn't show. A taller click area and
+   an outline when selected (then Backspace or Delete removes it). */
+.editorWrap :global(.node-horizontalRule) {
+  padding: 10px 0;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.editorWrap :global(.node-horizontalRule.ProseMirror-selectednode) {
+  outline: 2px solid var(--grape);
+  outline-offset: 2px;
+}

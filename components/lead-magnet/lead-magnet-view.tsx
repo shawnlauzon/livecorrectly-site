@@ -5,11 +5,13 @@ import RememberSubscriber from '@/components/remember-subscriber';
 import LeadMagnetTracker from './lead-magnet-tracker';
 import { ownHosts } from '@/lib/newsletter/issue-link';
 import { LEAD_MAGNET_COPY } from '@/app/(public)/[leadMagnet]/copy';
+import { pitchParagraphs } from './lead-magnet-landing';
 import issueStyles from '@/app/(public)/newsletter/[slug]/page.module.css';
 import styles from '@/app/(public)/[leadMagnet]/page.module.css';
 
 /**
- * A lead magnet as a known reader sees it: the title, their name, the body
+ * A lead magnet as a known reader sees it: the title, their name, the
+ * landing pitch, the body
  * (already rendered for them) in the newsletter's reading layout, and a link
  * to their design. No P.S., share line or library block.
  */
@@ -17,6 +19,7 @@ export default function LeadMagnetView({
   slug,
   title,
   name,
+  landingPitch,
   bodyHtml,
   subscriberId,
   fromLink,
@@ -24,6 +27,7 @@ export default function LeadMagnetView({
   slug: string;
   title: string;
   name: string;
+  landingPitch: string;
   bodyHtml: string;
   subscriberId: string;
   /** Arrived by an emailed `?s=` link: remember the browser from now on */
@@ -40,7 +44,12 @@ export default function LeadMagnetView({
           <p className={issueStyles.builtFor}>
             {LEAD_MAGNET_COPY.nameLine(name)} <NotYouLink className={styles.notYou} />
           </p>
-          <div className={issueStyles.body} dangerouslySetInnerHTML={{ __html: bodyHtml }} />
+          <div className={`${styles.pitch} ${styles.readerPitch}`}>
+            {pitchParagraphs(landingPitch).map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
+          </div>
+          <div className={`${issueStyles.body} ${styles.leadMagnetBody}`} dangerouslySetInnerHTML={{ __html: bodyHtml }} />
         </article>
       </LightboxLinks>
       <p className={styles.designLink}>

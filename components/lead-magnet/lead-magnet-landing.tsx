@@ -20,10 +20,13 @@ export default function LeadMagnetLanding({
   slug,
   title,
   landingPitch,
+  submitButton,
 }: {
   slug: string;
   title: string;
   landingPitch: string;
+  /** The form's button wording ("See my design" when unset) */
+  submitButton?: string;
 }) {
   return (
     <main className={issueStyles.page}>
@@ -33,7 +36,7 @@ export default function LeadMagnetLanding({
           <p key={i}>{p}</p>
         ))}
       </div>
-      <ChartForm leadMagnet={{ slug, title }} id="signup" />
+      <ChartForm leadMagnet={{ slug, title, submitButton }} id="signup" />
       {/* div, not p: ChartLinkRequest opens a <form>, which can't sit inside a <p> */}
       <div className={styles.alreadySignedUp}>
         <ChartLinkRequest

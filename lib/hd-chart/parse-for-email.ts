@@ -21,6 +21,8 @@ import {
   bridgeShadowVariants,
   profileLineNames,
   centerIndexToFunction,
+  definitions,
+  genericMissingPiece,
   isCenterDefined,
   isCenterOpen,
   type CenterStatus
@@ -32,9 +34,18 @@ import {
   motorsToThroat,
   strengthThemes,
   consciousMercuryTrait,
+  consciousMercuryGate,
   throatVoices,
 } from './channel-facts';
 import { hangingGateDescriptions } from '../../emails/content';
+import {
+  attractClientsTitle,
+  circuitsOf,
+  consciousMercuryCircuit,
+  qualityWord,
+  strongestCircuit,
+  type QualityWord,
+} from './client-facts';
 
 /**
  * Flat chart data for email templates.
@@ -121,9 +132,36 @@ export interface EmailChartData {
   throatVoices: string[];
   /** Trait of the conscious Mercury gate, null when none */
   consciousMercuryTrait: string | null;
+  /** Conscious Mercury's gate and line, e.g. "62.3"; '' when none */
+  consciousMercuryGate: string;
+  /** "How you're designed to attract clients" title, e.g. "Public Tribal Builder, jazz-style storyteller" */
+  attractClientsTitle: string;
+  /** Trusted / Public / Wise / Expert, from the profile lines; '' without a profile */
+  qualityWord: QualityWord | '';
+  /** Strongest circuit (e.g. "Support"), or "None" */
+  strongestCircuit: string;
+  /** Every circuit the person has, strongest first, Self-Empowerment last */
+  circuits: string[];
+  /** circuits minus the strongest and minus Self-Empowerment */
+  otherCircuits: string[];
+  /** The circuit of the conscious Mercury gate (consciousMercuryCircuit()); '' without a conscious Mercury */
+  consciousMercuryCircuit: string;
+  /** The first two of `shadows` */
+  topShadows: string[];
+  /** What the bridge shadow says is missing (bare text); '' without that shadow */
+  missingPiece: string;
+  /** The bridge shadow's split: simple / wide / very wide; '' without that shadow */
+  missingPieceSplit: '' | 'simple' | 'wide' | 'very wide';
+  /** Names of the defined channels, joined with ", " */
+  strengthNames: string;
+  /** none / single / split / triple split / quadruple split */
+  definitionType: string;
 }
 
 const unique = (items: string[]) => [...new Set(items)];
+
+/** The bridge shadow's split variant, as the editor shows it */
+const MISSING_PIECE_SPLIT = { simple: 'simple', wide: 'wide', veryWide: 'very wide' } as const;
 
 /**
  * Parse a raw chart into flat values for email templates.
@@ -190,6 +228,8 @@ export function parseChartForEmail(chart: Chart, birthTime: BirthTime | null): E
 
   const strengths = definedStrengths(chart);
   const connections = throatConnections(chart);
+  const circuits = circuitsOf(chart);
+  const strongest = strongestCircuit(chart);
 
   return {
     type: types[typeIndex],
@@ -242,6 +282,18 @@ export function parseChartForEmail(chart: Chart, birthTime: BirthTime | null): E
     strengthThemes: unique(strengthThemes(chart)),
     throatVoices: unique(throatVoices(chart)),
     consciousMercuryTrait: consciousMercuryTrait(chart),
+    consciousMercuryGate: consciousMercuryGate(chart),
+    attractClientsTitle: attractClientsTitle(chart),
+    qualityWord: qualityWord(chart),
+    strongestCircuit: strongest,
+    circuits,
+    otherCircuits: circuits.filter(c => c !== strongest && c !== 'Self-Empowerment'),
+    consciousMercuryCircuit: consciousMercuryCircuit(chart) ?? '',
+    topShadows: shadowNameList.slice(0, 2),
+    missingPiece: bridgeShadow ? bridgeShadow.missingPiece?.text ?? genericMissingPiece : '',
+    missingPieceSplit: bridgeShadow ? MISSING_PIECE_SPLIT[bridgeShadow.variant] : '',
+    strengthNames: unique(strengths.map(s => s.name)).join(', '),
+    definitionType: definitions[chart.definition] ?? '',
   };
 }
 

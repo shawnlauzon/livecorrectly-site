@@ -22,6 +22,7 @@ import {
   bridgeShadowVariants,
   profileLineNames,
   channelStrengths,
+  definitions,
   gateTraits,
   THROAT_VOICES,
   MOTOR_FUNCTIONS,
@@ -29,6 +30,7 @@ import {
 import { LARGE_CYCLES } from '@/lib/returns';
 import { YEARLY_CYCLE_PHASES } from '@/lib/yearly-cycle';
 import { SOMETHING_MISSING } from './condition-syntax';
+import { AGE_GROUPS, CIRCUIT_NAMES, QUALITY_WORDS } from '@/lib/hd-chart/client-facts';
 
 /** Deduplicate an indexed array into unique values (preserving order). */
 const unique = (arr: readonly string[]) => [...new Set(arr)];
@@ -112,4 +114,30 @@ export const EMAIL_FIELDS: EmailField[] = [
   { key: 'time_from_birthday', label: 'Time to or from Birthday' },
   { key: 'conscious_mercury_trait', label: 'Conscious Mercury Trait', values: MERCURY_TRAIT_NAMES },
   { key: 'throat_voices', label: 'Throat Voices' },
+  { key: 'conscious_mercury_gate', label: 'Conscious Mercury Gate' },
+  { key: 'strength_names', label: 'Strengths' },
+  { key: 'definition_type', label: 'Definition Type', values: [...definitions] },
+  // "How you're designed to attract clients" (lib/hd-chart/client-facts.ts); lc_ = Shawn's own terms
+  { key: 'lc_attract_clients_title', label: 'Attract Clients Title' },
+  { key: 'lc_quality_word', label: 'Quality Word', values: [...QUALITY_WORDS] },
+  { key: 'strongest_circuit', label: 'Strongest Circuit', values: [...CIRCUIT_NAMES, 'None'] },
+  { key: 'circuits', label: 'Circuits' },
+  { key: 'conscious_mercury_circuit', label: 'Conscious Mercury Circuit', values: [...CIRCUIT_NAMES] },
+  { key: 'top_shadows', label: 'Top Shadows' },
+  { key: 'missing_piece', label: 'Missing Piece' },
+  { key: 'missing_piece_split', label: 'Something Missing Kind', values: ['simple', 'wide', 'very wide'] },
+  { key: 'age_group', label: 'Age Group', values: [...AGE_GROUPS] },
 ];
+
+/**
+ * Fields that are only ever inserted as text, never tested in an if-then
+ * (their list twins, e.g. Circuits / Top Shadows, are the conditions).
+ */
+export const TEXT_ONLY_FIELDS: ReadonlySet<string> = new Set([
+  'throat_voices',
+  'conscious_mercury_gate',
+  'strength_names',
+  'lc_attract_clients_title',
+  'circuits',
+  'top_shadows',
+]);

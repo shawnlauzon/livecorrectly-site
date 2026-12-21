@@ -36,7 +36,7 @@ const MS_PER_DAY = 24 * MS_PER_HOUR;
 type Day = Date;
 
 /** The calendar day of `instant` at a fixed UTC offset in hours. */
-function dayAt(instant: Date, offsetHours: number): Day {
+export function dayAt(instant: Date, offsetHours: number): Day {
   const shifted = new Date(instant.getTime() + offsetHours * MS_PER_HOUR);
   return new Date(Date.UTC(shifted.getUTCFullYear(), shifted.getUTCMonth(), shifted.getUTCDate()));
 }
@@ -51,7 +51,7 @@ function dayIn(year: number, month: number, day: number): Day {
 }
 
 /** The anniversary of `origin` in `year`. */
-function anniversary(origin: Day, year: number): Day {
+export function anniversary(origin: Day, year: number): Day {
   return dayIn(year, origin.getUTCMonth(), origin.getUTCDate());
 }
 

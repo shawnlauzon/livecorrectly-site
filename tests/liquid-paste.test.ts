@@ -13,6 +13,9 @@ const variable = (variableId: string, def = '', capitalize = false, marks?: JSON
   ...(marks ? { marks } : {}),
 });
 
+const chip = (tagType: string, condition = '') => ({ type: 'inlineCondition', attrs: { tagType, condition } });
+const chipLine = (...content: object[]) => ({ type: 'paragraph', content });
+
 describe('parseVariableTag', () => {
   it('parses a bare name', () => {
     expect(parseVariableTag('first_name')).toEqual({ variableId: 'first_name', default: '', capitalize: false, lowercase: false });
@@ -196,19 +199,18 @@ describe('transformPastedContent', () => {
     ]);
   });
 
-  it('leaves an unclosed if as plain paragraphs', () => {
-    const blocks = [p('{% if isBuilder %}'), p('Text')];
-    const result = transformPastedContent(blocks);
+  it('leaves an unclosed if as a paragraph, the tag shown as a chip', () => {
+    const result = transformPastedContent([p('{% if isBuilder %}'), p('Text')]);
     expect(result.structureChanged).toBe(false);
-    expect(result.content).toEqual(blocks);
+    expect(result.content).toEqual([chipLine(chip('if', 'isBuilder')), p('Text')]);
   });
 
-  it('leaves stray else/endif tags as plain paragraphs', () => {
+  it('leaves stray else/endif tags as paragraphs, shown as chips', () => {
     const blocks = [p('{% else %}'), p('Text'), p('{% endif %}')];
-    expect(transformPastedContent(blocks).content).toEqual(blocks);
+    expect(transformPastedContent(blocks).content).toEqual([chipLine(chip('else')), p('Text'), chipLine(chip('endif'))]);
   });
 
-  it('closes an outer block but keeps an unclosed inner if as text', () => {
+  it('closes an outer block but keeps an unclosed outer if as a chip', () => {
     const result = transformPastedContent([
       p('{% if isBuilder %}'),
       p('{% if isEmotional %}'),
@@ -216,7 +218,7 @@ describe('transformPastedContent', () => {
       p('{% endif %}'),
     ]);
     expect(result.content).toEqual([
-      p('{% if isBuilder %}'),
+      chipLine(chip('if', 'isBuilder')),
       {
         type: 'conditionalBlock',
         content: [{ type: 'conditionalBranch', attrs: { branchType: 'if', condition: 'isEmotional' }, content: [p('Inner')] }],
@@ -224,9 +226,12 @@ describe('transformPastedContent', () => {
     ]);
   });
 
-  it('leaves inline conditional tags as text', () => {
+  it('turns inline conditional tags into chips', () => {
     const blocks = [p('You are {% if isBuilder %}a builder{% endif %}.')];
-    expect(transformPastedContent(blocks).content).toEqual(blocks);
+    expect(transformPastedContent(blocks).content).toEqual([{
+      type: 'paragraph',
+      content: [{ type: 'text', text: 'You are ' }, chip('if', 'isBuilder'), { type: 'text', text: 'a builder' }, chip('endif'), { type: 'text', text: '.' }],
+    }]);
   });
 
   it('converts variables inside conditional branches', () => {
@@ -246,4 +251,52 @@ describe('transformPastedContent', () => {
       },
     ]);
   });
+});
+
+describe('pasting into a One paragraph or Just for you block', () => {
+  it.each(['oneParagraph', 'justForYou'])('turns tag paragraphs inside a %s block into if-then boxes', type => {
+    const result = transformPastedContent([{
+      type,
+      content: [p('Start.'), p('{% if isBuilder %}'), p('Built.'), p('{% endif %}')],
+    }]);
+    expect(result.structureChanged).toBe(true);
+    expect(result.content[0].content!.map(n => n.type)).toEqual(['paragraph', 'conditionalBlock']);
+  });
+});
+
+describe('pasting [[one-paragraph]] marker lines', () => {
+  it('makes a One paragraph block of what is between them, with its if-then boxes', () => {
+    const result = transformPastedContent([
+      p('Before'),
+      p('[[one-paragraph]]'),
+      p('Start.'),
+      p('{% if isBuilder %}'), p('Built.'), p('{% endif %}'),
+      p('[[/one-paragraph]]'),
+      p('After'),
+    ]);
+    expect(result.structureChanged).toBe(true);
+    expect(result.content.map(n => n.type)).toEqual(['paragraph', 'oneParagraph', 'paragraph']);
+    expect(result.content[1].content!.map(n => n.type)).toEqual(['paragraph', 'conditionalBlock']);
+  });
+
+  it('leaves an unclosed marker as text', () => {
+    const blocks = [p('[[one-paragraph]]'), p('Start.')];
+    expect(transformPastedContent(blocks).content).toEqual(blocks);
+  });
+});
+
+it('pasting a [[one-paragraph lines]] marker makes a block joined with line breaks', () => {
+  const result = transformPastedContent([p('[[one-paragraph lines]]'), p('A: 1'), p('B: 2'), p('[[/one-paragraph]]')]);
+  expect(result.content).toEqual([{ type: 'oneParagraph', attrs: { joinWith: 'line' }, content: [p('A: 1'), p('B: 2')] }]);
+});
+
+it('turns tag paragraphs into if-then boxes at any depth (e.g. inside a section inside a list item)', () => {
+  const result = transformPastedContent([{
+    type: 'section',
+    content: [{ type: 'oneParagraph', content: [p('{% if isBuilder %}'), p('Built.'), p('{% endif %}')] }, p('{% if x == "1" %}'), p('Y'), p('{% endif %}')],
+  }]);
+  expect(result.structureChanged).toBe(true);
+  const section = result.content[0];
+  expect(section.content!.map(n => n.type)).toEqual(['oneParagraph', 'conditionalBlock']);
+  expect(section.content![0].content!.map(n => n.type)).toEqual(['conditionalBlock']);
 });

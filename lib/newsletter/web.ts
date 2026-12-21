@@ -48,7 +48,11 @@ export function extractBodyContent(html: string): string {
 
 /** Strip inline style="..." attributes so web CSS can style the content cleanly. */
 function stripInlineStyles(html: string): string {
-  return html.replace(/\s+style="[^"]*"/gi, '');
+  return html.replace(/(<\w+)?(\s+style="([^"]*)")/gi, (_match, tag: string | undefined, _attr: string, style: string) => {
+    // A Section block's cell keeps its padding: that's its indent
+    const padding = tag?.toLowerCase() === '<td' ? style.match(/(?:^|;)\s*(padding\s*:[^;]*)/i)?.[1].trim() : undefined;
+    return `${tag ?? ''}${padding ? ` style="${padding}"` : ''}`;
+  });
 }
 
 /** Slugify text into a URL-safe anchor id. */
@@ -97,7 +101,20 @@ export async function renderIssueBodyForWeb(
   const engagement = options.engagement !== undefined ? options.engagement : await loadEngagement(reader);
   let html = stripInlineStyles(extractBodyContent(raw.bodyHtml));
   html = addHeadingIds(html);
-  return resolveNewsletterHtml(html, resolveOptions(raw, reader, useSampleChart, engagement));
+  const resolved = await resolveNewsletterHtml(html, resolveOptions(raw, reader, useSampleChart, engagement));
+  return raw.leadMagnet ? joinAdjacentLists(resolved) : resolved;
+}
+
+/** A list's end and the next list's start, with only space or emptied Liquid tag spans between them. */
+const LIST_SEAM_RE = /<\/ul\s*>(?:\s|<span\b[^>]*>\s*<\/span\s*>)*<ul\b[^>]*>/g;
+
+/**
+ * A lead magnet's bullets are often one-item lists, each in its own if-then,
+ * so a reader's bullets would show as separate lists, spaced apart. Join
+ * lists that nothing but space or emptied tags separate into one.
+ */
+export function joinAdjacentLists(html: string): string {
+  return html.replace(LIST_SEAM_RE, '');
 }
 
 /** Opened/sent data for engagement conditionals; null without a subscriber. */
@@ -123,6 +140,8 @@ function resolveOptions(
     newsletterNumber: raw.number,
     slug: raw.slug,
     engagement,
+    // A lead magnet is written for the reader throughout: no "Just for you" box per if-then
+    boxConditionals: !raw.leadMagnet,
   };
 }
 

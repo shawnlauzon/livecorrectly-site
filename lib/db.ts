@@ -4,7 +4,7 @@ import { BirthInput, EmailStatus, Subscriber, EmailSend, EmailEvent, EmailEventT
 import type { ChartGroup, ChartRecord } from './types/chart';
 import type { RawNewsletterIssue, LiquidSectionMap } from '@/lib/newsletter/loader';
 import { ONE_OFF_NUMBER_BASE } from '@/lib/newsletter/one-off';
-import { LEAD_MAGNET_NUMBER_BASE } from '@/lib/newsletter/lead-magnet';
+import { LEAD_MAGNET_NUMBER_BASE, cleanLeadMagnetMetadata, type LeadMagnetMetadata } from '@/lib/newsletter/lead-magnet';
 import {
   NEW_ONE_OFF_BODY,
   withLibraryBlock,
@@ -1430,7 +1430,7 @@ function rowToRawNewsletterIssue(row: Record<string, unknown>): RawNewsletterIss
     liquidSectionMap: (row.liquid_section_map as LiquidSectionMap | null) ?? null,
     oneOff: (row.one_off as boolean | null) ?? false,
     leadMagnet: (row.lead_magnet as boolean | null) ?? false,
-    landingPitch: (row.landing_pitch as string | null) ?? '',
+    metadata: cleanLeadMagnetMetadata(row.metadata),
     updatedAt: row.updated_at ? (row.updated_at as Date).toISOString() : new Date().toISOString(),
     createdAt: (row.created_at as Date).toISOString(),
   };
@@ -1529,7 +1529,7 @@ export async function updateNewsletterIssue(
     postscripts?: string[];
     bodyJson?: unknown;
     bodyHtml?: string;
-    landingPitch?: string;
+    metadata?: LeadMagnetMetadata;
   },
   expected: { updatedAt?: string; createdAt?: string } = {},
 ): Promise<{ updatedAt: string } | 'conflict' | { movedTo: number | null }> {
@@ -1546,7 +1546,7 @@ export async function updateNewsletterIssue(
         ELSE old_slugs
       END,
       slug = COALESCE(${newSlug}, slug),
-      landing_pitch = COALESCE(${data.landingPitch ?? null}, landing_pitch),
+      metadata = COALESCE(${data.metadata ? JSON.stringify(data.metadata) : null}::jsonb, metadata),
       description = COALESCE(${data.description ?? null}, description),
       postscripts = COALESCE(${data.postscripts ? JSON.stringify(data.postscripts) : null}::jsonb, postscripts),
       body_json = COALESCE(${data.bodyJson ? JSON.stringify(data.bodyJson) : null}::jsonb, body_json),

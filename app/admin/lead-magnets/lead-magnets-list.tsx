@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import styles from '../../admin.module.css';
+import styles from '../admin.module.css';
+import { leadMagnetAdminHref } from '@/lib/newsletter/lead-magnet';
 import { getAdminPassword } from '@/lib/admin-client-auth';
 
 interface LeadMagnetInfo {
@@ -29,11 +30,11 @@ const buttonStyle = {
 } as const;
 
 /**
- * The publication's lead magnets: "New lead magnet" and the list. Each opens in
- * the newsletter editor at its number; they're never sent, so there's nothing
- * to schedule or reorder here.
+ * The lead magnets: "New lead magnet" and the list. Each opens in the editor
+ * at its own admin address; they're never sent, so there's nothing to
+ * schedule or reorder here.
  */
-export function LeadMagnetsSection({ publicationId }: { publicationId: string }) {
+export function LeadMagnetsList() {
   const router = useRouter();
   const [leadMagnets, setLeadMagnets] = useState<LeadMagnetInfo[] | null>(null);
   const [creating, setCreating] = useState(false);
@@ -76,7 +77,7 @@ export function LeadMagnetsSection({ publicationId }: { publicationId: string })
         setError(data.error ?? `HTTP ${res.status}`);
         return;
       }
-      router.push(`/admin/newsletters/${publicationId}/${data.number}`);
+      router.push(leadMagnetAdminHref(data.number));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create');
     } finally {
@@ -85,11 +86,8 @@ export function LeadMagnetsSection({ publicationId }: { publicationId: string })
   };
 
   return (
-    <section style={{ marginTop: '2rem' }}>
+    <section>
       <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.75rem' }}>
-        <h2 style={{ fontFamily: 'var(--display)', fontSize: '1.25rem', color: 'var(--ink)', margin: 0 }}>
-          Lead magnets
-        </h2>
         <button
           onClick={handleCreate}
           disabled={creating}
@@ -118,7 +116,7 @@ export function LeadMagnetsSection({ publicationId }: { publicationId: string })
             {leadMagnets.map(lm => (
               <tr key={lm.number}>
                 <td>
-                  <Link href={`/admin/newsletters/${publicationId}/${lm.number}`} style={{ color: 'var(--action)' }}>
+                  <Link href={leadMagnetAdminHref(lm.number)} style={{ color: 'var(--action)' }}>
                     {lm.title}
                   </Link>
                 </td>

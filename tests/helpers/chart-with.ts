@@ -35,6 +35,8 @@ export function chartWith(opts: {
   personality?: number[];
   design?: number[];
   extraPlanets?: PlanetActivation[];
+  /** Any other chart fields (type, profile, centers, gates, …), applied last */
+  overrides?: Partial<Chart>;
 }): Chart {
   const planets = [
     ...(opts.personality ?? []).map((g) => planet(g, 1)),
@@ -63,6 +65,7 @@ export function chartWith(opts: {
     determination: 0,
     designBaseOrientation: 0,
     personalityBaseOrientation: 0,
+    ...opts.overrides,
   };
 }
 

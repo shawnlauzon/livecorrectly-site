@@ -17,9 +17,9 @@ describe('POST /api/subscribers/chart-link', () => {
   });
 
   it('passes a slug-shaped leadMagnetSlug through and answers { ok: true }', async () => {
-    const res = await post({ email: 'pat@example.com', leadMagnetSlug: 'get-clients' });
+    const res = await post({ email: 'pat@example.com', leadMagnetSlug: 'attract-clients' });
     expect(await res.json()).toEqual({ ok: true });
-    expect(requestChartLink).toHaveBeenCalledWith({ email: 'pat@example.com', slug: undefined, leadMagnetSlug: 'get-clients' });
+    expect(requestChartLink).toHaveBeenCalledWith({ email: 'pat@example.com', slug: undefined, leadMagnetSlug: 'attract-clients' });
   });
 
   it('ignores a malformed leadMagnetSlug', async () => {
@@ -29,7 +29,7 @@ describe('POST /api/subscribers/chart-link', () => {
 
   it('still answers { ok: true } when nobody is subscribed', async () => {
     vi.mocked(requestChartLink).mockResolvedValue('not_found');
-    const res = await post({ email: 'nobody@example.com', leadMagnetSlug: 'get-clients' });
+    const res = await post({ email: 'nobody@example.com', leadMagnetSlug: 'attract-clients' });
     expect(await res.json()).toEqual({ ok: true });
   });
 });

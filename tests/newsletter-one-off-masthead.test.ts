@@ -24,7 +24,7 @@ function issue(oneOff: boolean): RawNewsletterIssue {
     liquidSectionMap: null,
     oneOff,
     leadMagnet: false,
-    landingPitch: '',
+    metadata: {},
     updatedAt: '2026-11-26T00:00:00.000Z',
     createdAt: '2026-11-26T00:00:00.000Z',
   };

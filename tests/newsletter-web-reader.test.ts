@@ -27,7 +27,7 @@ const issue: RawNewsletterIssue = {
   liquidSectionMap: null,
   oneOff: false,
   leadMagnet: false,
-  landingPitch: '',
+  metadata: {},
   updatedAt: '2026-09-29T00:00:00.000Z',
   createdAt: '2026-09-29T00:00:00.000Z',
 };

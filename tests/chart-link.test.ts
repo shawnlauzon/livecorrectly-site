@@ -140,14 +140,14 @@ describe('requestChartLink', () => {
 
   describe('with a lead magnet', () => {
     it('adds a link to the lead magnet and keeps the chart link', async () => {
-      vi.mocked(getLeadMagnetBySlug).mockResolvedValue({ slug: 'get-clients', subject: 'How you\'re built to get clients' } as never);
-      expect(await requestChartLink({ email: 'pat@example.com', leadMagnetSlug: 'get-clients' })).toBe('sent');
+      vi.mocked(getLeadMagnetBySlug).mockResolvedValue({ slug: 'attract-clients', subject: 'How you\'re designed to attract clients' } as never);
+      expect(await requestChartLink({ email: 'pat@example.com', leadMagnetSlug: 'attract-clients' })).toBe('sent');
 
-      expect(getLeadMagnetBySlug).toHaveBeenCalledWith('get-clients');
+      expect(getLeadMagnetBySlug).toHaveBeenCalledWith('attract-clients');
       const props = sentProps();
       expect(props.leadMagnet).toEqual({
-        title: "How you're built to get clients",
-        url: `https://www.livecorrectly.com/get-clients?s=${ID}&utm_source=livecorrectly&utm_medium=email&utm_campaign=chart_link`,
+        title: "How you're designed to attract clients",
+        url: `https://www.livecorrectly.com/attract-clients?s=${ID}&utm_source=livecorrectly&utm_medium=email&utm_campaign=chart_link`,
       });
       expect(props.chartUrl).toContain(`/see-your-design/${ID}?`);
     });

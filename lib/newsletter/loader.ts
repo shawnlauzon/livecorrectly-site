@@ -1,3 +1,4 @@
+import type { LeadMagnetMetadata } from './lead-magnet';
 import { getDbNewsletterIssues } from '@/lib/db';
 
 /**
@@ -37,8 +38,8 @@ export interface RawNewsletterIssue {
    * out. See lib/newsletter/lead-magnet.ts.
    */
   leadMagnet: boolean;
-  /** What an unknown visitor reads above a lead magnet's sign-up form ('' for issues) */
-  landingPitch: string;
+  /** Settings only some issues use (a lead magnet's landing pitch and button wording); {} when none */
+  metadata: LeadMagnetMetadata;
   /** Last-modified timestamp (ISO 8601) for optimistic locking */
   updatedAt: string;
   /**

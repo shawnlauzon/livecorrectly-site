@@ -67,7 +67,12 @@ export default async function LeadMagnetPage({ params, searchParams }: Props) {
     return (
       <>
         <SiteNav variant="logo" />
-        <LeadMagnetLanding slug={leadMagnet.slug} title={leadMagnet.subject} landingPitch={leadMagnet.landingPitch} />
+        <LeadMagnetLanding
+          slug={leadMagnet.slug}
+          title={leadMagnet.subject}
+          landingPitch={leadMagnet.metadata.landingPitch ?? ''}
+          submitButton={leadMagnet.metadata.submitButton}
+        />
         <SiteFooter />
       </>
     );
@@ -88,6 +93,7 @@ export default async function LeadMagnetPage({ params, searchParams }: Props) {
         slug={leadMagnet.slug}
         title={leadMagnet.subject}
         name={reader.name}
+        landingPitch={leadMagnet.metadata.landingPitch ?? ''}
         bodyHtml={bodyHtml}
         subscriberId={subscriber.id}
         fromLink={reader.fromLink}

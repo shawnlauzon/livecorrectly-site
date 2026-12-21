@@ -88,6 +88,28 @@ export const LIST_FIELDS: Record<string, ListField> = {
       "doesn't have voice": { variable: 'throat_voice_list', negated: true },
     },
   },
+  // "How you're designed to attract clients" (lib/hd-chart/client-facts.ts)
+  circuit: {
+    label: 'Circuits',
+    operators: {
+      has: { variable: 'circuit_list', negated: false },
+      "doesn't have": { variable: 'circuit_list', negated: true },
+    },
+  },
+  other_circuit: {
+    label: 'Other Circuits',
+    operators: {
+      has: { variable: 'other_circuit_list', negated: false },
+      "doesn't have": { variable: 'other_circuit_list', negated: true },
+    },
+  },
+  top_shadow_in: {
+    label: 'Top Shadows',
+    operators: {
+      has: { variable: 'top_shadow_list', negated: false },
+      "doesn't have": { variable: 'top_shadow_list', negated: true },
+    },
+  },
 };
 
 export const DEFINITION_FIELD = 'definition';
@@ -173,7 +195,7 @@ export function parseCondition(condition: string): ParsedCondition | null {
   }
 
   // Rendering mode: `mode == "web"` / `mode != "email"`
-  const modeMatch = condition.match(/^mode\s*(==|!=)\s*"(.*)"$/);
+  const modeMatch = condition.match(/^mode\s*(==|!=)\s*"([^"]*)"$/);
   if (modeMatch) {
     return { type: 'mode', op: modeMatch[1], value: modeMatch[2] };
   }
@@ -187,7 +209,7 @@ export function parseCondition(condition: string): ParsedCondition | null {
   }
 
   // Array membership: `shadows contains "X"` or `not shadows contains "X"`
-  const containsMatch = condition.match(/^(not\s+)?(\w+)\s+contains\s+"(.*)"$/);
+  const containsMatch = condition.match(/^(not\s+)?(\w+)\s+contains\s+"([^"]*)"$/);
   if (containsMatch) {
     // List field: `defined_functions contains "X"` → definition, has defined, X
     for (const [field, def] of Object.entries(LIST_FIELDS)) {
@@ -206,8 +228,9 @@ export function parseCondition(condition: string): ParsedCondition | null {
     if (condition === eqParts) return { type: 'chart', field: def.field, op: '==', value: anyLabel };
     if (condition === neqParts) return { type: 'chart', field: def.field, op: '!=', value: anyLabel };
   }
-  // Standard: `field == "value"` or `field != "value"` (value may be empty for free-text fields)
-  const match = condition.match(/^(\w+)\s*(==|!=)\s*"(.*)"$/);
+  // Standard: `field == "value"` or `field != "value"` (value may be empty for free-text fields).
+  // A value never holds a quote, so `a == "x" or b == "y"` is unreadable, not one odd value.
+  const match = condition.match(/^(\w+)\s*(==|!=)\s*"([^"]*)"$/);
   if (!match) return null;
   return { type: 'chart', field: match[1], op: match[2], value: match[3] };
 }
@@ -252,4 +275,75 @@ export function composeNewsletterCondition(num: number, property: string, negate
 /** Compose a rendering-mode condition: mode == "web" */
 export function composeModeCondition(op: string, value: string): string {
   return `mode ${op} "${value}"`;
+}
+
+// ---------------------------------------------------------------------------
+// Several conditions in one if-then: "all of" (and) or "any of" (or)
+// ---------------------------------------------------------------------------
+
+export type ConditionJoin = 'and' | 'or';
+
+/** Split on ` and ` / ` or ` outside quoted values. */
+function splitJoins(condition: string): { parts: string[]; joins: ConditionJoin[] } {
+  const parts: string[] = [];
+  const joins: ConditionJoin[] = [];
+  let start = 0;
+  let quoted = false;
+  for (let i = 0; i < condition.length; i++) {
+    if (condition[i] === '"') quoted = !quoted;
+    if (quoted) continue;
+    const join = condition.startsWith(' and ', i) ? 'and' : condition.startsWith(' or ', i) ? 'or' : null;
+    if (!join) continue;
+    parts.push(condition.slice(start, i).trim());
+    joins.push(join);
+    i += join.length + 1;
+    start = i + 1;
+  }
+  parts.push(condition.slice(start).trim());
+  return { parts, joins };
+}
+
+/** The (any) expansion that starts at parts[i] under this join, as one row, and how many parts it takes. */
+function anyExpansionAt(parts: string[], i: number, join: ConditionJoin): { row: string; length: number } | null {
+  for (const def of Object.values(ANY_VALUES)) {
+    const op = join === 'or' ? '==' : '!=';
+    const members = def.members.map(m => `${def.field} ${op} "${m}"`);
+    if (members.every((m, k) => parts[i + k] === m)) return { row: members.join(` ${join} `), length: members.length };
+  }
+  return null;
+}
+
+/**
+ * An if-then's condition as rows the pickers can show, joined by one `and`
+ * or `or`. A single condition (an (any) value included) is one row. null when
+ * it mixes `and` with `or` (Liquid has no parentheses and reads a mix right to
+ * left, so it rarely means what it looks like) or a row can't be read.
+ */
+export function parseConditionRows(condition: string): { join: ConditionJoin; rows: string[] } | null {
+  if (parseCondition(condition)) return { join: 'and', rows: [condition] };
+  const { parts, joins } = splitJoins(condition);
+  if (!joins.length || joins.some(j => j !== joins[0])) return null;
+  const join = joins[0];
+  const rows: string[] = [];
+  for (let i = 0; i < parts.length;) {
+    const any = anyExpansionAt(parts, i, join);
+    rows.push(any ? any.row : parts[i]);
+    i += any ? any.length : 1;
+  }
+  return rows.every(r => parseCondition(r)) ? { join, rows } : null;
+}
+
+/** Rows back into one Liquid condition. */
+export function composeConditionRows(join: ConditionJoin, rows: string[]): string {
+  return rows.join(` ${join} `);
+}
+
+/**
+ * Whether a value may be picked in a box joined this way. An (any) value is
+ * itself an `or` (with ==) or an `and` (with !=), so it fits only a box with
+ * the same join; any other value always fits.
+ */
+export function anyValueFits(value: string, op: string, join: ConditionJoin): boolean {
+  if (!ANY_VALUES[value]) return true;
+  return (op === '!=' ? 'and' : 'or') === join;
 }

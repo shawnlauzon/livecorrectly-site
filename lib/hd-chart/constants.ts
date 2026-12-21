@@ -253,7 +253,7 @@ export type BridgeShadowVariant = 'simple' | 'wide' | 'veryWide';
 export type MissingPiece = { kind: 'gate' | 'strength'; text: string };
 
 /** Fallback missing piece when the chart has no bridge data */
-const genericMissingPiece = 'that one missing piece';
+export const genericMissingPiece = 'that one missing piece';
 
 /** Builds "Believing everything would be better if only {lead} {piece}" */
 const describeBridgeShadow =

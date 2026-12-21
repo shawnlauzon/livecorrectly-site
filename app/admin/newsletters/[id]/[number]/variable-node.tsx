@@ -5,8 +5,9 @@ import { EmailNode } from '@react-email/editor/core';
 import { useCurrentEditor, useEditorState } from '@tiptap/react';
 import type { SlashCommandItem } from '@react-email/editor/ui';
 import { EMAIL_FIELDS } from '@/lib/newsletter/email-fields';
+import { FieldPicker, type PickedBy } from './field-picker';
 
-const KNOWN_PROPERTIES = EMAIL_FIELDS.map(f => ({ label: f.label, value: f.key }));
+const KNOWN_PROPERTIES = EMAIL_FIELDS.map(f => ({ key: f.key, label: f.label }));
 
 /**
  * VariableEditForm — edit UI rendered inside a BubbleMenu when a
@@ -26,6 +27,11 @@ export function VariableEditForm() {
         lowercase: boolean;
       };
     },
+  });
+
+  const selectedPos = useEditorState({
+    editor: editor!,
+    selector: ({ editor: e }) => (e?.isActive('variableNode') ? e.state.selection.from : null),
   });
 
   const [draftId, setDraftId] = useState(attrs?.variableId ?? '');
@@ -63,6 +69,27 @@ export function VariableEditForm() {
       .run();
   };
 
+  /** Set the variable's field; picked by keyboard, the cursor goes back to the text after it. */
+  const pickProperty = (key: string, by: PickedBy) => {
+    if (!editor) return;
+    setDraftId(key);
+    if (by === 'mouse') {
+      updateNode({ variableId: key });
+      return;
+    }
+    const pos = editor.state.selection.from;
+    editor.chain()
+      .updateAttributes('variableNode', { variableId: key })
+      .setTextSelection(pos + 1)
+      .focus()
+      .run();
+  };
+
+  /** Esc on a variable that has no field yet: take it out again. */
+  const removeEmptyVariable = () => {
+    editor?.chain().deleteSelection().focus().run();
+  };
+
   return (
     <div
       onMouseDown={(e) => e.stopPropagation()}
@@ -72,22 +99,16 @@ export function VariableEditForm() {
     >
       <label style={{ fontSize: 11, fontWeight: 600, color: '#6E688A', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'flex', flexDirection: 'column', gap: 3 }}>
         property
-        <select
-          value={KNOWN_PROPERTIES.some((p) => p.value === draftId) ? draftId : ''}
-          onChange={(e) => {
-            const selected = KNOWN_PROPERTIES.find((p) => p.value === e.target.value);
-            if (selected) {
-              setDraftId(selected.value);
-              updateNode({ variableId: selected.value });
-            }
-          }}
-          style={{ fontSize: 13, padding: '5px 7px', border: '1px solid #E6E1F4', borderRadius: 4, outline: 'none', width: '100%', background: '#fff' }}
-        >
-          <option value="" disabled>Select property…</option>
-          {KNOWN_PROPERTIES.map((p) => (
-            <option key={p.value} value={p.value}>{p.label}</option>
-          ))}
-        </select>
+        <FieldPicker
+          // A new picker for each variable selected, so a fresh `{{` opens with the search focused
+          key={selectedPos ?? 'none'}
+          fields={KNOWN_PROPERTIES}
+          value={draftId}
+          autoFocus={!attrs?.variableId}
+          onPick={pickProperty}
+          onCancel={attrs?.variableId ? undefined : removeEmptyVariable}
+          style={{ textTransform: 'none', letterSpacing: 'normal', fontWeight: 400, color: '#221B3D' }}
+        />
       </label>
       <label style={{ fontSize: 11, fontWeight: 600, color: '#6E688A', textTransform: 'uppercase', letterSpacing: '0.04em', display: 'flex', flexDirection: 'column', gap: 3 }}>
         default

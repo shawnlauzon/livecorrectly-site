@@ -3,6 +3,7 @@ import type { EmailChartData } from '@/lib/hd-chart/parse-for-email';
 import { functionToCenterIndex } from '@/lib/hd-chart/constants';
 import { DAYS_PER_MONTH, DAYS_PER_YEAR, formatDuration, getNearestLargeCycle } from '@/lib/returns';
 import { getYearlyCycle } from '@/lib/yearly-cycle';
+import { ageGroup } from '@/lib/hd-chart/client-facts';
 import type { LiquidSectionMap } from './loader';
 import { LIBRARY_URL_VAR, replaceLibraryBlock, replaceLibraryUrl } from './library-block';
 import { SHARE_URL_VAR, replaceShareUrl } from './share';
@@ -121,6 +122,7 @@ export const TIME_DEPENDENT_VARS = new Set([
   'nearest_milestone_years',
   'yearly_cycle',
   'time_from_birthday',
+  'age_group',
 ]);
 
 /**
@@ -154,6 +156,19 @@ const contactProperties: Record<string, (chart: EmailChartData) => string> = {
   quality_unconscious_name:    chart => chart.qualityUnconsciousName ?? '',
   conscious_mercury_trait:     chart => chart.consciousMercuryTrait ?? '',
   throat_voices:               chart => chart.throatVoices.join(', '),
+  conscious_mercury_gate:      chart => chart.consciousMercuryGate,
+  // "How you're designed to attract clients" (lib/hd-chart/client-facts.ts);
+  // lc_ marks Shawn's own terms
+  lc_attract_clients_title:    chart => chart.attractClientsTitle,
+  lc_quality_word:             chart => chart.qualityWord,
+  conscious_mercury_circuit:   chart => chart.consciousMercuryCircuit,
+  strongest_circuit:           chart => chart.strongestCircuit,
+  circuits:                    chart => chart.circuits.join(', '),
+  top_shadows:                 chart => chart.topShadows.join(', '),
+  missing_piece:               chart => chart.missingPiece,
+  missing_piece_split:         chart => chart.missingPieceSplit,
+  strength_names:              chart => chart.strengthNames,
+  definition_type:             chart => chart.definitionType,
 };
 
 export default contactProperties;
@@ -645,9 +660,11 @@ export function buildLiquidContext(
     quality_unconscious_name: chart.qualityUnconsciousName ?? '',
     conscious_mercury_trait: chart.consciousMercuryTrait ?? '',
     throat_voices: chart.throatVoices.join(', '),
+    ...buildContactPropertyValues(chart),
     ...milestoneValues(chart, asOf),
     ...milestoneDistances(chart, asOf),
     ...yearlyCycleValues(chart, asOf),
+    age_group: ageGroup(chart.birthTime, asOf),
 
     // Both quality names, for `{% if qualities contains "Influencer" %}`
     // (true whether the quality is conscious or unconscious)
@@ -674,6 +691,13 @@ export function buildLiquidContext(
     motors_to_throat: chart.motorsToThroat,
     strength_themes: chart.strengthThemes,
     throat_voice_list: chart.throatVoices,
+
+    // Lists for "How you're designed to attract clients": circuit_list
+    // ("Logical Sharing", …), other_circuit_list (all but the strongest and
+    // Self-Empowerment) and top_shadow_list (the first two of `shadows`)
+    circuit_list: chart.circuits,
+    other_circuit_list: chart.otherCircuits,
+    top_shadow_list: chart.topShadows,
 
     // Boolean flags
     isBuilder: chart.isGenerator,
@@ -781,6 +805,11 @@ export async function resolveLiquid(
     highlightChartValues?: boolean;
     /** Time-dependent values are as of this moment (default: now) */
     asOf?: Date;
+    /**
+     * Box each if-then section in "Just for you" (default true). Off for lead
+     * magnets: the whole page is written for the reader.
+     */
+    boxConditionals?: boolean;
   },
 ): Promise<string> {
   if (!hasLiquidConditionals(html) && !hasLiquidOutputTags(html)) {
@@ -814,7 +843,10 @@ export async function resolveLiquid(
   // Liquid can't parse HTML entities inside its tags, so decode them first.
   // Only decode inside Liquid delimiters ({{ }}, {% %}) to avoid altering
   // the surrounding HTML.
-  const decoded = protectTemplateVars(boxConditionalSections(normalizeLiquidTags(html), options?.mode ?? 'email'));
+  const normalized = normalizeLiquidTags(html);
+  const decoded = protectTemplateVars(
+    options?.boxConditionals === false ? normalized : boxConditionalSections(normalized, options?.mode ?? 'email'),
+  );
   const template = options?.highlightChartValues ? highlightChartOutputTags(decoded) : decoded;
 
   return engine.parseAndRender(template, ctx);
@@ -995,6 +1027,8 @@ export async function resolveNewsletterHtml(
     highlightChartValues?: boolean;
     /** Time-dependent values are as of this moment (default: now) */
     asOf?: Date;
+    /** See resolveLiquid() */
+    boxConditionals?: boolean;
   },
 ): Promise<string> {
   let result = await resolveLiquid(html, {
@@ -1006,6 +1040,7 @@ export async function resolveNewsletterHtml(
     engagement: options.engagement,
     highlightChartValues: options.highlightChartValues,
     asOf: options.asOf,
+    boxConditionals: options.boxConditionals,
   });
 
   result = resolveContactVars(result, options.chart ?? null);

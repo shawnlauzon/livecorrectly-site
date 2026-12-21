@@ -31,6 +31,7 @@ import { formatUnsubFrom } from '../utils';
 import { formatRelativeDate, formatReturnDate, getLargeCycleDates, getNextAnnualReturn } from '@/lib/returns';
 import styles from './detail.module.css';
 import { getAdminPassword } from '@/lib/admin-client-auth';
+import { attractClientsHref } from '@/lib/newsletter/lead-magnet';
 
 const WELCOME_SERIES_LENGTH = 3;
 const DAY_LABELS = [
@@ -154,6 +155,14 @@ export default function AdminDetailPage({
           rel="noopener noreferrer"
         >
           View public chart →
+        </Link>
+        <Link
+          href={attractClientsHref(subscriber.id)}
+          className={styles.publicLink}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          View attract clients page →
         </Link>
       </div>
 

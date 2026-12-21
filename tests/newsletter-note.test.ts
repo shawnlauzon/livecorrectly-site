@@ -201,7 +201,7 @@ describe('broadcast rendering', () => {
       liquidSectionMap: null,
       oneOff: false,
       leadMagnet: false,
-      landingPitch: '',
+      metadata: {},
       updatedAt: new Date().toISOString(),
       createdAt: new Date().toISOString(),
     });

@@ -1,6 +1,7 @@
 /**
  * Serializes an editor selection as Liquid for the clipboard — the inverse of
- * liquid-paste.ts. Variable chips become `{{ … }}` text and conditional blocks
+ * liquid-paste.ts. Variable chips become `{{ … }}` text, inline if-then chips
+ * their `{% … %}` tag, and conditional blocks
  * become `{% if %}` / `{% elsif %}` / `{% else %}` / `{% endif %}` paragraphs,
  * so copy/paste (inside the editor or out to another app) carries plain Liquid
  * and pasting rebuilds the nodes through LiquidClipboard's transformPasted.
@@ -9,6 +10,7 @@
 import { DOMSerializer, Fragment, type Node as PMNode, type Schema, type Slice } from '@tiptap/pm/model';
 import { liquidTag } from './variable-node';
 import { branchOpenTag, ENDIF_TAG } from './conditional-node';
+import { inlineTagText } from './inline-condition-node';
 import { LIBRARY_BLOCK_TOKEN } from '@/lib/newsletter/library-block';
 
 function convert(fragment: Fragment, schema: Schema): PMNode[] {
@@ -16,6 +18,8 @@ function convert(fragment: Fragment, schema: Schema): PMNode[] {
   fragment.forEach(node => {
     if (node.type.name === 'variableNode') {
       out.push(schema.text(liquidTag(node.attrs), node.marks));
+    } else if (node.type.name === 'inlineCondition') {
+      out.push(schema.text(inlineTagText({ tagType: node.attrs.tagType, condition: node.attrs.condition })));
     } else if (node.type.name === 'conditionalBlock') {
       out.push(...convertBlock(node, schema));
     } else if (node.type.name === 'conditionalBranch') {

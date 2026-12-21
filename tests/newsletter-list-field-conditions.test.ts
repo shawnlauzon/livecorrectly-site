@@ -37,6 +37,9 @@ describe('LIST_FIELDS', () => {
     motor_to_throat: 'Emotional Intelligence',
     strength_theme: 'Empowerment',
     throat_voice: 'I know',
+    circuit: 'Logical Sharing',
+    other_circuit: 'Support',
+    top_shadow_in: 'Overcompensating',
   };
 
   it('has every expected field', () => {

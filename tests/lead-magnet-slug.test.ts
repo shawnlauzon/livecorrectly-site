@@ -61,7 +61,7 @@ describe("leadMagnetSlugError", () => {
   const taken = { otherSlugs: ["old-name", "issue-one"] };
 
   it("accepts a free, well-formed slug", () => {
-    expect(leadMagnetSlugError("get-clients", taken)).toBeNull();
+    expect(leadMagnetSlugError("attract-clients", taken)).toBeNull();
   });
 
   it("rejects a reserved slug", () => {

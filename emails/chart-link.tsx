@@ -16,7 +16,7 @@ interface ChartLinkProps {
   /** Personalized newsletter link (sets the remember-me cookie on arrival) */
   newsletterUrl: string;
   chartUrl: string;
-  /** When set, its button comes first and the copy is about it */
+  /** When set, the email is only about it: its button, no newsletter or chart line */
   leadMagnet?: { title: string; url: string };
 }
 
@@ -62,14 +62,6 @@ export const ChartLink = ({
                   {`Open ${leadMagnet.title} →`}
                 </Button>
               </Section>
-
-              <Text className="mb-[16px] text-[16px] leading-[24px] text-[#45585B]">
-                The newsletter, personalized for you:{' '}
-                <Link href={newsletterUrl} className="text-[#0F6F65] underline">
-                  read it here
-                </Link>
-                .
-              </Text>
             </>
           ) : (
             <>
@@ -86,16 +78,16 @@ export const ChartLink = ({
                   Read it personalized for you →
                 </Button>
               </Section>
+
+              <Text className="mb-[16px] text-[16px] leading-[24px] text-[#45585B]">
+                Your full chart is here too:{' '}
+                <Link href={chartUrl} className="text-[#0F6F65] underline">
+                  see how you&apos;re designed
+                </Link>
+                .
+              </Text>
             </>
           )}
-
-          <Text className="mb-[16px] text-[16px] leading-[24px] text-[#45585B]">
-            Your full chart is here too:{' '}
-            <Link href={chartUrl} className="text-[#0F6F65] underline">
-              see how you&apos;re designed
-            </Link>
-            .
-          </Text>
 
           <Text className="mb-[16px] text-[16px] leading-[24px] text-[#45585B]">
             If you didn&apos;t ask for this, you can ignore it.

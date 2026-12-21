@@ -1,3 +1,4 @@
+import { cleanLeadMagnetMetadata } from '@/lib/newsletter/lead-magnet';
 import { NextRequest, NextResponse } from 'next/server';
 import { POSTSCRIPT_CONDITION_ERROR, postscriptHasCondition } from '@/lib/newsletter/postscripts';
 import { checkAdminPassword } from '@/lib/admin-auth';
@@ -72,7 +73,7 @@ export async function GET(
       bodyHtml: newsletter.bodyHtml,
       oneOff: newsletter.oneOff,
       leadMagnet: newsletter.leadMagnet,
-      landingPitch: newsletter.landingPitch,
+      metadata: newsletter.metadata,
       updatedAt: newsletter.updatedAt,
       createdAt: newsletter.createdAt,
     });
@@ -87,7 +88,7 @@ export async function GET(
  *
  * Save editor content (TipTap JSON + pre-rendered HTML) and metadata.
  *
- * A lead magnet also saves `landingPitch`, ignores postscripts (it has none),
+ * A lead magnet also saves `metadata` (its landing pitch and button wording, cleaned), ignores postscripts (it has none),
  * and its slug is its public address: a slug leadMagnetSlugError() refuses is
  * a 400 with that message. A null or missing slug leaves the slug as it is.
  */
@@ -120,7 +121,7 @@ export async function PUT(
       slug,
       description,
       postscripts,
-      landingPitch,
+      metadata,
       expectedUpdatedAt,
       expectedCreatedAt,
     } = body;
@@ -156,7 +157,7 @@ export async function PUT(
       slug,
       description,
       postscripts: leadMagnet ? undefined : postscripts,
-      landingPitch: leadMagnet && typeof landingPitch === 'string' ? landingPitch : undefined,
+      metadata: leadMagnet && metadata !== undefined ? cleanLeadMagnetMetadata(metadata) : undefined,
     }, { updatedAt: expectedUpdatedAt, createdAt: expectedCreatedAt });
 
     if (result !== 'conflict' && 'movedTo' in result) {
