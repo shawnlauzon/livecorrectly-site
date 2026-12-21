@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { put } from '@vercel/blob';
 import { checkAdminPassword } from '@/lib/admin-auth';
+import { PRODUCTION_URL } from '@/lib/site-url';
 
 const BLOB_PREFIX = 'newsletter-images';
 const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -60,6 +61,9 @@ export async function POST(request: NextRequest) {
     contentType: file.type,
   });
 
-  const appUrl = process.env.APP_URL ?? 'https://www.livecorrectly.com';
-  return NextResponse.json({ url: `${appUrl}/i/${blobPath}` });
+  // Always the live site's address, never APP_URL: every environment shares
+  // the database, so an image uploaded from a local editor is saved into live
+  // issues, and a localhost address there would show nothing to readers. The
+  // live site's /i/ serves every image in the store, wherever it was uploaded.
+  return NextResponse.json({ url: `${PRODUCTION_URL}/i/${blobPath}` });
 }

@@ -194,6 +194,29 @@ describe('lead magnet page', () => {
     expect(text).not.toContain('Not you?');
   });
 
+  it('shows an unknown visitor the image beside the pitch, with its caption', async () => {
+    vi.mocked(getLeadMagnetBySlug).mockResolvedValue({
+      ...leadMagnet,
+      metadata: { ...leadMagnet.metadata, image: 'https://www.livecorrectly.com/i/newsletter/cover.jpg', imageCaption: 'Photo by Ana on Unsplash' },
+    });
+    const div = await render('attract-clients');
+    const figure = div.querySelector('figure')!;
+    expect(figure.querySelector('img')!.getAttribute('src')).toContain(encodeURIComponent('/i/newsletter/cover.jpg'));
+    expect(figure.querySelector('figcaption')!.textContent).toBe('Photo by Ana on Unsplash');
+  });
+
+  it('shows no image, and no empty caption, without one', async () => {
+    const div = await render('attract-clients');
+    expect(div.querySelector('figure')).toBeNull();
+    expect(div.querySelector('img')).toBeNull();
+  });
+
+  it('shows no image from another site', async () => {
+    vi.mocked(getLeadMagnetBySlug).mockResolvedValue({ ...leadMagnet, metadata: { image: 'https://example.com/i/cover.jpg' } });
+    const div = await render('attract-clients');
+    expect(div.querySelector('img')).toBeNull();
+  });
+
   it('treats a reader whose stored chart is malformed as unknown, and logs it', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.mocked(getSubscriberById).mockResolvedValue(subscriber({ chart: {} as ChartRecord }));
@@ -211,6 +234,21 @@ describe('lead magnet metadata', () => {
     expect(meta.title).toBe(`${leadMagnet.subject} — Live Correctly`);
     expect(meta.description).toBe(leadMagnet.description);
     expect(meta.alternates?.canonical).toBe('https://www.livecorrectly.com/attract-clients');
+  });
+
+  it("points the link preview at the image naming the reader of a personal link", async () => {
+    const plain = await generateMetadata(props('attract-clients'));
+    expect(plain.openGraph?.images).toEqual([
+      { url: '/api/lead-magnet-image/attract-clients', width: 1200, height: 627 },
+    ]);
+    const personal = await generateMetadata(props('attract-clients', { s: ID }));
+    expect(personal.openGraph?.images).toEqual([
+      { url: `/api/lead-magnet-image/attract-clients?s=${ID}`, width: 1200, height: 627 },
+    ]);
+    expect(personal.twitter?.images).toEqual(personal.openGraph?.images);
+    // A malformed id is left off
+    const malformed = await generateMetadata(props('attract-clients', { s: 'nope' }));
+    expect(malformed.openGraph?.images).toEqual(plain.openGraph?.images);
   });
 
   it('redirects an old slug like the page does', async () => {

@@ -40,9 +40,16 @@ export interface LeadMagnetMetadata {
   landingPitch?: string;
   /** The lead magnet's sign-up button wording; the form says "See my design" without it */
   submitButton?: string;
+  /** An image uploaded in the editor (`<own host>/i/…`): the landing page's cover, and the link-preview image */
+  image?: string;
+  /** A caption or attribution shown under the image */
+  imageCaption?: string;
 }
 
-const METADATA_KEYS = ['landingPitch', 'submitButton'] as const;
+const METADATA_KEYS = ['landingPitch', 'submitButton', 'image', 'imageCaption'] as const;
+
+/** Saving a lead magnet whose image isn't one uploaded in the editor (the page could not show it). */
+export const LEAD_MAGNET_IMAGE_ERROR = 'The image must be one uploaded in the editor.';
 
 /** Only the known keys, as trimmed non-empty strings; {} for anything else. */
 export function cleanLeadMagnetMetadata(value: unknown): LeadMagnetMetadata {

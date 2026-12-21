@@ -7,6 +7,11 @@ describe('cleanLeadMagnetMetadata', () => {
       .toEqual({ landingPitch: 'One.\n\nTwo.', submitButton: 'Find more clients' });
   });
 
+  it('keeps the image and its caption', () => {
+    expect(cleanLeadMagnetMetadata({ image: ' https://www.livecorrectly.com/i/a.jpg ', imageCaption: ' Photo by Ana ' }))
+      .toEqual({ image: 'https://www.livecorrectly.com/i/a.jpg', imageCaption: 'Photo by Ana' });
+  });
+
   it('drops empty values, unknown keys and anything that is not a string', () => {
     expect(cleanLeadMagnetMetadata({ submitButton: '   ', other: 'x' })).toEqual({});
     expect(cleanLeadMagnetMetadata({ submitButton: 3 })).toEqual({});

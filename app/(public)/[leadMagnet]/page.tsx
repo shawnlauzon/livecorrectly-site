@@ -9,9 +9,11 @@ import type { RawNewsletterIssue } from '@/lib/newsletter/loader';
 import { resolveLeadMagnetReader } from '@/lib/newsletter/lead-magnet-reader';
 import { renderIssueBodyForWeb } from '@/lib/newsletter/web';
 import { carryQuery } from '@/lib/newsletter/issue-link';
+import { leadMagnetImage } from '@/lib/newsletter/lead-magnet-image';
 import { isSubscriberId } from '@/lib/subscriber-cookie';
 import { getRememberedSubscriberId } from '@/lib/subscriber-cookie-server';
 import { PRODUCTION_URL } from '@/lib/site-url';
+import { OG_SIZE } from '@/lib/og-image';
 
 // Reads cookies, and an edit to a lead magnet must show at once
 export const dynamic = 'force-dynamic';
@@ -42,13 +44,18 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const { leadMagnet: slug } = await params;
   const leadMagnet = await findLeadMagnet(slug, await searchParams);
   const url = `${PRODUCTION_URL}/${leadMagnet.slug}`;
+  // The preview image names the reader of a personal link (?s=); a file-based
+  // opengraph-image never sees the query, so the image is a route of its own
+  const query = await searchParams;
+  const s = isSubscriberId(query.s) ? `?s=${query.s}` : '';
+  const images = [{ url: `/api/lead-magnet-image/${leadMagnet.slug}${s}`, ...OG_SIZE }];
   return {
     title: `${leadMagnet.subject} — Live Correctly`,
     description: leadMagnet.description,
     alternates: { canonical: url },
     // The landing pages' pattern (lib/landing/content.ts); the image is opengraph-image.tsx
-    openGraph: { title: leadMagnet.subject, description: leadMagnet.description, url },
-    twitter: { card: 'summary_large_image', title: leadMagnet.subject, description: leadMagnet.description },
+    openGraph: { title: leadMagnet.subject, description: leadMagnet.description, url, images },
+    twitter: { card: 'summary_large_image', title: leadMagnet.subject, description: leadMagnet.description, images },
   };
 }
 
@@ -72,6 +79,8 @@ export default async function LeadMagnetPage({ params, searchParams }: Props) {
           title={leadMagnet.subject}
           landingPitch={leadMagnet.metadata.landingPitch ?? ''}
           submitButton={leadMagnet.metadata.submitButton}
+          image={leadMagnetImage(leadMagnet.metadata.image)}
+          imageCaption={leadMagnet.metadata.imageCaption}
         />
         <SiteFooter />
       </>

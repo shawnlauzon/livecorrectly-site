@@ -79,3 +79,73 @@
 .leadMagnetBody :is(h1, h2, h3) + :is(h1, h2, h3) {
   margin-top: 0.75rem;
 }
+
+/* ---- Landing image: under the title, beside the pitch ----
+   On a phone it sits between the title and the pitch, smaller; from 720px
+   it's a column to the right of the pitch. A plum-soft card, turned a
+   little, sits behind it. */
+.introWithCover {
+  display: grid;
+  grid-template-areas: "title" "cover" "text";
+  column-gap: 2rem;
+}
+
+.introTitle {
+  grid-area: title;
+}
+
+.introText {
+  grid-area: text;
+  min-width: 0;
+}
+
+.cover {
+  grid-area: cover;
+  margin: 0 0 2rem;
+  width: min(16rem, 80%);
+  justify-self: center;
+}
+
+.coverFrame {
+  position: relative;
+}
+
+.coverFrame::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--plum-soft);
+  border-radius: 12px;
+  transform: translate(14px, 12px) rotate(4deg);
+}
+
+.coverImg {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 18px 40px -18px rgba(18, 38, 42, 0.45);
+}
+
+.coverCaption {
+  margin-top: 1rem;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+@media (min-width: 720px) {
+  .introWithCover {
+    grid-template-areas: "title title" "text cover";
+    grid-template-columns: minmax(0, 1fr) 15rem;
+    column-gap: 2.5rem;
+    align-items: start;
+  }
+
+  .cover {
+    width: 100%;
+    margin: 0.25rem 0 0;
+  }
+}

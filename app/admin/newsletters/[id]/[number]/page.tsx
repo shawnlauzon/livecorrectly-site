@@ -35,6 +35,7 @@ import { JustForYouNode, JUST_FOR_YOU_COMMAND } from './just-for-you-node';
 import { OneParagraphNode, ONE_PARAGRAPH_COMMAND } from './one-paragraph-node';
 import { SectionSelect } from './section-select';
 import { byFirstName } from './subscriber-order';
+import { LeadMagnetImageField } from './lead-magnet-image-field';
 import { joinOneParagraphs } from '@/lib/newsletter/one-paragraph';
 import { useFocusMode } from './focus-mode';
 import { adminEditorRedirect, LEAD_MAGNETS_ADMIN_PATH } from '@/lib/newsletter/lead-magnet';
@@ -980,6 +981,24 @@ export default function NewsletterEditorPage() {
                 value={metadata.submitButton ?? ''}
                 placeholder="See my design"
                 onChange={(e) => { setMetadata({ ...metadata, submitButton: e.target.value }); setDirty(true); }}
+                className={styles.fieldInput}
+              />
+            </label>
+          )}
+          {leadMagnet && (
+            <LeadMagnetImageField
+              image={metadata.image}
+              onChange={(image) => { setMetadata({ ...metadata, image }); setDirty(true); }}
+            />
+          )}
+          {leadMagnet && (
+            <label className={styles.fieldLabel}>
+              Image caption
+              <input
+                type="text"
+                value={metadata.imageCaption ?? ''}
+                placeholder="e.g. Photo by … on Unsplash"
+                onChange={(e) => { setMetadata({ ...metadata, imageCaption: e.target.value }); setDirty(true); }}
                 className={styles.fieldInput}
               />
             </label>

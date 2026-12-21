@@ -169,6 +169,20 @@ describe('PUT /api/admin/newsletters/[number] for a lead magnet', () => {
     expect(vi.mocked(updateNewsletterIssue).mock.calls[0][1].metadata).toEqual({ submitButton: 'Go' });
   });
 
+  it('saves an image uploaded in the editor, with its caption', async () => {
+    const image = 'https://www.livecorrectly.com/i/newsletter/cover.jpg';
+    const res = await PUT(request('PUT', `/api/admin/newsletters/${NUM}`, { ...save, metadata: { image, imageCaption: 'Photo by Ana' } }), params(NUM));
+    expect(res.status).toBe(200);
+    expect(vi.mocked(updateNewsletterIssue).mock.calls[0][1].metadata).toEqual({ image, imageCaption: 'Photo by Ana' });
+  });
+
+  it('refuses an image from anywhere else', async () => {
+    const res = await PUT(request('PUT', `/api/admin/newsletters/${NUM}`, { ...save, metadata: { image: 'https://example.com/i/cover.jpg' } }), params(NUM));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/upload/i);
+    expect(updateNewsletterIssue).not.toHaveBeenCalled();
+  });
+
   it('leaves the metadata alone when the save sends none', async () => {
     await PUT(request('PUT', `/api/admin/newsletters/${NUM}`, save), params(NUM));
     expect(vi.mocked(updateNewsletterIssue).mock.calls[0][1].metadata).toBeUndefined();

@@ -1,4 +1,6 @@
-import { cleanLeadMagnetMetadata } from '@/lib/newsletter/lead-magnet';
+import { cleanLeadMagnetMetadata, LEAD_MAGNET_IMAGE_ERROR } from '@/lib/newsletter/lead-magnet';
+import { isUploadedImageUrl } from '@/lib/newsletter/image-link';
+import { ownHosts } from '@/lib/newsletter/issue-link';
 import { NextRequest, NextResponse } from 'next/server';
 import { POSTSCRIPT_CONDITION_ERROR, postscriptHasCondition } from '@/lib/newsletter/postscripts';
 import { checkAdminPassword } from '@/lib/admin-auth';
@@ -88,7 +90,8 @@ export async function GET(
  *
  * Save editor content (TipTap JSON + pre-rendered HTML) and metadata.
  *
- * A lead magnet also saves `metadata` (its landing pitch and button wording, cleaned), ignores postscripts (it has none),
+ * A lead magnet also saves `metadata` (its landing pitch, button wording and image, cleaned; an image
+ * not uploaded in the editor is a 400), ignores postscripts (it has none),
  * and its slug is its public address: a slug leadMagnetSlugError() refuses is
  * a 400 with that message. A null or missing slug leaves the slug as it is.
  */
@@ -145,6 +148,11 @@ export async function PUT(
       }
     }
 
+    const cleanMetadata = leadMagnet && metadata !== undefined ? cleanLeadMagnetMetadata(metadata) : undefined;
+    if (cleanMetadata?.image && !isUploadedImageUrl(cleanMetadata.image, ownHosts())) {
+      return NextResponse.json({ error: LEAD_MAGNET_IMAGE_ERROR }, { status: 400 });
+    }
+
     if (!leadMagnet && Array.isArray(postscripts) && postscripts.some((ps: unknown) => typeof ps === 'string' && postscriptHasCondition(ps))) {
       return NextResponse.json({ error: POSTSCRIPT_CONDITION_ERROR }, { status: 400 });
     }
@@ -157,7 +165,7 @@ export async function PUT(
       slug,
       description,
       postscripts: leadMagnet ? undefined : postscripts,
-      metadata: leadMagnet && metadata !== undefined ? cleanLeadMagnetMetadata(metadata) : undefined,
+      metadata: cleanMetadata,
     }, { updatedAt: expectedUpdatedAt, createdAt: expectedCreatedAt });
 
     if (result !== 'conflict' && 'movedTo' in result) {
