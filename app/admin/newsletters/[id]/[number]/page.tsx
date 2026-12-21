@@ -900,7 +900,8 @@ export default function NewsletterEditorPage() {
               className={styles.fieldInput}
             />
           </label>
-          <label className={styles.fieldLabel}>
+          {/* The inbox preheader and the library teaser: a lead magnet is never sent or listed */}
+          {!leadMagnet && <label className={styles.fieldLabel}>
             Preview text
             <input
               type="text"
@@ -908,7 +909,7 @@ export default function NewsletterEditorPage() {
               onChange={(e) => { setPreview(e.target.value); setDirty(true); }}
               className={styles.fieldInput}
             />
-          </label>
+          </label>}
           {!leadMagnet && <label className={styles.fieldLabel}>
             Send as
             <select
