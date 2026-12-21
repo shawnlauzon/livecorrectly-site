@@ -24,3 +24,19 @@ describe('CtaPair for a known subscriber', () => {
     expect(html).not.toContain('your design');
   });
 });
+
+describe('CtaPair for a new visitor', () => {
+  const html = renderToStaticMarkup(<CtaPair location="hero" />);
+
+  it('leads with their design', () => {
+    expect(html).toContain('href="/design"');
+  });
+
+  it('offers someone already signed up a small link to /magic-link, in place of "Want to go deeper?"', () => {
+    expect(html).toContain('Already signed up?');
+    expect(html).toMatch(/<a[^>]*href="\/magic-link"[^>]*>Email me my link<\/a>/);
+    expect(html).not.toContain('Want to go deeper?');
+    // Just a link: no email field on the front page
+    expect(html).not.toContain('<input');
+  });
+});

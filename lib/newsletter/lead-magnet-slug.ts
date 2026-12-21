@@ -15,6 +15,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "design",
   "free-guide-to-flow",
   "guide",
+  "magic-link",
   "newsletter",
   "privacy",
   "see-your-design",

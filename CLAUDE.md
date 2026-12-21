@@ -105,6 +105,7 @@ Reference files (place them in the repo, e.g. `/design-reference/`):
 - **`/see-your-design`**: birth-details form (name, email, date, time, city — with an **"I'm not sure of my exact time"** escape hatch). Email is checked for duplicates before chart generation; duplicate emails are blocked.
 - **`/see-your-design/[id]`**: chart display page — renders the bodygraph image and a 10-field readout (Type, Career Design, Strategy, Inner Authority, Decision-making Strategy, Profile, Definition, Assimilation Style, Signature/Not-Self themes).
 - **`/admin`**: password-protected subscriber list + `[id]` detail view.
+- **`/magic-link`**: the site has no sign-in; someone already signed up, on a new browser, enters their email to have the link to their design emailed (`ChartLinkRequest`, `location="magic_link"`). The front page's "Already signed up? Email me my link" (new visitors, under the main button) links here. Wording in `copy.ts`, marked NEW COPY.
 - **`/<slug>` (lead magnets)**: a personalized page written in the newsletter editor, at its own top-level address (e.g. `/attract-clients`): the landing view (title, landing pitch, sign-up form, "Already signed up?") for unknown visitors, the reader's own body for known ones. See *Lead magnets* under Email pipeline.
 
 CTA hierarchy: **primary = "See how you're designed"** (free chart, low friction). **Secondary = "Book a conversation."** The free chart leads; booking is the deeper step.
