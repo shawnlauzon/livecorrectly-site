@@ -10,7 +10,6 @@ import hdChart from "@/lib/hd-chart";
 import { generateChart as generateChartAPI, BirthDetails } from "@/lib/generate-chart";
 import { track } from "@/lib/analytics";
 import ChartLinkRequest from "@/components/chart-link-request";
-import TrackedLink from "@/components/tracked-link";
 import { offerThanksPath, STARTER } from "@/lib/offers";
 import { attributionFromSearch, type LandingPage } from "@/lib/attribution";
 import { LEAD_MAGNET_COPY } from "@/app/(public)/[leadMagnet]/copy";
@@ -52,17 +51,23 @@ async function generateChart(details: BirthDetails): Promise<ChartRecord> {
  * emails the lead-magnet link, and the form is replaced by "check your inbox"
  * — no routing, and the browser isn't remembered: the lead magnet opens only
  * from the emailed link, so the address is proven first.
+ *
+ * `returnTo` is set on /sign-up?for=<key> (an EMAILED_PAGES page): a new
+ * sign-up goes back to that page with its id, which shows them what it offers;
+ * an email already on file gets that page's link emailed instead.
  */
 export default function ChartForm({
   purchase,
   page: landingPage,
   id,
   leadMagnet,
+  returnTo,
 }: {
   purchase?: { sessionId: string | null; offer?: { id: string; scheduleUrl: string } };
   page?: LandingPage;
   id?: string;
   leadMagnet?: { slug: string; title: string; submitButton?: string };
+  returnTo?: { slug: string; path: string };
 } = {}) {
   const router = useRouter();
   const page: string | undefined = leadMagnet?.slug ?? landingPage;
@@ -363,7 +368,9 @@ export default function ChartForm({
       router.push(
         purchase?.offer
           ? offerThanksPath(purchase.offer.id, purchase.sessionId, id)
-          : `/see-your-design/${id}?from=form`,
+          : returnTo
+            ? `${returnTo.path}?s=${id}`
+            : `/see-your-design/${id}?from=form`,
       );
     } catch (err) {
       console.error("Chart generation/save error:", err);
@@ -615,7 +622,9 @@ export default function ChartForm({
               ? "Send my details"
               : leadMagnet
                 ? leadMagnet.submitButton || "See my design"
-                : "See my design"}
+                : returnTo
+                  ? "Sign up" // NEW COPY: they go back to the page that sent them, not their design
+                  : "See my design"}
         </button>
 
         {!purchase && (
@@ -641,24 +650,12 @@ export default function ChartForm({
                 textAlign: "center",
               }}
             >
+              {/* NEW COPY (offer). Typing an email proves nothing, so the
+                  schedule link goes only to that inbox, in the confirmation. */}
               {purchase.offer
-                ? "I already have your birth details for this email. Your personalized guide will be in your inbox within 24 hours."
+                ? "I already have your birth details for this email. I\u2019ve emailed you a link to pick a time for our conversation, and your personalized guide will be in your inbox within 24 hours."
                 : "I already have your birth details for this email. Your guide will be in your inbox within 24 hours."}
             </p>
-            {purchase.offer && (
-              <p style={{ marginTop: 14, textAlign: "center" }}>
-                <TrackedLink
-                  href={purchase.offer.scheduleUrl}
-                  event="schedule_click"
-                  params={{ offer: purchase.offer.id }}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn"
-                >
-                  Pick your time
-                </TrackedLink>
-              </p>
-            )}
           </>
         )}
 
@@ -676,7 +673,7 @@ export default function ChartForm({
               key={emailTaken}
               location="chart_form_duplicate"
               email={emailTaken}
-              leadMagnetSlug={leadMagnet?.slug}
+              leadMagnetSlug={leadMagnet?.slug ?? returnTo?.slug}
             />
           </p>
         )}

@@ -9,12 +9,21 @@ import MagicLinkPage, { metadata } from '@/app/(public)/magic-link/page';
 import { MAGIC_LINK_COPY } from '@/app/(public)/magic-link/copy';
 import { RESERVED_SLUGS } from '@/lib/newsletter/lead-magnet-slug';
 
-describe('/magic-link', () => {
-  const html = renderToStaticMarkup(<MagicLinkPage />);
+const render = async (query: Record<string, string> = {}) =>
+  renderToStaticMarkup(await MagicLinkPage({ searchParams: Promise.resolve(query) }));
 
-  it('asks for the email at once, to send the link to their design', () => {
+describe('/magic-link', () => {
+  it('asks for the email at once, to send the link to their design', async () => {
+    const html = await render();
     expect(html).toContain(MAGIC_LINK_COPY.heading);
     expect(html).toMatch(/<input[^>]*type="email"/);
+  });
+
+  it('adds the link back to a page that sent them (?for=), and only a known one', async () => {
+    expect(await render({ for: 'soulpreneur-speaker' })).toContain(
+      MAGIC_LINK_COPY.introFor('your free Level 1 session'),
+    );
+    expect(await render({ for: 'nope' })).toContain(MAGIC_LINK_COPY.intro);
   });
 
   it('stays out of search results', () => {

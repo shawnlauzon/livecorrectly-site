@@ -15,16 +15,26 @@ export function getStripe(): Stripe {
   return client;
 }
 
+/** What a Checkout Session says about the order. */
+export type CheckoutSummary = {
+  /** Charged, in dollars: 0 for a fully discounted order (a 100%-off code) */
+  amount: number | null;
+  /** The email typed at checkout: not proven to be the buyer's */
+  email: string | null;
+};
+
 /**
- * What a Checkout Session charged, in dollars: 0 for a fully discounted one
- * (a 100%-off promotion code). Null when Stripe can't be reached or the
+ * Reads back a Checkout Session. Null when Stripe can't be reached or the
  * session doesn't exist; logged, so the caller reports no revenue rather than
- * a guess.
+ * a guess and treats the buyer as unknown.
  */
-export async function getCheckoutAmount(sessionId: string): Promise<number | null> {
+export async function getCheckout(sessionId: string): Promise<CheckoutSummary | null> {
   try {
     const session = await getStripe().checkout.sessions.retrieve(sessionId);
-    return session.amount_total === null ? null : session.amount_total / 100;
+    return {
+      amount: session.amount_total === null ? null : session.amount_total / 100,
+      email: session.customer_details?.email ?? null,
+    };
   } catch (error) {
     console.error(`[stripe] Could not retrieve checkout session ${sessionId}:`, error);
     return null;

@@ -3,19 +3,24 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 const { redirect } = vi.hoisted(() => ({ redirect: vi.fn() }));
 vi.mock('next/navigation', () => ({ redirect }));
-vi.mock('@/components/site-nav', () => ({ default: () => null }));
+vi.mock('@/components/site-nav', () => ({
+  default: ({ subscriberId }: { subscriberId?: string }) => <i data-nav={subscriberId ?? ''} />,
+}));
 vi.mock('@/components/site-footer', () => ({ default: () => null }));
 vi.mock('@/components/purchase-report', () => ({
-  default: ({ item }: { item: { price: number | null } }) => <i data-purchase data-price={String(item.price)} />,
+  default: ({ item, subscriberId, email }: { item: { price: number | null }; subscriberId?: string; email?: string }) => (
+    <i data-purchase data-price={String(item.price)} data-buyer={subscriberId ?? ''} data-email={email ?? ''} />
+  ),
 }));
-const { getCheckoutAmount } = vi.hoisted(() => ({ getCheckoutAmount: vi.fn() }));
-vi.mock('@/lib/stripe', () => ({ getCheckoutAmount }));
+const { getCheckout } = vi.hoisted(() => ({ getCheckout: vi.fn() }));
+vi.mock('@/lib/stripe', () => ({ getCheckout }));
 vi.mock('@/lib/analytics', () => ({ track: vi.fn() }));
-const { getSubscriberById, getRememberedSubscriberId } = vi.hoisted(() => ({
+const { getSubscriberById, getSubscriberByEmailIgnoreCase, getRememberedSubscriberId } = vi.hoisted(() => ({
   getSubscriberById: vi.fn(),
+  getSubscriberByEmailIgnoreCase: vi.fn(),
   getRememberedSubscriberId: vi.fn(),
 }));
-vi.mock('@/lib/db', () => ({ getSubscriberById }));
+vi.mock('@/lib/db', () => ({ getSubscriberById, getSubscriberByEmailIgnoreCase }));
 vi.mock('@/lib/subscriber-cookie-server', () => ({ getRememberedSubscriberId }));
 vi.mock('@/components/chart-form', () => ({
   default: ({ purchase }: { purchase?: unknown }) => (
@@ -50,8 +55,10 @@ beforeEach(() => {
   getRememberedSubscriberId.mockReset();
   getSubscriberById.mockResolvedValue(null);
   getRememberedSubscriberId.mockResolvedValue(null);
-  getCheckoutAmount.mockReset();
-  getCheckoutAmount.mockResolvedValue(97);
+  getCheckout.mockReset();
+  getCheckout.mockResolvedValue({ amount: 97, email: null });
+  getSubscriberByEmailIgnoreCase.mockReset();
+  getSubscriberByEmailIgnoreCase.mockResolvedValue(null);
   redirect.mockReset();
   redirect.mockImplementation((path: string) => {
     throw new Error(`REDIRECT:${path}`);
@@ -61,14 +68,14 @@ beforeEach(() => {
 describe('/work-with-me/thanks', () => {
   describe('what the purchase reports', () => {
     it('is the amount Stripe charged, so a fully discounted session counts as $0', async () => {
-      getCheckoutAmount.mockResolvedValue(0);
+      getCheckout.mockResolvedValue({ amount: 0, email: null });
       const html = await renderPage({ offer: 'guided', session_id: 'cs_test_abc' });
-      expect(getCheckoutAmount).toHaveBeenCalledWith('cs_test_abc');
+      expect(getCheckout).toHaveBeenCalledWith('cs_test_abc');
       expect(html).toContain('data-price="0"');
     });
 
     it('is unknown when Stripe could not be read', async () => {
-      getCheckoutAmount.mockResolvedValue(null);
+      getCheckout.mockResolvedValue(null);
       expect(await renderPage({ offer: 'guided', session_id: 'cs_test_abc' })).toContain('data-price="null"');
     });
   });
@@ -119,6 +126,39 @@ describe('/work-with-me/thanks', () => {
         s: SUB_ID,
       });
       expect(html).not.toContain('data-purchase');
+    });
+  });
+
+  describe("a buyer whose checkout email is on file, on a browser that doesn't know them", () => {
+    beforeEach(() => {
+      getCheckout.mockResolvedValue({ amount: 0, email: 'Pat@Example.com' });
+      getSubscriberByEmailIgnoreCase.mockImplementation(async (email: string) =>
+        email === 'Pat@Example.com' ? KNOWN : null,
+      );
+    });
+
+    it('is not asked for birth details again, and is told to check their email', async () => {
+      const html = await renderPage({ offer: 'guided', session_id: 'cs_test_abc' });
+      expect(html).not.toContain('data-chart-form');
+      expect(html).toContain('Check your email.');
+      expect(html).toContain(
+        'I’ve emailed you a link to pick a time for our conversation. Your personalized guide will be in your inbox within 24 hours.',
+      );
+    });
+
+    it('shows nothing an email typed at checkout could unlock: no schedule link, no id, not remembered', async () => {
+      const html = await renderPage({ offer: 'guided', session_id: 'cs_test_abc' });
+      expect(html).not.toContain('Pick your time');
+      expect(html).not.toContain('calendar.app.google');
+      expect(html).not.toContain(SUB_ID);
+      expect(html).not.toContain('data-remember');
+      expect(html).toContain('data-nav=""');
+    });
+
+    it('reports the purchase by the checkout email, which gets the confirmation with the schedule link', async () => {
+      const html = await renderPage({ offer: 'guided', session_id: 'cs_test_abc' });
+      expect(html).toContain('data-email="Pat@Example.com"');
+      expect(html).toContain('data-buyer=""');
     });
   });
 

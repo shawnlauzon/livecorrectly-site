@@ -6,8 +6,8 @@ import ChartForm from "@/components/chart-form";
 import RememberSubscriber from "@/components/remember-subscriber";
 import PurchaseReport from "@/components/purchase-report";
 import TrackedLink from "@/components/tracked-link";
-import { getSubscriberById } from "@/lib/db";
-import { getCheckoutAmount } from "@/lib/stripe";
+import { getSubscriberById, getSubscriberByEmailIgnoreCase } from "@/lib/db";
+import { getCheckout } from "@/lib/stripe";
 import { findOffer, isCheckoutSessionId, isPayFirst } from "@/lib/offers";
 import { YEAR_AHEAD_OFFER_ID, getYearAheadPurchase } from "@/lib/year-ahead";
 import YearAheadThanks from "./year-ahead-thanks";
@@ -24,8 +24,10 @@ export const metadata: Metadata = {
  * Where Stripe sends people after they pay for a pay-first offer
  * (redirect set on the Payment Link:
  * /work-with-me/thanks?offer=<id>&session_id={CHECKOUT_SESSION_ID}).
- * Known subscriber: they pick a time on the offer's unpaid Google Calendar
- * schedule. Anyone else gives birth details first (the guide needs them).
+ * Known subscriber (an email link or the remembered browser): they pick a time
+ * on the offer's unpaid Google Calendar schedule. The email typed at checkout
+ * already on file: they're told to check it (the confirmation carries the
+ * schedule link). Anyone else gives birth details first (the guide needs them).
  * Your year ahead (the site's own checkout) is handled by YearAheadThanks.
  */
 export default async function OfferThanksPage({
@@ -84,9 +86,16 @@ export default async function OfferThanksPage({
   const fromLink = subscriberParam ? await getSubscriberById(subscriberParam) : null;
   const rememberedId = fromLink ? null : await getRememberedSubscriberId();
   const subscriber = fromLink ?? (rememberedId ? await getSubscriberById(rememberedId) : null);
+  const checkout = sessionId ? await getCheckout(sessionId) : null;
   // What Stripe charged, not the list price: a 100%-off code (e.g. Soulpreneurs
   // guest hosts) is a $0 purchase
-  const amountPaid = sessionId ? await getCheckoutAmount(sessionId) : null;
+  const amountPaid = checkout?.amount ?? null;
+  // On a browser that doesn't know them, the email typed at checkout may
+  // already have birth details on file: they aren't asked again. Typing an email
+  // proves nothing, so the page shows nothing of theirs (no schedule link, no
+  // id); the confirmation with the schedule link goes to that inbox.
+  const checkoutEmail = !subscriber && checkout?.email ? checkout.email : null;
+  const onFile = checkoutEmail ? Boolean(await getSubscriberByEmailIgnoreCase(checkoutEmail)) : false;
 
   return (
     <>
@@ -96,13 +105,23 @@ export default async function OfferThanksPage({
           sessionId={sessionId}
           item={{ id: offer.id, name: offer.name, price: amountPaid }}
           subscriberId={subscriber?.id}
-          offerId={subscriber ? offer.id : undefined}
+          {...(onFile && checkoutEmail && { email: checkoutEmail })}
+          offerId={subscriber || onFile ? offer.id : undefined}
         />
       )}
       <SiteNav subscriberId={subscriber?.id} />
       <main className={styles.page}>
         <p className="eyebrow">Thank you</p>
-        {subscriber ? (
+        {onFile ? (
+          // NEW COPY
+          <>
+            <h1 className={styles.h1}>Check your email.</h1>
+            <p className={styles.lede}>
+              I&rsquo;ve emailed you a link to pick a time for our conversation. Your
+              personalized guide will be in your inbox within 24 hours.
+            </p>
+          </>
+        ) : subscriber ? (
           <>
             <h1 className={styles.h1}>Now pick a time for our conversation.</h1>
             <p className={styles.lede}>

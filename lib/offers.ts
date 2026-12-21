@@ -240,12 +240,12 @@ export const GUEST_HOST_PROMO_CODE = "THANKYOUSOULPRENEUR";
 
 /**
  * Guided's Stripe link with the guest-host code already filled in at
- * checkout. Undefined unless Guided is pay-first. After the $0 checkout,
+ * checkout, carrying the subscriber's id (if known) as client_reference_id. Undefined unless Guided is pay-first. After the $0 checkout,
  * Stripe sends them to Guided's thank-you page to pick a time, like a buyer.
  */
-export function guestHostBuyUrl(): string | undefined {
+export function guestHostBuyUrl(subscriberId?: string | null): string | undefined {
   const guided = findOffer("guided");
-  const buyUrl = guided && offerBuyUrl(guided);
+  const buyUrl = guided && offerBuyUrl(guided, subscriberId);
   if (!buyUrl) return undefined;
   const url = new URL(buyUrl);
   url.searchParams.set("prefilled_promo_code", GUEST_HOST_PROMO_CODE);

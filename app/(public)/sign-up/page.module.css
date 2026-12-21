@@ -1,0 +1,20 @@
+.page {
+  flex: 1;
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vh, 3rem) var(--gutter) clamp(4rem, 10vh, 6rem);
+}
+
+.h1 {
+  font-family: var(--display);
+  font-weight: 400;
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  margin-bottom: 1.25rem;
+}
+
+.intro {
+  color: var(--ink-soft);
+  margin-bottom: 1.5rem;
+}

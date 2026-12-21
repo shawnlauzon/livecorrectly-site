@@ -87,6 +87,10 @@
   margin: 1rem 0 0;
 }
 
+.note a {
+  color: inherit;
+}
+
 .signoff {
   font-style: italic;
   margin: 2.5rem 0 0;

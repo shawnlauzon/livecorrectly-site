@@ -58,6 +58,16 @@ describe('PurchaseReport', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it('reports by the checkout email when the page knows no subscriber id', () => {
+    mountTwice(<PurchaseReport sessionId="cs_test_abc" item={item} email="pat@example.com" offerId="guided" />);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(init.body as string)).toEqual({
+      session_id: 'cs_test_abc',
+      email: 'pat@example.com',
+      offer_id: 'guided',
+    });
+  });
+
   it('does not report to the server without a subscriber id', () => {
     mountTwice(<PurchaseReport sessionId="cs_test_abc" item={item} offerId="guided" />);
     expect(track).toHaveBeenCalledTimes(1);

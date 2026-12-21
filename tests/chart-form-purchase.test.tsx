@@ -96,7 +96,7 @@ function bodyOf(url: string): Record<string, unknown> {
 }
 
 describe('ChartForm purchase mode', () => {
-  it('offer, email already on file: reports the purchase and offers the schedule link', async () => {
+  it('offer, email already on file: reports the purchase and says to check their email, with no schedule link on screen', async () => {
     stubFetch(true);
     await fillAndSubmit(GUIDED);
 
@@ -105,12 +105,12 @@ describe('ChartForm purchase mode', () => {
       email: 'ada@example.com',
       offer_id: 'guided',
     });
-    const link = container.querySelector('a')!;
-    expect(link.getAttribute('href')).toBe(SCHEDULE);
-    expect(link.textContent).toBe('Pick your time');
+    // Typing an email proves nothing: the schedule link goes to that inbox only
+    expect(container.querySelector(`a[href="${SCHEDULE}"]`)).toBeNull();
+    expect(container.textContent).not.toContain('Pick your time');
     expect(track).toHaveBeenCalledWith('purchase_details_on_file', { product: 'guided' });
     expect(container.textContent).toContain(
-      'I already have your birth details for this email. Your personalized guide will be in your inbox within 24 hours.',
+      'I already have your birth details for this email. I’ve emailed you a link to pick a time for our conversation, and your personalized guide will be in your inbox within 24 hours.',
     );
     expect(push).not.toHaveBeenCalled();
   });

@@ -19,6 +19,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   "newsletter",
   "privacy",
   "see-your-design",
+  "sign-up",
   "thank-you",
   "widget-test",
   "work",
@@ -27,6 +28,8 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   // next.config.ts redirect/rewrite sources
   "chart",
   "i",
+  // EMAILED_PAGES keys (lib/linked-page.ts): link emails resolve them like a lead magnet's slug
+  "soulpreneur-speaker",
   // Top-level public/ folders (files with a dot can never pass the slug format)
   "soulpreneurs",
   // Metadata routes

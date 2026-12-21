@@ -17,11 +17,14 @@ export default function PurchaseReport({
   sessionId,
   item,
   subscriberId,
+  email,
   offerId,
 }: {
   sessionId: string;
   item: { id: string; name: string; price: number | null };
   subscriberId?: string;
+  /** The email typed at checkout, when the page knows no subscriber id: the server confirms to it if it's on file */
+  email?: string;
   offerId?: string;
 }) {
   const { id, name, price } = item;
@@ -37,18 +40,18 @@ export default function PurchaseReport({
       });
     }
 
-    if (subscriberId) {
+    if (subscriberId || email) {
       fetch('/api/guide/purchase', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           session_id: sessionId,
-          subscriber_id: subscriberId,
+          ...(subscriberId ? { subscriber_id: subscriberId } : { email }),
           ...(offerId && { offer_id: offerId }),
         }),
       }).catch((err) => console.error('Failed to report purchase:', err));
     }
-  }, [sessionId, id, name, price, subscriberId, offerId]);
+  }, [sessionId, id, name, price, subscriberId, email, offerId]);
 
   return null;
 }

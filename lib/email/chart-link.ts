@@ -1,9 +1,9 @@
 import * as React from 'react';
-import { getSubscriberByEmailIgnoreCase, claimRepeatableEmailSend, releaseRepeatableEmailSend, setEmailSendResendId, getLeadMagnetBySlug } from '@/lib/db';
+import { getSubscriberByEmailIgnoreCase, claimRepeatableEmailSend, releaseRepeatableEmailSend, setEmailSendResendId } from '@/lib/db';
 import type { EmailStatus } from '@/lib/types/subscriber';
 import { sendTransactionalEmail, formatEmailRecipient } from '@/lib/email/send';
 import { PRODUCTION_URL } from '@/lib/site-url';
-import { LEAD_MAGNET_SLUG_FORMAT } from '@/lib/newsletter/lead-magnet-slug';
+import { findLinkedPage } from '@/lib/linked-page';
 import { ChartLink, subjectFor } from '@/emails/chart-link';
 
 /** email_type / Resend label for the "email me my link" message. */
@@ -36,14 +36,13 @@ export async function requestChartLink({
 }: {
   email: string;
   slug?: string;
-  /** A lead magnet to link first; an unknown or malformed slug is ignored. */
+  /** A lead magnet (or an EMAILED_PAGES page) to link first; an unknown or malformed slug is ignored. */
   leadMagnetSlug?: string;
 }): Promise<ChartLinkResult> {
   const subscriber = await getSubscriberByEmailIgnoreCase(email.trim());
   if (!subscriber || !ELIGIBLE_STATUSES.includes(subscriber.email_status)) return 'not_found';
 
-  const leadMagnetRow =
-    leadMagnetSlug && LEAD_MAGNET_SLUG_FORMAT.test(leadMagnetSlug) ? await getLeadMagnetBySlug(leadMagnetSlug) : null;
+  const linkedPage = leadMagnetSlug ? await findLinkedPage(leadMagnetSlug) : null;
 
   const claimed = await claimRepeatableEmailSend({
     subscriberId: subscriber.id,
@@ -57,11 +56,8 @@ export async function requestChartLink({
   const utm = `utm_source=livecorrectly&utm_medium=email&utm_campaign=${CHART_LINK_EMAIL_TYPE}`;
   const newsletterPath = slug && SLUG_RE.test(slug) ? `/newsletter/${slug}` : '/newsletter';
 
-  const leadMagnet = leadMagnetRow?.slug
-    ? {
-        title: leadMagnetRow.subject,
-        url: `${appUrl}/${leadMagnetRow.slug}?s=${subscriber.id}&${utm}`,
-      }
+  const leadMagnet = linkedPage
+    ? { title: linkedPage.title, url: `${appUrl}${linkedPage.path}?s=${subscriber.id}&${utm}` }
     : undefined;
 
   // A failed send releases the claim, so trying again works at once rather

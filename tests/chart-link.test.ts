@@ -152,6 +152,15 @@ describe('requestChartLink', () => {
       expect(props.chartUrl).toContain(`/see-your-design/${ID}?`);
     });
 
+    it("links the guest hosts' thank-you page, written in code, the same way", async () => {
+      expect(await requestChartLink({ email: 'pat@example.com', leadMagnetSlug: 'soulpreneur-speaker' })).toBe('sent');
+      expect(getLeadMagnetBySlug).not.toHaveBeenCalled();
+      expect(sentProps().leadMagnet).toEqual({
+        title: 'your free Level 1 session',
+        url: `https://www.livecorrectly.com/thank-you/soulpreneur-speaker?s=${ID}&utm_source=livecorrectly&utm_medium=email&utm_campaign=chart_link`,
+      });
+    });
+
     it('falls back to the plain email for an unknown lead magnet', async () => {
       vi.mocked(getLeadMagnetBySlug).mockResolvedValue(null);
       expect(await requestChartLink({ email: 'pat@example.com', leadMagnetSlug: 'nope' })).toBe('sent');

@@ -264,3 +264,40 @@ describe('ChartForm on a lead magnet', () => {
     });
   });
 });
+
+describe('ChartForm sending a new sign-up back to the page that asked', () => {
+  const returnTo = { slug: 'soulpreneur-speaker', path: '/thank-you/soulpreneur-speaker' };
+
+  it('goes back to that page with their id once saved', async () => {
+    stubFetch(false);
+    await fillAndSubmit(<ChartForm returnTo={returnTo} />);
+    expect(push).toHaveBeenCalledWith(`/thank-you/soulpreneur-speaker?s=${SAVED_ID}`);
+  });
+
+  it('says "Sign up", since it goes back to that page rather than their design', () => {
+    act(() => root.render(<ChartForm returnTo={returnTo} />));
+    expect(container.querySelector('button[type="submit"]')!.textContent).toBe('Sign up');
+  });
+
+  it('records no page: it is an ordinary sign-up', async () => {
+    stubFetch(false);
+    await fillAndSubmit(<ChartForm returnTo={returnTo} />);
+    expect(bodyOf('/api/subscribers').signup).toBeUndefined();
+  });
+
+  it('emails a duplicate email the link back to that page, rather than opening it', async () => {
+    stubFetch(true);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    await fillAndSubmit(<ChartForm returnTo={returnTo} />);
+    expect(push).not.toHaveBeenCalled();
+    const button = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent === 'Email me my link',
+    )!;
+    act(() => button.click());
+    await flush();
+    expect(bodyOf('/api/subscribers/chart-link')).toEqual({
+      email: 'ada@example.com',
+      leadMagnetSlug: 'soulpreneur-speaker',
+    });
+  });
+});
