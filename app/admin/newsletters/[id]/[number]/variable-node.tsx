@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { PluginKey } from '@tiptap/pm/state';
 import { EmailNode } from '@react-email/editor/core';
 import { useCurrentEditor, useEditorState } from '@tiptap/react';
 import type { SlashCommandItem } from '@react-email/editor/ui';
@@ -8,6 +9,9 @@ import { EMAIL_FIELDS } from '@/lib/newsletter/email-fields';
 import { FieldPicker, type PickedBy } from './field-picker';
 
 const KNOWN_PROPERTIES = EMAIL_FIELDS.map(f => ({ key: f.key, label: f.label }));
+
+/** The variable's pop-up (a bubble menu). A transaction with meta 'show' on it shows the pop-up at once. */
+export const VARIABLE_BUBBLE_KEY = new PluginKey('variableBubbleMenu');
 
 /**
  * VariableEditForm — edit UI rendered inside a BubbleMenu when a

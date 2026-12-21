@@ -35,7 +35,7 @@ function OneParagraphView({ node, editor, getPos, updateAttributes }: ReactNodeV
 
   return (
     <NodeViewWrapper data-type="one-paragraph">
-      <div style={{ position: 'relative', border: `1.5px dashed ${BORDER}`, borderRadius: 8, padding: '4px 14px 8px', margin: '12px 0' }}>
+      <div data-section-box style={{ position: 'relative', border: `1.5px dashed ${BORDER}`, borderRadius: 8, padding: '4px 14px 8px', margin: '12px 0' }}>
         <div
           contentEditable={false}
           style={{ fontSize: '0.75em', fontWeight: 'bold', color: LABEL, paddingTop: 4, userSelect: 'none' }}

@@ -23,7 +23,7 @@ import { NEWSLETTER_THEME, NewsletterButton } from './newsletter-theme';
 import { validateButtonHref } from './link-href';
 import { EMAIL_BODY_FONT_SIZE } from '@/lib/email/fonts';
 import adminStyles from '../../../admin.module.css';
-import { VariableNode, VariableEditForm, VARIABLE } from './variable-node';
+import { VariableNode, VariableEditForm, VARIABLE, VARIABLE_BUBBLE_KEY } from './variable-node';
 import { InlineConditionNode, InlineConditionEditForm } from './inline-condition-node';
 import { BraceShortcuts } from './brace-shortcuts';
 import { convertInlineLiquidInDoc } from './liquid-paste';
@@ -33,6 +33,7 @@ import { NEWSLETTER_LIBRARY } from './library-block-command';
 import { SHARE_LINK } from './share-link-command';
 import { JustForYouNode, JUST_FOR_YOU_COMMAND } from './just-for-you-node';
 import { OneParagraphNode, ONE_PARAGRAPH_COMMAND } from './one-paragraph-node';
+import { SectionSelect } from './section-select';
 import { joinOneParagraphs } from '@/lib/newsletter/one-paragraph';
 import { useFocusMode } from './focus-mode';
 import { adminEditorRedirect, LEAD_MAGNETS_ADMIN_PATH } from '@/lib/newsletter/lead-magnet';
@@ -113,7 +114,6 @@ function RefBridge({
   return null;
 }
 
-const variableBubblePluginKey = new PluginKey('variableBubbleMenu');
 const inlineConditionBubblePluginKey = new PluginKey('inlineConditionBubbleMenu');
 
 /**
@@ -264,6 +264,7 @@ function EditorPanel({
     ConditionalKeymap,
     JustForYouNode,
     OneParagraphNode,
+    SectionSelect,
     BraceShortcuts,
     LiquidClipboard,
   ], [imageExtension]);
@@ -456,7 +457,7 @@ function EditorPanel({
           <BubbleMenu.ButtonDefault validateUrl={validateButtonHref} />
           <BubbleMenu.ImageDefault />
           <BubbleMenu
-            pluginKey={variableBubblePluginKey}
+            pluginKey={VARIABLE_BUBBLE_KEY}
             trigger={({ editor: e }: { editor: Editor }) => e.isActive('variableNode')}
             placement="bottom"
           >

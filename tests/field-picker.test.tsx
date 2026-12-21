@@ -96,4 +96,36 @@ describe('FieldPicker', () => {
     document.body.removeEventListener('keydown', outside);
     expect(outside).not.toHaveBeenCalled();
   });
+  it('stays open and focused when the list itself (its scrollbar) is pressed', async () => {
+    await act(async () => root.render(<FieldPicker fields={fields} value="" onPick={() => {}} autoFocus />));
+    const list = container.querySelector('[role="listbox"]')!;
+    const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+    await act(async () => { list.dispatchEvent(down); });
+    // Default prevented: the search line keeps focus, so its blur doesn't close the list
+    expect(down.defaultPrevented).toBe(true);
+    expect(container.querySelector('[role="listbox"]')).not.toBeNull();
+  });
+
+  it('shows a drop-down arrow, closed and open', async () => {
+    await act(async () => root.render(<FieldPicker fields={fields} value="type" onPick={() => {}} />));
+    expect(container.querySelector('[data-picker-chevron]')).not.toBeNull();
+    await act(async () => { container.querySelector('button')!.click(); });
+    expect(input()).not.toBeNull();
+    expect(container.querySelector('[data-picker-chevron]')).not.toBeNull();
+  });
+  it('focuses its search once it is attached, when it opened detached (a bubble menu not yet shown)', async () => {
+    const detached = document.createElement('div');
+    const detachedRoot = createRoot(detached);
+    await act(async () => detachedRoot.render(<FieldPicker fields={fields} value="" onPick={() => {}} autoFocus />));
+    const search = detached.querySelector<HTMLInputElement>('input[type="search"]')!;
+    expect(document.activeElement).not.toBe(search);
+
+    await act(async () => { document.body.appendChild(detached); });
+    // MutationObserver callbacks run as a microtask
+    await act(async () => { await Promise.resolve(); });
+    expect(document.activeElement).toBe(search);
+
+    act(() => detachedRoot.unmount());
+    detached.remove();
+  });
 });

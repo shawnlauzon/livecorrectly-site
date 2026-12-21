@@ -282,11 +282,17 @@
   margin: 0;
 }
 
-/* Selected conditional block outline */
-.editorWrap :global(.ProseMirror-selectednode [data-type="conditional-block"]) {
-  outline: 2px solid var(--grape);
+/* Selected section (if-then box, "Just for you" box, One paragraph block):
+   an outline on its own box only, not on the boxes inside it. Clicking a
+   box's border or just outside it selects it (section-select.ts). */
+.editorWrap :global(.ProseMirror-selectednode > [data-node-view-wrapper] > [data-section-box]) {
+  outline: 2px solid var(--plum);
   outline-offset: 2px;
-  border-radius: 8px;
+}
+
+/* On a box's edge, the pointer shows the box can be selected */
+.editorWrap :global(.ProseMirror.section-edge-hover) {
+  cursor: pointer;
 }
 
 /* Postscripts section */

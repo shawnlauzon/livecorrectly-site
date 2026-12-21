@@ -1,5 +1,6 @@
 import { Extension, InputRule } from '@tiptap/core';
 import { DEFAULT_CONDITION, requestNewConditionFocus } from './conditional-node';
+import { VARIABLE_BUBBLE_KEY } from './variable-node';
 
 // {{ → insert Variable node, {% → insert Conditional node (or, in a line that
 // already has words, an inline IF … END pair with the cursor between)
@@ -14,6 +15,10 @@ export const BraceShortcuts = Extension.create({
             .deleteRange(range)
             .insertContent({ type: 'variableNode', attrs: {} })
             .setNodeSelection(range.from)
+            // Its pop-up at once, not after the bubble menu's 250ms wait, so
+            // the next letter goes into the field search rather than
+            // replacing the selected chip
+            .setMeta(VARIABLE_BUBBLE_KEY, 'show')
             .run();
         },
       }),

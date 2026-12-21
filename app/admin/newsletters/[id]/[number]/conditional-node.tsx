@@ -760,6 +760,7 @@ function ConditionalBlockView({ node, editor, deleteNode, getPos }: ReactNodeVie
   return (
     <NodeViewWrapper data-type="conditional-block">
       <div
+        data-section-box
         style={{
           position: 'relative',
           border: '2px dashed var(--line, #E6E1F4)',

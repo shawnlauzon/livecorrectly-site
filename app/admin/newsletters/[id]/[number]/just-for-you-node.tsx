@@ -31,6 +31,7 @@ function JustForYouView({ node, editor, getPos }: ReactNodeViewProps) {
   return (
     <NodeViewWrapper data-type="just-for-you">
       <div
+        data-section-box
         style={{
           position: 'relative',
           background: EMAIL_COLORS.actionSoft,
