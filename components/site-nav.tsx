@@ -74,7 +74,10 @@ export default async function SiteNav({
                 event="cta_click"
                 params={{ location: "nav" }}
               >
-                See how you&rsquo;re designed
+                {/* Narrow phones get the shorter wording, so the button fits
+                    beside the logo instead of wrapping under it */}
+                <span className={styles.longLabel}>See how you&rsquo;re designed</span>
+                <span className={styles.shortLabel}>See your design</span>
               </TrackedLink>
             )
           ) : (

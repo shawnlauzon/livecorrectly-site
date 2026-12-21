@@ -10,6 +10,12 @@
   display: flex;
   align-items: center;
   gap: 1.5rem;
+  /* On the right even when the row wraps */
+  margin-left: auto;
+}
+
+.shortLabel {
+  display: none;
 }
 
 .link {
@@ -93,5 +99,11 @@
 @media (max-width: 420px) {
   .hideNarrow {
     display: none;
+  }
+  .longLabel {
+    display: none;
+  }
+  .shortLabel {
+    display: inline;
   }
 }
