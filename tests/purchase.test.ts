@@ -160,7 +160,7 @@ describe('confirmPurchase for a pay-first offer', () => {
     expect(sendAdminNotification).toHaveBeenCalledWith(subscriber, 'Generator', false, {
       sessionId: SESSION,
       existingSubscriber: true,
-      offerName: 'Guided',
+      offerName: 'Level 1',
     });
     const sent = vi.mocked(sendTransactionalEmail).mock.calls[0][0];
     expect(sent.subject).toBe('Pick a time for our conversation');

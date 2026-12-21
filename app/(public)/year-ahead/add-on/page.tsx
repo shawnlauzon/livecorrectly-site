@@ -11,7 +11,7 @@ import { YEAR_AHEAD_COPY, fill } from '../copy';
 import styles from '../page.module.css';
 
 export const metadata: Metadata = {
-  title: 'Add a Guided session — Live Correctly',
+  title: 'Add a Level 1 session — Live Correctly',
   robots: { index: false, follow: false },
 };
 

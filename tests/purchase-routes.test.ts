@@ -149,7 +149,7 @@ describe('POST /api/subscribers with guide_purchase', () => {
       expect.anything(),
       'Generator',
       false,
-      { sessionId: SESSION, offerName: 'Guided' },
+      { sessionId: SESSION, offerName: 'Level 1' },
     );
   });
 

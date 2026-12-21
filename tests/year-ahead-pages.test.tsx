@@ -119,13 +119,13 @@ describe('the funnel copy', () => {
 
   it('/year-ahead/add-on: one question, why, what Guided is, optional, price, two buttons', async () => {
     inOrder(await render(AddOnPage, {}), [
-      'Add a Guided session first?',
+      'Add a Level 1 session first?',
       'so your year session can spend all its time on your year instead of the basics.',
       'It’s one conversation about one thing that’s stuck: a decision, a way of working, or something that keeps wearing you out.',
       'It happens before your year session.',
       'It’s optional, and you’re set for your year session without it. But many people find the guide overwhelming on its own.',
       '$47 (normally $97)',
-      'Add the Guided session',
+      'Add the Level 1 session',
       'Continue without it',
     ]);
   });

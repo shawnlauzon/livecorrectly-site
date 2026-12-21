@@ -76,7 +76,7 @@ describe('/work-with-me/thanks?offer=year-ahead', () => {
     const html = await renderPage(params());
     expect(html.indexOf(`href="${GUIDED}"`)).toBeGreaterThan(-1);
     expect(html.indexOf(`href="${GUIDED}"`)).toBeLessThan(html.indexOf(`href="${YEAR}"`));
-    expect(html).toMatch(/Book (your )?Guided (session )?first/i);
+    expect(html).toMatch(/Book (your )?Level 1 (session )?first/i);
   });
 
   it('reports the purchase at what Stripe charged', async () => {

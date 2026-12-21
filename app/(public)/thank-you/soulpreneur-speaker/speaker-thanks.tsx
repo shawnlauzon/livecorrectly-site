@@ -51,7 +51,7 @@ export default function SpeakerThanks() {
         </ol>
         <a
           className={styles.cta}
-          href={buyUrl ?? 'mailto:shawn@livecorrectly.com?subject=Guided%20session'}
+          href={buyUrl ?? 'mailto:shawn@livecorrectly.com?subject=Level%201%20session'}
           {...(buyUrl ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
           onClick={() =>
             guided &&

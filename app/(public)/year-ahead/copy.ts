@@ -34,13 +34,13 @@ export const YEAR_AHEAD_COPY = {
   },
   // Shawn's copy (approved 2026-12-17)
   addOn: {
-    heading: 'Add a Guided session first?',
-    why: 'The Guided session is about how you’re designed, so your year session can spend all its time on your year instead of the basics.',
+    heading: 'Add a Level 1 session first?',
+    why: 'The Level 1 session is about how you’re designed, so your year session can spend all its time on your year instead of the basics.',
     what: 'It’s one conversation about one thing that’s stuck: a decision, a way of working, or something that keeps wearing you out. You leave knowing what your design says to do about it. It happens before your year session.',
     optional:
-      'It’s optional, and you’re set for your year session without it. But many people find the guide overwhelming on its own. In the Guided session I walk you through it and answer your questions, so it makes sense before we look at your year.',
+      'It’s optional, and you’re set for your year session without it. But many people find the guide overwhelming on its own. In the Level 1 session I walk you through it and answer your questions, so it makes sense before we look at your year.',
     priceLine: '${price} (normally ${regular})',
-    add: 'Add the Guided session',
+    add: 'Add the Level 1 session',
     skip: 'Continue without it',
     // NEW COPY
     error: 'Something went wrong getting to checkout. Please try again.',
@@ -52,9 +52,9 @@ export const YEAR_AHEAD_COPY = {
     // NEW COPY
     lede: 'Your guides will be in your inbox before we talk.',
     // NEW COPY
-    guidedFirst: 'Book your Guided session first, since it comes before your year session.',
+    guidedFirst: 'Book your Level 1 session first, since it comes before your year session.',
     // NEW COPY
-    pickGuided: 'Pick your Guided time',
+    pickGuided: 'Pick your Level 1 time',
     // NEW COPY
     pickYear: 'Pick your year ahead time',
     // Existing button label

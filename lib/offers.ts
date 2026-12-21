@@ -76,7 +76,7 @@ export const OFFER_GROUPS: OfferGroup[] = [
     offers: [
       {
         id: "guided",
-        name: "Guided",
+        name: "Level 1",
         cta: "Book one conversation",
         price: 97,
         description:
@@ -91,8 +91,8 @@ export const OFFER_GROUPS: OfferGroup[] = [
       },
       {
         id: "deep-dive",
-        name: "Deep Dive",
-        cta: "Book the Deep Dive",
+        name: "Level 2",
+        cta: "Book Level 2",
         price: 497,
         description:
           "For when one conversation isn’t enough. We go much further into how you decide, how you work, and where you keep getting pulled off course.",
