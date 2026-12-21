@@ -56,6 +56,15 @@ describe("a lead magnet's link-preview image", () => {
     expect(await get()).toEqual({ heading: 'Your guide' });
   });
 
+  it("shows the pitch's first sentence in place of the title, which the preview's text already shows", async () => {
+    withMetadata({ landingPitch: 'You\'ve read all the books. Tried posting every day?\n\nThat\'s what this guide tells you.' });
+    expect(await get(`?s=${ID}`)).toEqual({ heading: 'You\'ve read all the books.', forName: 'Jane Doe' });
+    withMetadata({ landingPitch: 'How do you know what works for you?  Read on.' });
+    expect(await get()).toEqual({ heading: 'How do you know what works for you?' });
+    withMetadata({ landingPitch: 'One line without a full stop\n\nSecond paragraph.' });
+    expect(await get()).toEqual({ heading: 'One line without a full stop' });
+  });
+
   it('is not found for a slug that is no lead magnet', async () => {
     vi.mocked(getLeadMagnetBySlug).mockResolvedValue(null);
     expect(await get()).toBe(404);
