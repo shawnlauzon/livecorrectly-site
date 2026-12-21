@@ -137,11 +137,12 @@ main.leadMagnetPage {
 }
 
 .coverCaption {
-  margin-top: 1rem;
+  margin-top: 0.4rem;
   font-size: 0.8rem;
+  font-style: italic;
   line-height: 1.4;
   color: var(--ink-soft);
-  text-align: center;
+  text-align: left;
 }
 
 @media (min-width: 720px) {
