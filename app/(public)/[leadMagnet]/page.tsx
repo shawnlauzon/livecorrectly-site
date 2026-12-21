@@ -78,6 +78,7 @@ export default async function LeadMagnetPage({ params, searchParams }: Props) {
           slug={leadMagnet.slug}
           title={leadMagnet.subject}
           landingPitch={leadMagnet.metadata.landingPitch ?? ''}
+          landingOnlyPitch={leadMagnet.metadata.landingOnlyPitch}
           submitButton={leadMagnet.metadata.submitButton}
           image={leadMagnetImage(leadMagnet.metadata.image)}
           imageCaption={leadMagnet.metadata.imageCaption}
@@ -106,6 +107,8 @@ export default async function LeadMagnetPage({ params, searchParams }: Props) {
         bodyHtml={bodyHtml}
         subscriberId={subscriber.id}
         fromLink={reader.fromLink}
+        image={leadMagnetImage(leadMagnet.metadata.image)}
+        imageCaption={leadMagnet.metadata.imageCaption}
       />
       <SiteFooter />
     </>

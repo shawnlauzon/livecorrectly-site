@@ -68,7 +68,11 @@ const leadMagnet: RawNewsletterIssue = {
   liquidSectionMap: null,
   oneOff: false,
   leadMagnet: true,
-  metadata: { landingPitch: 'First pitch paragraph.\n\nSecond pitch paragraph.', submitButton: 'Find more clients' },
+  metadata: {
+    landingPitch: 'First pitch paragraph.\n\nSecond pitch paragraph.',
+    landingOnlyPitch: 'Sign-up-only paragraph.',
+    submitButton: 'Find more clients',
+  },
   updatedAt: '2026-12-20T00:00:00.000Z',
   createdAt: '2026-12-20T00:00:00.000Z',
 };
@@ -142,6 +146,8 @@ describe('lead magnet page', () => {
     const text = div.textContent!;
     expect(text.indexOf('First pitch paragraph.')).toBeGreaterThan(text.indexOf('for Jane Doe'));
     expect(text.indexOf('First pitch paragraph.')).toBeLessThan(text.indexOf('Hello Jane, here is the secret body.'));
+    // The landing page's own pitch is for visitors only
+    expect(text).not.toContain('Sign-up-only paragraph.');
   });
 
   it('leaves out the P.S. and the share line', async () => {
@@ -185,6 +191,8 @@ describe('lead magnet page', () => {
     const paragraphs = [...div.querySelectorAll('p')].map((p) => p.textContent);
     expect(paragraphs).toContain('First pitch paragraph.');
     expect(paragraphs).toContain('Second pitch paragraph.');
+    // Then the landing page's own pitch
+    expect(paragraphs.indexOf('Sign-up-only paragraph.')).toBeGreaterThan(paragraphs.indexOf('Second pitch paragraph.'));
     const form = div.querySelector('[data-testid="chart-form"]')!;
     expect(form.getAttribute('data-lead-magnet')).toBe('attract-clients');
     expect(form.getAttribute('data-title')).toBe(leadMagnet.subject);
@@ -203,6 +211,27 @@ describe('lead magnet page', () => {
     const figure = div.querySelector('figure')!;
     expect(figure.querySelector('img')!.getAttribute('src')).toContain(encodeURIComponent('/i/newsletter/cover.jpg'));
     expect(figure.querySelector('figcaption')!.textContent).toBe('Photo by Ana on Unsplash');
+  });
+
+  it("shows a known reader the image under their name, with its caption", async () => {
+    vi.mocked(getLeadMagnetBySlug).mockResolvedValue({
+      ...leadMagnet,
+      metadata: { ...leadMagnet.metadata, image: 'https://www.livecorrectly.com/i/newsletter/cover.jpg', imageCaption: 'Photo by Ana on Unsplash' },
+    });
+    const div = await render('attract-clients', { s: ID });
+    expect(div.textContent).toContain('secret body');
+    const figure = div.querySelector('figure')!;
+    expect(figure.querySelector('img')!.getAttribute('src')).toContain(encodeURIComponent('/i/newsletter/cover.jpg'));
+    expect(figure.querySelector('figcaption')!.textContent).toBe('Photo by Ana on Unsplash');
+    // After the title and the name line, like the landing view's after the title
+    const name = div.querySelector('h1')!.nextElementSibling!;
+    expect(name.compareDocumentPosition(figure) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("shows a known reader no image from another site", async () => {
+    vi.mocked(getLeadMagnetBySlug).mockResolvedValue({ ...leadMagnet, metadata: { image: 'https://example.com/i/cover.jpg' } });
+    const div = await render('attract-clients', { s: ID });
+    expect(div.querySelector('figure')).toBeNull();
   });
 
   it('shows no image, and no empty caption, without one', async () => {

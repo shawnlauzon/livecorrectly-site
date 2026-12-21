@@ -36,8 +36,10 @@ export function adminEditorRedirect(
 
 /** An issue's metadata (newsletter_issues.metadata): settings only some issues use. */
 export interface LeadMagnetMetadata {
-  /** What an unknown visitor reads above a lead magnet's sign-up form (blank lines separate paragraphs) */
+  /** The pitch under the title, on the landing page and a reader's page alike (blank lines separate paragraphs) */
   landingPitch?: string;
+  /** More pitch after it, on the landing page only (blank lines separate paragraphs) */
+  landingOnlyPitch?: string;
   /** The lead magnet's sign-up button wording; the form says "See my design" without it */
   submitButton?: string;
   /** An image uploaded in the editor (`<own host>/i/…`): the landing page's cover, and the link-preview image */
@@ -46,7 +48,7 @@ export interface LeadMagnetMetadata {
   imageCaption?: string;
 }
 
-const METADATA_KEYS = ['landingPitch', 'submitButton', 'image', 'imageCaption'] as const;
+const METADATA_KEYS = ['landingPitch', 'landingOnlyPitch', 'submitButton', 'image', 'imageCaption'] as const;
 
 /** Saving a lead magnet whose image isn't one uploaded in the editor (the page could not show it). */
 export const LEAD_MAGNET_IMAGE_ERROR = 'The image must be one uploaded in the editor.';

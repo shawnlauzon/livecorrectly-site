@@ -7,6 +7,10 @@ describe('cleanLeadMagnetMetadata', () => {
       .toEqual({ landingPitch: 'One.\n\nTwo.', submitButton: 'Find more clients' });
   });
 
+  it("keeps the landing page's own pitch", () => {
+    expect(cleanLeadMagnetMetadata({ landingOnlyPitch: ' Only here. ' })).toEqual({ landingOnlyPitch: 'Only here.' });
+  });
+
   it('keeps the image and its caption', () => {
     expect(cleanLeadMagnetMetadata({ image: ' https://www.livecorrectly.com/i/a.jpg ', imageCaption: ' Photo by Ana ' }))
       .toEqual({ image: 'https://www.livecorrectly.com/i/a.jpg', imageCaption: 'Photo by Ana' });

@@ -964,10 +964,21 @@ export default function NewsletterEditorPage() {
           </label>
           {leadMagnet && (
             <label className={`${styles.fieldLabel} ${styles.landingPitchField}`}>
-              Landing pitch
+              Pitch (landing page and reader&apos;s page)
               <textarea
                 value={metadata.landingPitch ?? ''}
                 onChange={(e) => { setMetadata({ ...metadata, landingPitch: e.target.value }); setDirty(true); }}
+                className={styles.fieldInput}
+                rows={3}
+              />
+            </label>
+          )}
+          {leadMagnet && (
+            <label className={`${styles.fieldLabel} ${styles.landingPitchField}`}>
+              Pitch (landing page only, after the first)
+              <textarea
+                value={metadata.landingOnlyPitch ?? ''}
+                onChange={(e) => { setMetadata({ ...metadata, landingOnlyPitch: e.target.value }); setDirty(true); }}
                 className={styles.fieldInput}
                 rows={3}
               />
@@ -986,22 +997,23 @@ export default function NewsletterEditorPage() {
             </label>
           )}
           {leadMagnet && (
-            <LeadMagnetImageField
-              image={metadata.image}
-              onChange={(image) => { setMetadata({ ...metadata, image }); setDirty(true); }}
-            />
-          )}
-          {leadMagnet && (
-            <label className={styles.fieldLabel}>
-              Image caption
-              <input
-                type="text"
-                value={metadata.imageCaption ?? ''}
-                placeholder="e.g. Photo by … on Unsplash"
-                onChange={(e) => { setMetadata({ ...metadata, imageCaption: e.target.value }); setDirty(true); }}
-                className={styles.fieldInput}
+            // The caption goes under the image it belongs to, across the full row
+            <div className={styles.imageGroup}>
+              <LeadMagnetImageField
+                image={metadata.image}
+                onChange={(image) => { setMetadata({ ...metadata, image }); setDirty(true); }}
               />
-            </label>
+              <label className={styles.fieldLabel}>
+                Image caption
+                <input
+                  type="text"
+                  value={metadata.imageCaption ?? ''}
+                  placeholder="e.g. Photo by … on Unsplash"
+                  onChange={(e) => { setMetadata({ ...metadata, imageCaption: e.target.value }); setDirty(true); }}
+                  className={styles.fieldInput}
+                />
+              </label>
+            </div>
           )}
         </div>
       </div>

@@ -81,9 +81,8 @@
 }
 
 /* ---- Landing image: under the title, beside the pitch ----
-   On a phone it sits between the title and the pitch, smaller; from 720px
-   it's a column to the right of the pitch. A plum-soft card, turned a
-   little, sits behind it. */
+   On a phone it sits between the title and the pitch, the full width; from
+   720px it's a column to the right of the pitch. */
 .introWithCover {
   display: grid;
   grid-template-areas: "title" "cover" "text";
@@ -102,30 +101,14 @@
 .cover {
   grid-area: cover;
   margin: 0 0 2rem;
-  width: min(16rem, 80%);
-  justify-self: center;
-}
-
-.coverFrame {
-  position: relative;
-}
-
-.coverFrame::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--plum-soft);
-  border-radius: 12px;
-  transform: translate(14px, 12px) rotate(4deg);
+  width: 100%;
 }
 
 .coverImg {
-  position: relative;
   display: block;
   width: 100%;
   height: auto;
   border-radius: 12px;
-  box-shadow: 0 18px 40px -18px rgba(18, 38, 42, 0.45);
 }
 
 .coverCaption {
@@ -145,7 +128,6 @@
   }
 
   .cover {
-    width: 100%;
-    margin: 0.25rem 0 0;
+    margin: 0.25rem 0 2rem;
   }
 }

@@ -5,13 +5,14 @@ import RememberSubscriber from '@/components/remember-subscriber';
 import LeadMagnetTracker from './lead-magnet-tracker';
 import { ownHosts } from '@/lib/newsletter/issue-link';
 import { LEAD_MAGNET_COPY } from '@/app/(public)/[leadMagnet]/copy';
-import { pitchParagraphs } from './lead-magnet-landing';
+import LeadMagnetIntro from './lead-magnet-intro';
 import issueStyles from '@/app/(public)/newsletter/[slug]/page.module.css';
 import styles from '@/app/(public)/[leadMagnet]/page.module.css';
 
 /**
  * A lead magnet as a known reader sees it: the title, their name, the
- * landing pitch, the body
+ * pitch (not the landing page's own; with the image beside it, as on the
+ * landing view), the body
  * (already rendered for them) in the newsletter's reading layout, and a link
  * to their design. No P.S., share line or library block.
  */
@@ -23,6 +24,8 @@ export default function LeadMagnetView({
   bodyHtml,
   subscriberId,
   fromLink,
+  image,
+  imageCaption,
 }: {
   slug: string;
   title: string;
@@ -32,6 +35,9 @@ export default function LeadMagnetView({
   subscriberId: string;
   /** Arrived by an emailed `?s=` link: remember the browser from now on */
   fromLink: boolean;
+  /** An image uploaded in the editor (the page checks it is one) */
+  image?: string;
+  imageCaption?: string;
 }) {
   return (
     <main className={issueStyles.page}>
@@ -40,15 +46,20 @@ export default function LeadMagnetView({
           magnet's would mix into the per-issue lightbox_open reports. */}
       <LightboxLinks imageHosts={[...ownHosts()]} analytics={{ slug }}>
         <article>
-          <h1 className={issueStyles.h1}>{title}</h1>
-          <p className={issueStyles.builtFor}>
-            {LEAD_MAGNET_COPY.nameLine(name)} <NotYouLink className={styles.notYou} />
-          </p>
-          <div className={`${styles.pitch} ${styles.readerPitch}`}>
-            {pitchParagraphs(landingPitch).map((p, i) => (
-              <p key={i}>{p}</p>
-            ))}
-          </div>
+          <LeadMagnetIntro
+            heading={
+              <>
+                <h1 className={issueStyles.h1}>{title}</h1>
+                <p className={issueStyles.builtFor}>
+                  {LEAD_MAGNET_COPY.nameLine(name)} <NotYouLink className={styles.notYou} />
+                </p>
+              </>
+            }
+            pitches={[landingPitch]}
+            pitchClassName={styles.readerPitch}
+            image={image}
+            imageCaption={imageCaption}
+          />
           <div className={`${issueStyles.body} ${styles.leadMagnetBody}`} dangerouslySetInnerHTML={{ __html: bodyHtml }} />
         </article>
       </LightboxLinks>
