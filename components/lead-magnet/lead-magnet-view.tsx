@@ -40,7 +40,7 @@ export default function LeadMagnetView({
   imageCaption?: string;
 }) {
   return (
-    <main className={issueStyles.page}>
+    <main className={`${issueStyles.page} ${styles.leadMagnetPage}`}>
       <LeadMagnetTracker page={slug} fromLink={fromLink} />
       {/* Links to uploaded images open in a lightbox. No issue number: a lead
           magnet's would mix into the per-issue lightbox_open reports. */}

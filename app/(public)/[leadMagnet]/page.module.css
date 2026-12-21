@@ -1,6 +1,13 @@
 /* A lead magnet's page. The reading layout (.page, .h1, .builtFor, .body)
    comes from the newsletter issue page's module; these are the additions. */
 
+/* Less room under the header than a newsletter issue's reading layout
+   (.page's 3–5rem): the title starts close to the logo. main.… so it beats
+   .page whichever stylesheet loads last. */
+main.leadMagnetPage {
+  padding-top: clamp(0.5rem, 2vh, 1.5rem);
+}
+
 /* "Not you?" inside the name line (as on the newsletter index) */
 .notYou {
   font: inherit;

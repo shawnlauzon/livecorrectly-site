@@ -33,7 +33,7 @@ export default function LeadMagnetLanding({
   imageCaption?: string;
 }) {
   return (
-    <main className={issueStyles.page}>
+    <main className={`${issueStyles.page} ${styles.leadMagnetPage}`}>
       <LeadMagnetIntro
         heading={<h1 className={issueStyles.h1}>{title}</h1>}
         pitches={[landingPitch, landingOnlyPitch ?? '']}
