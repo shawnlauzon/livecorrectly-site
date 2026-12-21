@@ -7,6 +7,7 @@ import RememberSubscriber from "@/components/remember-subscriber";
 import PurchaseReport from "@/components/purchase-report";
 import TrackedLink from "@/components/tracked-link";
 import { getSubscriberById } from "@/lib/db";
+import { getCheckoutAmount } from "@/lib/stripe";
 import { findOffer, isCheckoutSessionId, isPayFirst } from "@/lib/offers";
 import { YEAR_AHEAD_OFFER_ID, getYearAheadPurchase } from "@/lib/year-ahead";
 import YearAheadThanks from "./year-ahead-thanks";
@@ -83,6 +84,9 @@ export default async function OfferThanksPage({
   const fromLink = subscriberParam ? await getSubscriberById(subscriberParam) : null;
   const rememberedId = fromLink ? null : await getRememberedSubscriberId();
   const subscriber = fromLink ?? (rememberedId ? await getSubscriberById(rememberedId) : null);
+  // What Stripe charged, not the list price: a 100%-off code (e.g. Soulpreneurs
+  // guest hosts) is a $0 purchase
+  const amountPaid = sessionId ? await getCheckoutAmount(sessionId) : null;
 
   return (
     <>
@@ -90,7 +94,7 @@ export default async function OfferThanksPage({
       {sessionId && (
         <PurchaseReport
           sessionId={sessionId}
-          item={{ id: offer.id, name: offer.name, price: offer.price }}
+          item={{ id: offer.id, name: offer.name, price: amountPaid }}
           subscriberId={subscriber?.id}
           offerId={subscriber ? offer.id : undefined}
         />

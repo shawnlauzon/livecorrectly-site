@@ -14,3 +14,19 @@ export function getStripe(): Stripe {
   client = new Stripe(key);
   return client;
 }
+
+/**
+ * What a Checkout Session charged, in dollars: 0 for a fully discounted one
+ * (a 100%-off promotion code). Null when Stripe can't be reached or the
+ * session doesn't exist; logged, so the caller reports no revenue rather than
+ * a guess.
+ */
+export async function getCheckoutAmount(sessionId: string): Promise<number | null> {
+  try {
+    const session = await getStripe().checkout.sessions.retrieve(sessionId);
+    return session.amount_total === null ? null : session.amount_total / 100;
+  } catch (error) {
+    console.error(`[stripe] Could not retrieve checkout session ${sessionId}:`, error);
+    return null;
+  }
+}

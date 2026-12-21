@@ -53,6 +53,16 @@ describe("pay-first offers", () => {
     return import("@/lib/offers");
   }
 
+  it("gives guest hosts Guided's link with their code filled in", async () => {
+    const { guestHostBuyUrl } = await load("https://buy.stripe.com/test_guided", "https://calendar.google.com/schedule");
+    expect(guestHostBuyUrl()).toBe("https://buy.stripe.com/test_guided?prefilled_promo_code=THANKYOUSOULPRENEUR");
+  });
+
+  it("has no guest-host link unless Guided is pay-first", async () => {
+    const { guestHostBuyUrl } = await load("https://buy.stripe.com/test_guided", "");
+    expect(guestHostBuyUrl()).toBeUndefined();
+  });
+
   it("is pay-first when both the buy link and the schedule are set", async () => {
     const { findOffer, isPayFirst, offerBuyUrl } = await load(
       "https://buy.stripe.com/test_guided",

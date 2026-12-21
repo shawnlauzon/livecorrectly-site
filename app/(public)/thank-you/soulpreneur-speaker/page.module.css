@@ -1,0 +1,100 @@
+/*
+ * Styled after the Austin Soulpreneurs banner (public/soulpreneurs/), not the
+ * site: cream ground, burnt-orange sun, near-black condensed headline. Colors
+ * sampled from the banner image.
+ */
+.page {
+  --cream: #F9E7C9;
+  --cream-deep: #F4E5C3;
+  --sun: #E3600B;
+  --sun-deep: #A1551E;
+  --night: #141112;
+
+  flex: 1;
+  background: var(--cream);
+  color: var(--night);
+  padding-bottom: clamp(3rem, 8vh, 5rem);
+}
+
+.banner {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.body {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: clamp(2rem, 6vh, 3.5rem) var(--gutter) 0;
+}
+
+.h1 {
+  font-size: clamp(3rem, 2rem + 5vw, 5.5rem);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  margin: 0 0 1.5rem;
+}
+
+.lede {
+  font-size: 1.25rem;
+  line-height: 1.55;
+  margin: 0 0 1.25rem;
+}
+
+.text {
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  margin: 0 0 1.75rem;
+}
+
+.steps {
+  margin: 0 0 2rem;
+  padding-left: 1.25rem;
+  line-height: 1.6;
+}
+
+.steps li {
+  margin-bottom: 0.5rem;
+}
+
+.steps li::marker {
+  color: var(--sun);
+  font-weight: 700;
+}
+
+.cta {
+  display: inline-block;
+  background: var(--sun);
+  color: var(--cream);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 1.125rem;
+  padding: 1rem 2rem;
+  border-radius: 999px;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.cta:hover {
+  background: var(--sun-deep);
+  transform: translateY(-1px);
+}
+
+.note {
+  font-size: 0.9375rem;
+  color: var(--sun-deep);
+  margin: 1rem 0 0;
+}
+
+.signoff {
+  font-style: italic;
+  margin: 2.5rem 0 0;
+}
+
+@media (max-width: 640px) {
+  .cta {
+    display: block;
+    text-align: center;
+  }
+}

@@ -50,6 +50,14 @@ describe('PurchaseReport', () => {
     });
   });
 
+  it('skips the GA4 purchase when the amount paid is unknown, but still reports it', () => {
+    mountTwice(
+      <PurchaseReport sessionId="cs_test_abc" item={{ ...item, price: null }} subscriberId={subscriberId} offerId="guided" />,
+    );
+    expect(track).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('does not report to the server without a subscriber id', () => {
     mountTwice(<PurchaseReport sessionId="cs_test_abc" item={item} offerId="guided" />);
     expect(track).toHaveBeenCalledTimes(1);

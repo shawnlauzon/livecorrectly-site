@@ -80,7 +80,7 @@ export const OFFER_GROUPS: OfferGroup[] = [
         cta: "Book one conversation",
         price: 97,
         description:
-          "One thing that’s stuck: a decision, a way of working, something that keeps wearing you out. You leave knowing what your design says to do about it.",
+          "We’ll spend 90 minutes on your design and your business. Bring whatever’s on your mind: a decision you’re weighing, how you find clients, something that keeps wearing you out. You’ll leave with next steps that fit how you’re built.",
         details:
           "One 90-minute conversation. Pay now and book whenever it suits you. Your guide arrives within 24 hours.",
         guides: 1,
@@ -229,6 +229,27 @@ export const GUIDE_VALUE = STARTER.price;
 export function guideBuyUrl(subscriberId?: string | null): string | undefined {
   if (!STARTER.buyUrl) return undefined;
   return withClientReference(STARTER.buyUrl, subscriberId);
+}
+
+/**
+ * Stripe promotion code (100% off a Guided session) given as a thank-you to
+ * Austin Soulpreneurs guest hosts. Set up in Stripe; the Guided Payment Link
+ * must allow promotion codes.
+ */
+export const GUEST_HOST_PROMO_CODE = "THANKYOUSOULPRENEUR";
+
+/**
+ * Guided's Stripe link with the guest-host code already filled in at
+ * checkout. Undefined unless Guided is pay-first. After the $0 checkout,
+ * Stripe sends them to Guided's thank-you page to pick a time, like a buyer.
+ */
+export function guestHostBuyUrl(): string | undefined {
+  const guided = findOffer("guided");
+  const buyUrl = guided && offerBuyUrl(guided);
+  if (!buyUrl) return undefined;
+  const url = new URL(buyUrl);
+  url.searchParams.set("prefilled_promo_code", GUEST_HOST_PROMO_CODE);
+  return url.toString();
 }
 
 /**

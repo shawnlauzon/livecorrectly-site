@@ -5,7 +5,11 @@ const { redirect } = vi.hoisted(() => ({ redirect: vi.fn() }));
 vi.mock('next/navigation', () => ({ redirect }));
 vi.mock('@/components/site-nav', () => ({ default: () => null }));
 vi.mock('@/components/site-footer', () => ({ default: () => null }));
-vi.mock('@/components/purchase-report', () => ({ default: () => <i data-purchase /> }));
+vi.mock('@/components/purchase-report', () => ({
+  default: ({ item }: { item: { price: number | null } }) => <i data-purchase data-price={String(item.price)} />,
+}));
+const { getCheckoutAmount } = vi.hoisted(() => ({ getCheckoutAmount: vi.fn() }));
+vi.mock('@/lib/stripe', () => ({ getCheckoutAmount }));
 vi.mock('@/lib/analytics', () => ({ track: vi.fn() }));
 const { getSubscriberById, getRememberedSubscriberId } = vi.hoisted(() => ({
   getSubscriberById: vi.fn(),
@@ -46,6 +50,8 @@ beforeEach(() => {
   getRememberedSubscriberId.mockReset();
   getSubscriberById.mockResolvedValue(null);
   getRememberedSubscriberId.mockResolvedValue(null);
+  getCheckoutAmount.mockReset();
+  getCheckoutAmount.mockResolvedValue(97);
   redirect.mockReset();
   redirect.mockImplementation((path: string) => {
     throw new Error(`REDIRECT:${path}`);
@@ -53,6 +59,20 @@ beforeEach(() => {
 });
 
 describe('/work-with-me/thanks', () => {
+  describe('what the purchase reports', () => {
+    it('is the amount Stripe charged, so a fully discounted session counts as $0', async () => {
+      getCheckoutAmount.mockResolvedValue(0);
+      const html = await renderPage({ offer: 'guided', session_id: 'cs_test_abc' });
+      expect(getCheckoutAmount).toHaveBeenCalledWith('cs_test_abc');
+      expect(html).toContain('data-price="0"');
+    });
+
+    it('is unknown when Stripe could not be read', async () => {
+      getCheckoutAmount.mockResolvedValue(null);
+      expect(await renderPage({ offer: 'guided', session_id: 'cs_test_abc' })).toContain('data-price="null"');
+    });
+  });
+
   describe('known buyer', () => {
     beforeEach(() => {
       getSubscriberById.mockImplementation(async (id: string) => (id === SUB_ID ? KNOWN : null));
