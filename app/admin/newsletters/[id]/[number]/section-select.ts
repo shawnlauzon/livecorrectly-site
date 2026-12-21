@@ -6,7 +6,8 @@ import type { EditorView } from '@tiptap/pm/view';
  * Selecting a section (an if-then box, a "Just for you" box, a One paragraph
  * block) by clicking its border or just outside it, and adding a line beside
  * a selected section: Enter adds an empty line after it, Shift+Enter before
- * it. Without this a line between two boxes can't be added at all.
+ * it. Without this a line between two boxes can't be added at all. Backspace
+ * in an empty line after a section deletes just the line.
  *
  * Each section's node view marks its visible box with `data-section-box`.
  */
@@ -66,6 +67,28 @@ export function insertLineBesideSection(side: 'before' | 'after'): Command {
   };
 }
 
+/**
+ * Backspace in an empty line right after a section deletes the line, the
+ * cursor going to the end of the section. Otherwise ProseMirror joins the
+ * line into the section: an if-then box gains an empty branch, a box an
+ * empty paragraph.
+ */
+export const deleteEmptyLineAfterSection: Command = (state, dispatch) => {
+  const { selection } = state;
+  if (!(selection instanceof TextSelection) || !selection.empty) return false;
+  const { $from } = selection;
+  if ($from.parent.type.name !== 'paragraph' || $from.parent.content.size > 0) return false;
+  const lineStart = $from.before();
+  const before = state.doc.resolve(lineStart).nodeBefore;
+  if (!before || !SECTION_NODES.includes(before.type.name)) return false;
+  if (dispatch) {
+    const tr = state.tr.delete(lineStart, $from.after());
+    tr.setSelection(TextSelection.near(tr.doc.resolve(lineStart), -1)).scrollIntoView();
+    dispatch(tr);
+  }
+  return true;
+};
+
 /** Every section in the document, in order, with its position and visible box. */
 function sectionBoxes(view: EditorView): Array<{ pos: number; box: HTMLElement }> {
   const found: Array<{ pos: number; box: HTMLElement }> = [];
@@ -98,6 +121,7 @@ export const SectionSelect = Extension.create({
     return {
       Enter: ({ editor }) => insertLineBesideSection('after')(editor.state, editor.view.dispatch),
       'Shift-Enter': ({ editor }) => insertLineBesideSection('before')(editor.state, editor.view.dispatch),
+      Backspace: ({ editor }) => deleteEmptyLineAfterSection(editor.state, editor.view.dispatch),
     };
   },
 
