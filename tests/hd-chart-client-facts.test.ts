@@ -26,8 +26,8 @@ const ALL_DEFINED = [2, 2, 2, 2, 2, 2, 2, 2, 2];
 
 describe('attractClientsTitle', () => {
   it('gives the expected titles for the two fixture charts', () => {
-    expect(attractClientsTitle(engineChart(shawnsFixture))).toBe('Public Tribal Builder, jazz-style storyteller');
-    expect(attractClientsTitle(engineChart(sevillaFixture))).toBe("Public Storytelling Advisor, rock'n'roll-style");
+    expect(attractClientsTitle(engineChart(shawnsFixture))).toBe('Seductive Tribal Builder, jazz-style storyteller');
+    expect(attractClientsTitle(engineChart(sevillaFixture))).toBe("Seductive Storytelling Advisor, rock'n'roll-style");
   });
 
   it('calls an Evaluator a Facilitator, with no circuit word', () => {
@@ -70,8 +70,8 @@ describe('the title\'s other words, each on its own', () => {
 
 describe('qualityWord', () => {
   it.each([
-    [13, 'expert'], [14, 'trusted'], [24, 'trusted'], [25, 'public'], [35, 'public'], [36, 'wise'],
-    [46, 'trusted'], [41, 'trusted'], [51, 'public'], [52, 'public'], [62, 'wise'], [63, 'wise'],
+    [13, 'expert'], [14, 'trusted'], [24, 'trusted'], [25, 'seductive'], [35, 'seductive'], [36, 'wise'],
+    [46, 'trusted'], [41, 'trusted'], [51, 'seductive'], [52, 'seductive'], [62, 'wise'], [63, 'wise'],
   ])('profile %i gives %s', (profile, word) => {
     expect(qualityWord(chartWith({ overrides: { profile } }))).toBe(word);
   });

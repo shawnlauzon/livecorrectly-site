@@ -14,7 +14,7 @@ describe('attract-clients variables', () => {
     const ctx = contextOf(record(shawnsFixture));
     // The title's words are each their own variable; the title itself isn't one
     expect(ctx).not.toHaveProperty('lc_attract_clients_title');
-    expect(ctx.lc_quality_type).toBe('public');
+    expect(ctx.lc_quality_type).toBe('seductive');
     expect(ctx.lc_circuit_type).toBe('tribal');
     expect(ctx.lc_voice).toBe('jazz');
     expect(ctx.lc_communication_type).toBe('storyteller');

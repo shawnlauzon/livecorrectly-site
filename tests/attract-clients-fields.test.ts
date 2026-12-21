@@ -32,7 +32,7 @@ describe('attract-clients editor fields', () => {
 
   it('offers the new single-value fields with their values', () => {
     const values = (key: string) => EMAIL_FIELDS.find(f => f.key === key)?.values;
-    expect(values('lc_quality_type')).toEqual(['trusted', 'public', 'wise', 'expert']);
+    expect(values('lc_quality_type')).toEqual(['trusted', 'seductive', 'wise', 'expert']);
     expect(values('lc_circuit_type')).toEqual(['teaching', 'storytelling', 'alchemical', 'tribal', 'rebel']);
     expect(values('lc_circuit_type')).toEqual([...CIRCUIT_WORDS]);
     expect(values('lc_voice')).toEqual(["rock'n'roll", 'jazz']);

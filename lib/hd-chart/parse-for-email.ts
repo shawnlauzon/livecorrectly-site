@@ -139,7 +139,7 @@ export interface EmailChartData {
   consciousMercuryTrait: string | null;
   /** Conscious Mercury's gate and line, e.g. "62.3"; '' when none */
   consciousMercuryGate: string;
-  /** trusted / public / wise / expert, from the profile lines; '' without a profile */
+  /** trusted / seductive / wise / expert, from the profile lines; '' without a profile */
   qualityWord: QualityWord | '';
   /** The title's circuit word in lower case (e.g. "tribal"); '' without a circuit */
   circuitWord: CircuitWord | '';

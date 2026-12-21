@@ -13,7 +13,7 @@ import { consciousMercury } from '@/lib/hd-chart/channel-facts';
 export type Circuit = 'Logical Sharing' | 'Experiential Sharing' | 'Empowerment' | 'Support';
 export type CircuitName = Circuit | 'Self-Empowerment';
 /** The title's quality word, in lower case (the title capitalizes it) */
-export const QUALITY_WORDS = ['trusted', 'public', 'wise', 'expert'] as const;
+export const QUALITY_WORDS = ['trusted', 'seductive', 'wise', 'expert'] as const;
 export type QualityWord = typeof QUALITY_WORDS[number];
 export const COMMUNICATION_STYLES = ['explainer', 'storyteller', 'supporter', 'cheerleader', 'rebel'] as const;
 export type CommunicationStyle = typeof COMMUNICATION_STYLES[number];
@@ -132,14 +132,14 @@ export function strongestCircuit(chart: Chart): CircuitName | 'None' {
 }
 
 /**
- * From the profile's two lines: a 4 is trusted, then a 5 public, then a 6
+ * From the profile's two lines: a 4 is trusted, then a 5 seductive, then a 6
  * wise, otherwise (1/3) expert. '' when the chart has no profile.
  */
 export function qualityWord(chart: Chart): QualityWord | '' {
   if (!chart.profile) return '';
   const lines = chart.profile.toString().split('').map(Number);
   if (lines.includes(4)) return 'trusted';
-  if (lines.includes(5)) return 'public';
+  if (lines.includes(5)) return 'seductive';
   if (lines.includes(6)) return 'wise';
   return 'expert';
 }
@@ -176,7 +176,7 @@ export function voiceWord(chart: Chart): VoiceWord {
 
 const capitalize = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
-/** e.g. "Public Tribal Builder, jazz-style storyteller". "Facilitator" is only ever a title word. */
+/** e.g. "Seductive Tribal Builder, jazz-style storyteller". "Facilitator" is only ever a title word. */
 export function attractClientsTitle(chart: Chart): string {
   const circuit = circuitWord(chart);
   const role = chart.type === EVALUATOR ? 'Facilitator'

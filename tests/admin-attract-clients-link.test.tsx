@@ -97,7 +97,7 @@ describe('attract-clients links on /admin', () => {
     await render();
     const link = linkFor(GOOD)!;
     expect(link).not.toBeNull();
-    expect(link.title).toBe('Public Tribal Builder, jazz-style storyteller');
+    expect(link.title).toBe('Seductive Tribal Builder, jazz-style storyteller');
     expect(link.target).toBe('_blank');
     expect(link.rel).toBe('noopener noreferrer');
     expect(link.getAttribute('aria-label')).toBe('Attract clients page for Pat');
@@ -114,7 +114,7 @@ describe('attract-clients links on /admin', () => {
   it('keeps the list and the link when one chart cannot be worked out', async () => {
     await render();
     expect(linkFor(BROKEN)?.title).toBe('Attract clients page');
-    expect(linkFor(GOOD)?.title).toBe('Public Tribal Builder, jazz-style storyteller');
+    expect(linkFor(GOOD)?.title).toBe('Seductive Tribal Builder, jazz-style storyteller');
     expect(consoleError).toHaveBeenCalledWith(expect.stringContaining(BROKEN), expect.any(Error));
   });
 });
