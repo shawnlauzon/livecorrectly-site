@@ -34,6 +34,7 @@ import { SHARE_LINK } from './share-link-command';
 import { JustForYouNode, JUST_FOR_YOU_COMMAND } from './just-for-you-node';
 import { OneParagraphNode, ONE_PARAGRAPH_COMMAND } from './one-paragraph-node';
 import { SectionSelect } from './section-select';
+import { byFirstName } from './subscriber-order';
 import { joinOneParagraphs } from '@/lib/newsletter/one-paragraph';
 import { useFocusMode } from './focus-mode';
 import { adminEditorRedirect, LEAD_MAGNETS_ADMIN_PATH } from '@/lib/newsletter/lead-magnet';
@@ -554,9 +555,9 @@ function PreviewPane({
         });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        const subs: Subscriber[] = (data.subscribers ?? []).filter(
-          (s: Subscriber) => s.chart?.chart != null,
-        );
+        const subs: Subscriber[] = (data.subscribers ?? [])
+          .filter((s: Subscriber) => s.chart?.chart != null)
+          .sort(byFirstName);
         if (cancelled) return;
         setSubscribers(subs);
         if (subs.length > 0) setSelectedId(subs[0].id);
