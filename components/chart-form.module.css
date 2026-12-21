@@ -178,6 +178,25 @@
   padding: 13px 15px;
   transition: border-color 0.18s ease;
 }
+/* iPhone Safari draws date and time fields its own way: a built-in minimum
+   width that ignores width: 100% (they spilled past the card), and an empty
+   one taller than the other fields. Drawn as plain fields, they fit the box;
+   the height matches a text field's (one line + padding + border). */
+.input[type="date"],
+.input[type="time"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  /* 1lh is the font's own line, as in a text field */
+  height: calc(1lh + 26px + 3px);
+}
+.input::-webkit-date-and-time-value {
+  text-align: left;
+  margin: 0;
+}
+
 .input:focus {
   outline: none;
   border-color: var(--grape);
