@@ -43,6 +43,14 @@
   margin-bottom: 1rem;
 }
 
+/* A reader's pitch is what they read before signing up: the guide's font,
+   smaller than its text and in grey, so it recedes and the guide leads */
+.readerPitch p {
+  font-family: var(--narrative);
+  font-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+  line-height: 1.6;
+}
+
 /* Above a reader's guide: the body sits inside the email's layout tables,
    so its first heading's top margin doesn't collapse into this one. No
    margin below, so the gap is that heading's own, as everywhere in the body. */
@@ -59,7 +67,13 @@
 }
 
 /* ---- Body additions ----
-   A lead magnet's bullets are mostly one paragraph each: no paragraph gap
+   A long, personal read: Source Sans 3 runs small, so a little larger than
+   the site's text (about 70 letters a line on a wide screen). */
+.leadMagnetBody {
+  font-size: clamp(1.0625rem, 0.98rem + 0.4vw, 1.15625rem);
+}
+
+/* A lead magnet's bullets are mostly one paragraph each: no paragraph gap
    inside an item, so items sit at the list's own spacing (.body li). */
 .leadMagnetBody li > p {
   margin-bottom: 0;
@@ -109,6 +123,10 @@
   width: 100%;
   height: auto;
   border-radius: 12px;
+  /* On a phone a tall image at full width would fill the screen before the
+     text: keep it short, cropped from the middle */
+  max-height: 16rem;
+  object-fit: cover;
 }
 
 .coverCaption {
@@ -129,5 +147,21 @@
 
   .cover {
     margin: 0.25rem 0 2rem;
+  }
+
+  .coverImg {
+    max-height: none;
+  }
+
+  /* On a reader's page the image sits beside the title too (it's tall,
+     and the pitch is short there). No form follows: the guide's first
+     heading brings its own space, as between the guide's sections */
+  .readerIntro.introWithCover {
+    grid-template-areas: "title cover" "text cover";
+    grid-template-rows: auto 1fr;
+  }
+
+  .readerIntro .cover {
+    margin: 0;
   }
 }

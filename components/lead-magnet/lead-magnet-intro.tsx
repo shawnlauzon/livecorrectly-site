@@ -19,6 +19,7 @@ export function pitchParagraphs(pitch: string): string[] {
 export default function LeadMagnetIntro({
   heading,
   pitches,
+  className,
   pitchClassName,
   image,
   imageCaption,
@@ -26,6 +27,8 @@ export default function LeadMagnetIntro({
   heading: ReactNode;
   /** The pitch texts, in order; each is split into paragraphs */
   pitches: string[];
+  /** Extra class for the whole intro (the reader's view: no room under the image, the body's heading gives it) */
+  className?: string;
   /** Extra class for the pitch (the reader's view spaces it differently) */
   pitchClassName?: string;
   /** An image uploaded in the editor (the page checks it is one) */
@@ -34,7 +37,7 @@ export default function LeadMagnetIntro({
   imageCaption?: string;
 }) {
   return (
-    <div className={image ? styles.introWithCover : undefined}>
+    <div className={[image ? styles.introWithCover : '', className].filter(Boolean).join(' ') || undefined}>
       <div className={styles.introTitle}>{heading}</div>
       <div className={[styles.pitch, styles.introText, pitchClassName].filter(Boolean).join(' ')}>
         {pitches.flatMap(pitchParagraphs).map((p, i) => (

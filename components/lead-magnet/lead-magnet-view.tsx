@@ -56,6 +56,7 @@ export default function LeadMagnetView({
               </>
             }
             pitches={[landingPitch]}
+            className={styles.readerIntro}
             pitchClassName={styles.readerPitch}
             image={image}
             imageCaption={imageCaption}
