@@ -12,8 +12,12 @@ const contextOf = (rec: ChartRecord) => buildLiquidContext(parseChartRecordForEm
 describe('attract-clients variables', () => {
   it('gives the title and the top two shadows', () => {
     const ctx = contextOf(record(shawnsFixture));
-    expect(ctx.lc_attract_clients_title).toBe('Public Tribal Builder, jazz-style storyteller');
-    expect(ctx.lc_quality_word).toBe('Public');
+    // The title's words are each their own variable; the title itself isn't one
+    expect(ctx).not.toHaveProperty('lc_attract_clients_title');
+    expect(ctx.lc_quality_type).toBe('public');
+    expect(ctx.lc_circuit_type).toBe('tribal');
+    expect(ctx.lc_voice).toBe('jazz');
+    expect(ctx.lc_communication_type).toBe('storyteller');
     expect(ctx.conscious_mercury_circuit).toBe('Experiential Sharing');
     expect(ctx).not.toHaveProperty('lc_communication_style');
     expect(ctx.strongest_circuit).toBe('Support');
@@ -26,6 +30,9 @@ describe('attract-clients variables', () => {
   it('names the wide split shadow the engine way and gives its missing piece', () => {
     const ctx = contextOf(record(sevillaFixture));
     expect((ctx.top_shadow_list as string[])[0]).toBe('Blaming others for something missing');
+    expect(ctx.lc_voice).toBe("rock'n'roll");
+    // Its own word, even where the title leaves it off as a repeat of "Storytelling"
+    expect(ctx.lc_communication_type).toBe('storyteller');
     expect(ctx.missing_piece_split).toBe('wide');
     expect(ctx.missing_piece).not.toBe('');
   });
@@ -57,7 +64,8 @@ describe('attract-clients variables', () => {
   it('keeps the age group out of shared contact properties', () => {
     expect(TIME_DEPENDENT_VARS.has('age_group')).toBe(true);
     const values = buildContactPropertyValues(parseChartRecordForEmail(record(shawnsFixture)));
-    expect(values.lc_attract_clients_title).toBe('Public Tribal Builder, jazz-style storyteller');
+    expect(values.lc_circuit_type).toBe('tribal');
+    expect(values).not.toHaveProperty('lc_attract_clients_title');
     expect(values).not.toHaveProperty('age_group');
   });
 
@@ -67,5 +75,12 @@ describe('attract-clients variables', () => {
     expect(ctx.strength_names).toBe((ctx.strengths as string[]).join(', '));
     expect(ctx.definition_type).toMatch(/^(none|single|split|triple split|quadruple split)$/);
     expect(ctx.conscious_mercury_gate).toMatch(/^\d+\.\d$/);
+  });
+
+  it('gives the shortened Career Type, without Classic or Express', () => {
+    expect(contextOf(record(shawnsFixture)).career_type_short).toBe('Builder');
+    expect(contextOf(record(sevillaFixture)).career_type_short).toBe('Advisor');
+    const evaluator = parseChartForEmail(chartWith({ overrides: { type: 4 } }), null);
+    expect(buildLiquidContext(evaluator, 'web').career_type_short).toBe('Evaluator');
   });
 });

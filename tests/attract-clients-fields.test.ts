@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { composeCondition, LIST_FIELDS, parseCondition } from '../lib/newsletter/condition-syntax';
 import { EMAIL_FIELDS, SHADOW_NAMES } from '../lib/newsletter/email-fields';
-import { AGE_GROUPS, CIRCUIT_NAMES } from '../lib/hd-chart/client-facts';
+import { AGE_GROUPS, CIRCUIT_NAMES, CIRCUIT_WORDS, COMMUNICATION_STYLES, VOICE_WORDS } from '../lib/hd-chart/client-facts';
 
 const roundTrips = (field: string, op: string, value: string) => {
   const condition = composeCondition(field, op, value);
@@ -32,7 +32,17 @@ describe('attract-clients editor fields', () => {
 
   it('offers the new single-value fields with their values', () => {
     const values = (key: string) => EMAIL_FIELDS.find(f => f.key === key)?.values;
-    expect(values('lc_quality_word')).toEqual(['Trusted', 'Public', 'Wise', 'Expert']);
+    expect(values('lc_quality_type')).toEqual(['trusted', 'public', 'wise', 'expert']);
+    expect(values('lc_circuit_type')).toEqual(['teaching', 'storytelling', 'alchemical', 'tribal', 'rebel']);
+    expect(values('lc_circuit_type')).toEqual([...CIRCUIT_WORDS]);
+    expect(values('lc_voice')).toEqual(["rock'n'roll", 'jazz']);
+    expect(values('lc_voice')).toEqual([...VOICE_WORDS]);
+    expect(values('lc_communication_type')).toEqual([...COMMUNICATION_STYLES]);
+    expect(values('career_type_short')).toEqual(['Builder', 'Initiator', 'Advisor', 'Evaluator']);
+    expect(EMAIL_FIELDS.find(f => f.key === 'career_type_short')?.label).toBe('Career Type (shortened)');
+    expect(EMAIL_FIELDS.some(f => f.key === 'lc_attract_clients_title')).toBe(false);
+    roundTrips('career_type_short', '==', 'Builder');
+    roundTrips('lc_voice', '==', "rock'n'roll");
     expect(values('strongest_circuit')).toEqual([...CIRCUIT_NAMES, 'None']);
     expect(values('conscious_mercury_circuit')).toEqual([...CIRCUIT_NAMES]);
     expect(values('lc_communication_style')).toBeUndefined();
@@ -44,7 +54,7 @@ describe('attract-clients editor fields', () => {
 
   it('offers the new text variables', () => {
     const keys = EMAIL_FIELDS.map(f => f.key);
-    for (const key of ['lc_attract_clients_title', 'circuits', 'top_shadows', 'missing_piece', 'strength_names', 'definition_type', 'conscious_mercury_gate']) {
+    for (const key of ['circuits', 'top_shadows', 'missing_piece', 'strength_names', 'definition_type', 'conscious_mercury_gate']) {
       expect(keys).toContain(key);
     }
   });

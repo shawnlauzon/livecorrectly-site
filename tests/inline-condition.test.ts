@@ -12,10 +12,10 @@ const chip = (tagType: string, condition = '') => ({ type: 'inlineCondition', at
 
 describe('if-then tags inside a sentence', () => {
   it('become chips, with the text between them kept as text', () => {
-    const doc = { type: 'doc', content: [p(text('A{% if lc_quality_word == "Trusted" %}B{% else %}C{% endif %} D'))] };
+    const doc = { type: 'doc', content: [p(text('A{% if lc_quality_type == "Trusted" %}B{% else %}C{% endif %} D'))] };
     expect(convertInlineLiquidInDoc(doc).content![0].content).toEqual([
       text('A'),
-      chip('if', 'lc_quality_word == "Trusted"'),
+      chip('if', 'lc_quality_type == "Trusted"'),
       text('B'),
       chip('else'),
       text('C'),
@@ -61,7 +61,7 @@ describe('if-then tags inside a sentence', () => {
 
 describe('chip labels', () => {
   it('name the field and value the way the if-then boxes do', () => {
-    expect(inlineConditionLabel('if', 'lc_quality_word == "Trusted"')).toBe('IF Quality Word = Trusted');
+    expect(inlineConditionLabel('if', 'lc_quality_type == "Trusted"')).toBe('IF Quality Type = Trusted');
     expect(inlineConditionLabel('elsif', 'strongest_circuit != "None"')).toBe('ELSE IF Strongest Circuit ≠ None');
     expect(inlineConditionLabel('if', 'circuit_list contains "Support"')).toBe('IF Circuits has Support');
     expect(inlineConditionLabel('if', 'missing_piece != ""')).toBe('IF Missing Piece is not empty');

@@ -47,7 +47,7 @@ function rowText(condition: string): string {
   return `${label} ${OP_WORDS[op] ?? op} ${value}`;
 }
 
-/** What a chip shows: `IF Quality Word = Trusted`, `ELSE`, `END`. */
+/** What a chip shows: `IF Quality Type = Trusted`, `ELSE`, `END`. */
 export function inlineConditionLabel(tagType: string, condition: string): string {
   const word = TAG_WORDS[tagType] ?? tagType;
   return tagType === 'if' || tagType === 'elsif' ? `${word} ${conditionText(condition)}` : word;

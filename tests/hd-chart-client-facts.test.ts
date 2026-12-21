@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   CIRCUIT_CHANNELS,
   attractClientsTitle,
+  circuitWord,
+  voiceWord,
   ageGroup,
   communicationStyle,
   consciousMercuryCircuit,
@@ -25,7 +27,7 @@ const ALL_DEFINED = [2, 2, 2, 2, 2, 2, 2, 2, 2];
 describe('attractClientsTitle', () => {
   it('gives the expected titles for the two fixture charts', () => {
     expect(attractClientsTitle(engineChart(shawnsFixture))).toBe('Public Tribal Builder, jazz-style storyteller');
-    expect(attractClientsTitle(engineChart(sevillaFixture))).toBe('Public Storytelling Advisor, rock-style');
+    expect(attractClientsTitle(engineChart(sevillaFixture))).toBe("Public Storytelling Advisor, rock'n'roll-style");
   });
 
   it('calls an Evaluator a Facilitator, with no circuit word', () => {
@@ -47,10 +49,29 @@ describe('attractClientsTitle', () => {
   });
 });
 
+describe('the title\'s other words, each on its own', () => {
+  it('gives the circuit word, the voice and the style word in lower case', () => {
+    const shawn = engineChart(shawnsFixture);
+    expect([circuitWord(shawn), voiceWord(shawn), communicationStyle(shawn)]).toEqual(['tribal', 'jazz', 'storyteller']);
+    const sevilla = engineChart(sevillaFixture);
+    expect([circuitWord(sevilla), voiceWord(sevilla)]).toEqual(['storytelling', "rock'n'roll"]);
+  });
+
+  it('keeps the style word even when the title leaves it off as a repeat', () => {
+    const chart = chartWith({ channels: [[34, 57]], extraPlanets: [mercury(57)], overrides: { profile: 13 } });
+    expect(circuitWord(chart)).toBe('rebel');
+    expect(communicationStyle(chart)).toBe('rebel');
+  });
+
+  it('has no circuit word without a circuit', () => {
+    expect(circuitWord(chartWith({ overrides: { type: 4 } }))).toBe('');
+  });
+});
+
 describe('qualityWord', () => {
   it.each([
-    [13, 'Expert'], [14, 'Trusted'], [24, 'Trusted'], [25, 'Public'], [35, 'Public'], [36, 'Wise'],
-    [46, 'Trusted'], [41, 'Trusted'], [51, 'Public'], [52, 'Public'], [62, 'Wise'], [63, 'Wise'],
+    [13, 'expert'], [14, 'trusted'], [24, 'trusted'], [25, 'public'], [35, 'public'], [36, 'wise'],
+    [46, 'trusted'], [41, 'trusted'], [51, 'public'], [52, 'public'], [62, 'wise'], [63, 'wise'],
   ])('profile %i gives %s', (profile, word) => {
     expect(qualityWord(chartWith({ overrides: { profile } }))).toBe(word);
   });

@@ -15,7 +15,7 @@ export const FIELD_GROUPS: readonly FieldGroup[] = [
   {
     label: 'Type and decisions',
     keys: [
-      'career_type', 'type', 'strategy', 'inner_authority', 'inner_authority_description', 'authority_short',
+      'career_type', 'career_type_short', 'type', 'strategy', 'inner_authority', 'inner_authority_description', 'authority_short',
       'decision_making_strategy', 'signature_theme', 'signature_theme_adjective', 'not_self_theme',
       'not_self_theme_adjective',
     ],
@@ -48,7 +48,7 @@ export const FIELD_GROUPS: readonly FieldGroup[] = [
   {
     label: 'Attract clients',
     keys: [
-      'lc_attract_clients_title', 'lc_quality_word', 'conscious_mercury_circuit', 'strongest_circuit', 'circuits',
+      'lc_quality_type', 'lc_circuit_type', 'lc_voice', 'lc_communication_type', 'conscious_mercury_circuit', 'strongest_circuit', 'circuits',
       'circuit', 'other_circuit',
     ],
   },

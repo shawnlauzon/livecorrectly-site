@@ -24,13 +24,14 @@ import {
   channelStrengths,
   definitions,
   gateTraits,
+  shortCareerTypes,
   THROAT_VOICES,
   MOTOR_FUNCTIONS,
 } from '@/lib/hd-chart/constants';
 import { LARGE_CYCLES } from '@/lib/returns';
 import { YEARLY_CYCLE_PHASES } from '@/lib/yearly-cycle';
 import { SOMETHING_MISSING } from './condition-syntax';
-import { AGE_GROUPS, CIRCUIT_NAMES, QUALITY_WORDS } from '@/lib/hd-chart/client-facts';
+import { AGE_GROUPS, CIRCUIT_NAMES, CIRCUIT_WORDS, COMMUNICATION_STYLES, QUALITY_WORDS, VOICE_WORDS } from '@/lib/hd-chart/client-facts';
 
 /** Deduplicate an indexed array into unique values (preserving order). */
 const unique = (arr: readonly string[]) => [...new Set(arr)];
@@ -89,6 +90,7 @@ export const EMAIL_FIELDS: EmailField[] = [
   { key: 'last_name', label: 'Last Name' },
   { key: 'email', label: 'Email' },
   { key: 'career_type', label: 'Career Type', values: ['Builder (any)', 'Classic Builder', 'Express Builder', 'Initiator', 'Advisor', 'Evaluator'] },
+  { key: 'career_type_short', label: 'Career Type (shortened)', values: shortCareerTypes },
   { key: 'type', label: 'Type', values: ['Generator (any)', 'Generator', 'Manifesting Generator', 'Manifestor', 'Projector', 'Reflector'] },
   { key: 'strategy', label: 'Strategy', values: unique(strategies) },
   { key: 'inner_authority', label: 'Inner Authority', values: unique(innerAuthorityTypes) },
@@ -118,8 +120,10 @@ export const EMAIL_FIELDS: EmailField[] = [
   { key: 'strength_names', label: 'Strengths' },
   { key: 'definition_type', label: 'Definition Type', values: [...definitions] },
   // "How you're designed to attract clients" (lib/hd-chart/client-facts.ts); lc_ = Shawn's own terms
-  { key: 'lc_attract_clients_title', label: 'Attract Clients Title' },
-  { key: 'lc_quality_word', label: 'Quality Word', values: [...QUALITY_WORDS] },
+  { key: 'lc_quality_type', label: 'Quality Type', values: [...QUALITY_WORDS] },
+  { key: 'lc_circuit_type', label: 'Circuit Type', values: [...CIRCUIT_WORDS] },
+  { key: 'lc_voice', label: 'Voice', values: [...VOICE_WORDS] },
+  { key: 'lc_communication_type', label: 'Communication Type', values: [...COMMUNICATION_STYLES] },
   { key: 'strongest_circuit', label: 'Strongest Circuit', values: [...CIRCUIT_NAMES, 'None'] },
   { key: 'circuits', label: 'Circuits' },
   { key: 'conscious_mercury_circuit', label: 'Conscious Mercury Circuit', values: [...CIRCUIT_NAMES] },
@@ -137,7 +141,6 @@ export const TEXT_ONLY_FIELDS: ReadonlySet<string> = new Set([
   'throat_voices',
   'conscious_mercury_gate',
   'strength_names',
-  'lc_attract_clients_title',
   'circuits',
   'top_shadows',
 ]);

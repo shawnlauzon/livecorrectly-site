@@ -1,6 +1,6 @@
 import { Liquid } from 'liquidjs';
 import type { EmailChartData } from '@/lib/hd-chart/parse-for-email';
-import { functionToCenterIndex } from '@/lib/hd-chart/constants';
+import { functionToCenterIndex, shortCareerType } from '@/lib/hd-chart/constants';
 import { DAYS_PER_MONTH, DAYS_PER_YEAR, formatDuration, getNearestLargeCycle } from '@/lib/returns';
 import { getYearlyCycle } from '@/lib/yearly-cycle';
 import { ageGroup } from '@/lib/hd-chart/client-facts';
@@ -136,6 +136,7 @@ export const TIME_DEPENDENT_VARS = new Set([
  */
 const contactProperties: Record<string, (chart: EmailChartData) => string> = {
   career_type:                 chart => chart.careerDesign,
+  career_type_short:           chart => shortCareerType(chart.careerDesign),
   type:                        chart => chart.type,
   strategy:                    chart => chart.strategy,
   inner_authority:             chart => chart.innerAuthority,
@@ -159,8 +160,10 @@ const contactProperties: Record<string, (chart: EmailChartData) => string> = {
   conscious_mercury_gate:      chart => chart.consciousMercuryGate,
   // "How you're designed to attract clients" (lib/hd-chart/client-facts.ts);
   // lc_ marks Shawn's own terms
-  lc_attract_clients_title:    chart => chart.attractClientsTitle,
-  lc_quality_word:             chart => chart.qualityWord,
+  lc_quality_type:             chart => chart.qualityWord,
+  lc_circuit_type:             chart => chart.circuitWord,
+  lc_voice:                    chart => chart.voiceWord,
+  lc_communication_type:       chart => chart.styleWord,
   conscious_mercury_circuit:   chart => chart.consciousMercuryCircuit,
   strongest_circuit:           chart => chart.strongestCircuit,
   circuits:                    chart => chart.circuits.join(', '),

@@ -17,6 +17,11 @@ export const careerDesigns = [
   'Evaluator',
 ];
 
+/** A career design without Classic or Express: "Express Builder" → "Builder". */
+export const shortCareerType = (careerDesign: string) => careerDesign.replace(/(Classic|Express) /, '');
+/** The shortened career types: Builder, Initiator, Advisor, Evaluator */
+export const shortCareerTypes = [...new Set(careerDesigns.map(shortCareerType))];
+
 export const profileLineNames: Record<number, string> = {
   1: 'Authority',
   2: 'Natural',

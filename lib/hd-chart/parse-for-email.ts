@@ -39,12 +39,17 @@ import {
 } from './channel-facts';
 import { hangingGateDescriptions } from '../../emails/content';
 import {
-  attractClientsTitle,
   circuitsOf,
+  circuitWord,
+  communicationStyle,
   consciousMercuryCircuit,
   qualityWord,
   strongestCircuit,
+  voiceWord,
+  type CircuitWord,
+  type CommunicationStyle,
   type QualityWord,
+  type VoiceWord,
 } from './client-facts';
 
 /**
@@ -134,10 +139,14 @@ export interface EmailChartData {
   consciousMercuryTrait: string | null;
   /** Conscious Mercury's gate and line, e.g. "62.3"; '' when none */
   consciousMercuryGate: string;
-  /** "How you're designed to attract clients" title, e.g. "Public Tribal Builder, jazz-style storyteller" */
-  attractClientsTitle: string;
-  /** Trusted / Public / Wise / Expert, from the profile lines; '' without a profile */
+  /** trusted / public / wise / expert, from the profile lines; '' without a profile */
   qualityWord: QualityWord | '';
+  /** The title's circuit word in lower case (e.g. "tribal"); '' without a circuit */
+  circuitWord: CircuitWord | '';
+  /** The title's voice: "rock'n'roll" (defined Throat) or "jazz" */
+  voiceWord: VoiceWord;
+  /** The title's style word (e.g. "storyteller"), kept even where the title leaves it off as a repeat; '' without a conscious Mercury */
+  styleWord: CommunicationStyle | '';
   /** Strongest circuit (e.g. "Support"), or "None" */
   strongestCircuit: string;
   /** Every circuit the person has, strongest first, Self-Empowerment last */
@@ -283,8 +292,10 @@ export function parseChartForEmail(chart: Chart, birthTime: BirthTime | null): E
     throatVoices: unique(throatVoices(chart)),
     consciousMercuryTrait: consciousMercuryTrait(chart),
     consciousMercuryGate: consciousMercuryGate(chart),
-    attractClientsTitle: attractClientsTitle(chart),
     qualityWord: qualityWord(chart),
+    circuitWord: circuitWord(chart),
+    voiceWord: voiceWord(chart),
+    styleWord: communicationStyle(chart) ?? '',
     strongestCircuit: strongest,
     circuits,
     otherCircuits: circuits.filter(c => c !== strongest && c !== 'Self-Empowerment'),

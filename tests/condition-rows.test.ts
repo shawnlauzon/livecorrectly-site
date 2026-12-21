@@ -27,8 +27,8 @@ describe('parseConditionRows', () => {
   });
 
   it('never splits inside a quoted value', () => {
-    expect(parseConditionRows('lc_quality_word == "rock and roll" and type == "Projector"'))
-      .toEqual({ join: 'and', rows: ['lc_quality_word == "rock and roll"', 'type == "Projector"'] });
+    expect(parseConditionRows('lc_quality_type == "rock and roll" and type == "Projector"'))
+      .toEqual({ join: 'and', rows: ['lc_quality_type == "rock and roll"', 'type == "Projector"'] });
   });
 
   it('can’t read a mix of and and or (Liquid reads it right to left)', () => {

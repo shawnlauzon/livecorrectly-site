@@ -12,7 +12,8 @@ import { consciousMercury } from '@/lib/hd-chart/channel-facts';
 
 export type Circuit = 'Logical Sharing' | 'Experiential Sharing' | 'Empowerment' | 'Support';
 export type CircuitName = Circuit | 'Self-Empowerment';
-export const QUALITY_WORDS = ['Trusted', 'Public', 'Wise', 'Expert'] as const;
+/** The title's quality word, in lower case (the title capitalizes it) */
+export const QUALITY_WORDS = ['trusted', 'public', 'wise', 'expert'] as const;
 export type QualityWord = typeof QUALITY_WORDS[number];
 export const COMMUNICATION_STYLES = ['explainer', 'storyteller', 'supporter', 'cheerleader', 'rebel'] as const;
 export type CommunicationStyle = typeof COMMUNICATION_STYLES[number];
@@ -32,13 +33,20 @@ export const CIRCUIT_CHANNELS: Record<CircuitName, readonly string[]> = {
   'Self-Empowerment': ['34-57', '10-57', '10-20', '20-34'],
 };
 
-const CIRCUIT_WORD: Record<CircuitName, string> = {
-  'Logical Sharing': 'Teaching',
-  'Experiential Sharing': 'Storytelling',
-  Empowerment: 'Alchemical',
-  Support: 'Tribal',
-  'Self-Empowerment': 'Rebel',
+/** The title's circuit word, in lower case (the title capitalizes it) */
+export const CIRCUIT_WORDS = ['teaching', 'storytelling', 'alchemical', 'tribal', 'rebel'] as const;
+export type CircuitWord = typeof CIRCUIT_WORDS[number];
+const CIRCUIT_WORD: Record<CircuitName, CircuitWord> = {
+  'Logical Sharing': 'teaching',
+  'Experiential Sharing': 'storytelling',
+  Empowerment: 'alchemical',
+  Support: 'tribal',
+  'Self-Empowerment': 'rebel',
 };
+
+/** The title's voice: a defined Throat is rock'n'roll, an open one jazz */
+export const VOICE_WORDS = ["rock'n'roll", 'jazz'] as const;
+export type VoiceWord = typeof VOICE_WORDS[number];
 
 const STYLE: Record<Circuit, CommunicationStyle> = {
   'Logical Sharing': 'explainer',
@@ -124,16 +132,16 @@ export function strongestCircuit(chart: Chart): CircuitName | 'None' {
 }
 
 /**
- * From the profile's two lines: a 4 is Trusted, then a 5 Public, then a 6
- * Wise, otherwise (1/3) Expert. '' when the chart has no profile.
+ * From the profile's two lines: a 4 is trusted, then a 5 public, then a 6
+ * wise, otherwise (1/3) expert. '' when the chart has no profile.
  */
 export function qualityWord(chart: Chart): QualityWord | '' {
   if (!chart.profile) return '';
   const lines = chart.profile.toString().split('').map(Number);
-  if (lines.includes(4)) return 'Trusted';
-  if (lines.includes(5)) return 'Public';
-  if (lines.includes(6)) return 'Wise';
-  return 'Expert';
+  if (lines.includes(4)) return 'trusted';
+  if (lines.includes(5)) return 'public';
+  if (lines.includes(6)) return 'wise';
+  return 'expert';
 }
 
 /**
@@ -155,18 +163,30 @@ export function communicationStyle(chart: Chart): CommunicationStyle | null {
   return circuit === 'Self-Empowerment' ? 'rebel' : STYLE[circuit];
 }
 
+/** The title's circuit word, from the strongest circuit; '' when there is none. */
+export function circuitWord(chart: Chart): CircuitWord | '' {
+  const strongest = strongestCircuit(chart);
+  return strongest === 'None' ? '' : CIRCUIT_WORD[strongest];
+}
+
+/** The title's voice word, from the Throat. */
+export function voiceWord(chart: Chart): VoiceWord {
+  return hdChart(chart).isThroatDefined() ? "rock'n'roll" : 'jazz';
+}
+
+const capitalize = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+
 /** e.g. "Public Tribal Builder, jazz-style storyteller". "Facilitator" is only ever a title word. */
 export function attractClientsTitle(chart: Chart): string {
-  const strongest = strongestCircuit(chart);
-  const circuitWord = strongest === 'None' ? null : CIRCUIT_WORD[strongest];
+  const circuit = circuitWord(chart);
   const role = chart.type === EVALUATOR ? 'Facilitator'
     : chart.type === INITIATOR ? 'Initiator'
       : chart.type === ADVISOR ? 'Advisor' : 'Builder';
-  const voice = hdChart(chart).isThroatDefined() ? 'rock' : 'jazz';
   const style = communicationStyle(chart);
-  const repeats = (circuitWord === 'Storytelling' && style === 'storyteller') || (circuitWord === 'Rebel' && style === 'rebel');
+  // The style is left off when it repeats the circuit word ("Storytelling … storyteller", "Rebel … rebel")
+  const repeats = (circuit === 'storytelling' && style === 'storyteller') || (circuit === 'rebel' && style === 'rebel');
   const styleWord = style && !repeats ? ` ${style}` : '';
-  return `${[qualityWord(chart), circuitWord, role].filter(Boolean).join(' ')}, ${voice}-style${styleWord}`;
+  return `${[capitalize(qualityWord(chart)), capitalize(circuit), role].filter(Boolean).join(' ')}, ${voiceWord(chart)}-style${styleWord}`;
 }
 
 /** Whole years on the calendar day of `asOf`, counted at the birth time zone's offset like the yearly cycle. */

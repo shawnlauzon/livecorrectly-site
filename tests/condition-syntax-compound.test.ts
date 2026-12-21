@@ -11,7 +11,7 @@ describe('a condition joining two tests the pickers can’t show', () => {
   });
 
   it('a value may still hold "or" in its words', () => {
-    expect(parseCondition('lc_quality_word == "rock or jazz"')).toEqual(
-      { type: 'chart', field: 'lc_quality_word', op: '==', value: 'rock or jazz' });
+    expect(parseCondition('lc_quality_type == "rock or jazz"')).toEqual(
+      { type: 'chart', field: 'lc_quality_type', op: '==', value: 'rock or jazz' });
   });
 });
