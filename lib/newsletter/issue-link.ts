@@ -1,6 +1,8 @@
 import { PRODUCTION_URL } from '@/lib/site-url';
 import { libraryUrl } from './library-block';
 import { bareHost } from './image-link';
+import { subscriberPageUrl } from './local-link';
+import { LEAD_MAGNET_SLUG_FORMAT, RESERVED_SLUGS } from './lead-magnet-slug';
 
 /**
  * Links from one newsletter issue to another.
@@ -9,6 +11,11 @@ import { bareHost } from './image-link';
  * upgraded to carry the subscriber id (so the linked issue is personalized)
  * and the email UTMs (so GA4 attributes the visit to the issue that sent it).
  */
+
+/** The plain public address of a lead magnet: what the author links to. */
+export function leadMagnetWebUrl(slug: string): string {
+  return `${PRODUCTION_URL}/${slug}`;
+}
 
 /** The plain public address of an issue: what the author links to. */
 export function issueWebUrl(slug: string): string {
@@ -48,11 +55,26 @@ const ABSOLUTE_URL_RE = /^https?:\/\/([^/?#]+)(.*)$/i;
  * free text, and an issue the picker offers must not go out untracked.
  */
 const NEWSLETTER_PATH_RE = /^\/newsletter(?:\/([^/?#]+))?\/?(#.*)?$/;
+/** One top-level path segment, with an optional anchor and no query string. */
+const TOP_LEVEL_PATH_RE = /^\/([^/?#]+)\/?(#.*)?$/;
 
 /**
- * Upgrade every link to the newsletter index or to an issue's web page
- * (`/newsletter/<slug>` on the site's own host) to the address email links
- * carry: see issueUrl() and libraryUrl().
+ * A lead magnet's slug when `path` is its address: a top-level path in a
+ * slug's shape that no page of the site claims (every top-level route is in
+ * RESERVED_SLUGS), so a lead magnet's, or one it was renamed from (that
+ * redirects, keeping the query).
+ */
+function leadMagnetPath(path: string): { slug: string; anchor: string } | null {
+  const match = TOP_LEVEL_PATH_RE.exec(path);
+  if (!match || !LEAD_MAGNET_SLUG_FORMAT.test(match[1]) || RESERVED_SLUGS.has(match[1])) return null;
+  return { slug: match[1], anchor: match[2] ?? '' };
+}
+
+/**
+ * Upgrade every link to the newsletter index, to an issue's web page
+ * (`/newsletter/<slug>`) or to a lead magnet (`/<slug>`) on the site's own
+ * host to the address email links carry: see issueUrl(), libraryUrl() and
+ * subscriberPageUrl() (a lead magnet then opens as the reader's own).
  *
  * A link that already has a query string is left exactly as written, so
  * hand-tagged links and already-resolved ones ({{library_url}}, the designed
@@ -72,7 +94,12 @@ export function replaceIssueLinks(
     const url = ABSOLUTE_URL_RE.exec(href);
     if (!url || !hosts.has(url[1].toLowerCase().replace(/^www\./, ''))) return match;
     const path = NEWSLETTER_PATH_RE.exec(url[2]);
-    if (!path) return match;
+    if (!path) {
+      const leadMagnet = leadMagnetPath(url[2]);
+      if (!leadMagnet) return match;
+      const resolved = subscriberPageUrl(`/${leadMagnet.slug}`, subscriberId, newsletterNumber, 'email');
+      return `${before}${resolved}${leadMagnet.anchor}${quote}`;
+    }
 
     const [, slug, anchor = ''] = path;
     const resolved = slug

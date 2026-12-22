@@ -605,7 +605,7 @@
 /* The link pop-ups put the address box, our rows and the apply button in one
    line, which ran past the editor's edge and hid the apply button. Keep the
    address box and the button on the first line and put each of our rows
-   (checkbox, issue picker, upload) on its own full-width line under them.
+   (checkbox, page picker, upload) on its own full-width line under them.
    Matched through the checkbox row, so it applies wherever the pop-up is
    placed in the page. */
 :global([data-re-link-selector-form]):has(> .relativeLinkRow),
@@ -645,7 +645,7 @@
   white-space: nowrap;
 }
 
-/* "Link to an issue" picker row, under the relative-link checkbox */
+/* "Link to a page" picker row, under the relative-link checkbox */
 .issueLinkRow {
   padding: 2px 0;
 }
@@ -664,7 +664,7 @@
   text-overflow: ellipsis;
 }
 
-/* "Upload image" in the link pop-ups: looks like the issue picker beside it */
+/* "Upload image" in the link pop-ups: looks like the page picker beside it */
 .imageLinkButton {
   composes: issueLinkSelect;
   text-align: left;

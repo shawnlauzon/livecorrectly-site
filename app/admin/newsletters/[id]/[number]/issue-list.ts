@@ -1,5 +1,9 @@
 import { getAdminPassword } from '@/lib/admin-client-auth';
-import { issueWebUrl } from '@/lib/newsletter/issue-link';
+import { issueWebUrl, leadMagnetWebUrl } from '@/lib/newsletter/issue-link';
+import { LIBRARY_URL_VAR } from '@/lib/newsletter/library-block';
+import { LOCAL_URL_VAR } from '@/lib/newsletter/local-link';
+import { YEAR_AHEAD_URL_VAR } from '@/lib/newsletter/year-ahead-link';
+import type { PlaceableLeadMagnet } from './lead-magnet-list';
 
 /** A newsletter issue as the editor's pickers list it (GET /api/admin/newsletters/issues). */
 export interface EditorIssue {
@@ -46,11 +50,52 @@ export function fetchNewsletterIssues(): Promise<EditorIssue[]> {
   return issueFetchPromise;
 }
 
-/** One choice in the link box's "Link to an issue" picker. */
+/** One choice in the link box's "Link to a page" picker. */
 export interface IssueLinkOption {
   label: string;
-  /** The issue's plain web address; replaceIssueLinks() upgrades it at send time */
+  /** The page's plain web address or link variable; each becomes the reader's own at send time */
   url: string;
+  /** A path on the reader's design page ("Relative to chart page") */
+  relative?: boolean;
+}
+
+/** A group of choices in the picker. */
+export interface PageLinkGroup {
+  label: string;
+  options: IssueLinkOption[];
+}
+
+/**
+ * The site's own pages a link can go to, each the reader's own in email:
+ * their design (a relative link), and the pages behind the link variables
+ * (replaceLibraryUrl(), replaceLocalUrl(), replaceYearAheadUrl()).
+ */
+export const SITE_PAGE_OPTIONS: IssueLinkOption[] = [
+  { label: 'Their design', url: '/', relative: true },
+  { label: 'Newsletter library', url: `{{${LIBRARY_URL_VAR}}}` },
+  { label: 'Are you in Austin?', url: `{{${LOCAL_URL_VAR}}}` },
+  { label: 'Your year ahead', url: `{{${YEAR_AHEAD_URL_VAR}}}` },
+];
+
+/**
+ * Everything the picker offers: the site's pages, the lead magnets (their
+ * plain address; replaceIssueLinks() makes it the reader's own in email) and
+ * the issues on the web. An empty group is left out.
+ */
+export function pageLinkGroups(
+  issues: EditorIssue[],
+  leadMagnets: PlaceableLeadMagnet[],
+  currentNumber: number,
+): PageLinkGroup[] {
+  const groups: PageLinkGroup[] = [
+    { label: 'Pages', options: SITE_PAGE_OPTIONS },
+    {
+      label: 'Lead magnets',
+      options: leadMagnets.map((lm) => ({ label: lm.title, url: leadMagnetWebUrl(lm.slug) })),
+    },
+    { label: 'Issues', options: issueLinkOptions(issues, currentNumber) },
+  ];
+  return groups.filter((group) => group.options.length > 0);
 }
 
 /**

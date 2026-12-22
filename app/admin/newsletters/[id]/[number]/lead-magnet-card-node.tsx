@@ -5,43 +5,10 @@ import { EmailNode } from '@react-email/editor/core';
 import { ReactNodeViewRenderer, NodeViewWrapper, type ReactNodeViewProps } from '@tiptap/react';
 import type { SlashCommandItem } from '@react-email/editor/ui';
 import { leadMagnetCardImagePath, leadMagnetCardToken } from '@/lib/newsletter/lead-magnet-card';
-import { getAdminPassword } from '@/lib/admin-client-auth';
+import { fetchPlaceableLeadMagnets, type PlaceableLeadMagnet } from './lead-magnet-list';
 import { CONTENT_BLOCKS_CATEGORY } from './content-block-trigger';
 
 export const LEAD_MAGNET_CARD = 'Lead magnet';
-
-/** A lead magnet the block can show: only one with an address has a page to link to. */
-export interface PlaceableLeadMagnet {
-  slug: string;
-  title: string;
-}
-
-let leadMagnetsRequest: Promise<PlaceableLeadMagnet[]> | null = null;
-
-/** The lead magnets with an address, loaded once per editor session. */
-export function fetchPlaceableLeadMagnets(): Promise<PlaceableLeadMagnet[]> {
-  if (!leadMagnetsRequest) {
-    const pwd = getAdminPassword();
-    leadMagnetsRequest = fetch('/api/admin/lead-magnets', {
-      headers: pwd ? { Authorization: `Bearer ${pwd}` } : {},
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then((data: { leadMagnets: { slug: string | null; title: string }[] }) =>
-        data.leadMagnets
-          .filter((lm): lm is PlaceableLeadMagnet => Boolean(lm.slug))
-          .map(({ slug, title }) => ({ slug, title })),
-      )
-      .catch((err) => {
-        // Let the next block that opens try again
-        leadMagnetsRequest = null;
-        throw err;
-      });
-  }
-  return leadMagnetsRequest;
-}
 
 const BORDER = '#C9C2B4';
 const LABEL = '#45585B';
