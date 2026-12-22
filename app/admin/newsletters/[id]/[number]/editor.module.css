@@ -602,6 +602,25 @@
      (injectEmailChrome), so the preview shows exactly what's sent. */
 }
 
+/* The link pop-ups put the address box, our rows and the apply button in one
+   line, which ran past the editor's edge and hid the apply button. Keep the
+   address box and the button on the first line and put each of our rows
+   (checkbox, issue picker, upload) on its own full-width line under them.
+   Matched through the checkbox row, so it applies wherever the pop-up is
+   placed in the page. */
+:global([data-re-link-selector-form]):has(> .relativeLinkRow),
+:global([data-re-link-bm-form]):has(> .relativeLinkRow) {
+  flex-wrap: wrap;
+  width: 18rem;
+  min-width: 0;
+}
+
+.relativeLinkRow,
+.issueLinkRow {
+  order: 1;
+  flex-basis: 100%;
+}
+
 /* Relative-link checkbox row inside custom link bubble */
 .relativeLinkRow {
   display: flex;
