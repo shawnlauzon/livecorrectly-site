@@ -15,8 +15,11 @@ import { EMAIL_COLORS } from '../email/colors';
  * the content width; the image scales down (width:100%) in narrower viewports.
  * Intrinsic size is 1200x400 (2x for Retina), displayed at 600x200.
  */
-export function logoFragment(appUrl: string): string {
-  return `<table align="center" width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="max-width:600px;margin:0 auto;"><tr><td style="padding:0 0 24px;"><img src="${appUrl}/newsletter/permission-slip.png" alt="Permission Slip" width="600" height="200" style="display:block;width:100%;max-width:600px;height:auto;margin:0 auto;outline:none;border:none;text-decoration:none;" /></td></tr></table>`;
+export function logoFragment(appUrl: string, { beforeNote = false }: { beforeNote?: boolean } = {}): string {
+  // A note right under the logo sits close to it: the image's own white
+  // band below the wordmark is gap enough
+  const paddingBottom = beforeNote ? 0 : 24;
+  return `<table align="center" width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="max-width:600px;margin:0 auto;"><tr><td style="padding:0 0 ${paddingBottom}px;"><img src="${appUrl}/newsletter/permission-slip.png" alt="Permission Slip" width="600" height="200" style="display:block;width:100%;max-width:600px;height:auto;margin:0 auto;outline:none;border:none;text-decoration:none;" /></td></tr></table>`;
 }
 
 /** Escape text for safe inclusion in HTML content and attributes. */

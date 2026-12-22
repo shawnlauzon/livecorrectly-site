@@ -168,8 +168,9 @@ export function injectEmailChrome(
   const appUrl = options.appUrl ?? process.env.APP_URL ?? 'https://www.livecorrectly.com';
 
   // Build fragment strings (prefix is finished below, once the body is known)
-  const masthead = options.masthead === false ? '' : logoFragment(appUrl);
-  const prefixParts = [masthead, noteFragment(options.note ?? '')];
+  const note = noteFragment(options.note ?? '');
+  const masthead = options.masthead === false ? '' : logoFragment(appUrl, { beforeNote: Boolean(note) });
+  const prefixParts = [masthead, note];
   const signature = signatureFragment(appUrl);
   const ps = postscriptFragments(options.postscripts);
   const footer = footerFragment(options.unsubscribeUrl);

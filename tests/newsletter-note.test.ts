@@ -39,6 +39,16 @@ describe('preheaderFragment', () => {
 });
 
 describe('injectEmailChrome', () => {
+  it('sits the note close under the logo, and keeps the logo’s usual gap without one', () => {
+    const logoCell = (note: string) => {
+      const html = injectEmailChrome(DOC, { appUrl: 'https://example.com', unsubscribeUrl: '#', postscripts: [], note });
+      return /<td style="padding:0 0 (\d+)px;"><img src="https:\/\/example\.com\/newsletter\/permission-slip\.png"/.exec(html)?.[1];
+    };
+    expect(logoCell('NOTE TEXT')).toBe('0');
+    expect(logoCell('')).toBe('24');
+    expect(logoCell('   ')).toBe('24');
+  });
+
   it('places the preheader right after <body> and the note after the logo, before the body content', () => {
     const html = injectEmailChrome(DOC, {
       appUrl: 'https://example.com',
