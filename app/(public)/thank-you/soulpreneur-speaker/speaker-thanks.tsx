@@ -1,15 +1,15 @@
 'use client';
 
 import Image from 'next/image';
-import { League_Gothic } from 'next/font/google';
+import localFont from 'next/font/local';
 import { track } from '@/lib/analytics';
 import Link from 'next/link';
 import { SOULPRENEUR_SPEAKER_PAGE } from '@/lib/linked-page';
 import { GUEST_HOST_PROMO_CODE, findOffer, guestHostBuyUrl } from '@/lib/offers';
 import styles from './page.module.css';
 
-/** The tall condensed headline face of the Austin Soulpreneurs banner. */
-const leagueGothic = League_Gothic({ subsets: ['latin'] });
+/** The tall condensed headline face of the Austin Soulpreneurs banner (self-hosted, like the site's fonts in app/layout.tsx). */
+const leagueGothic = localFont({ src: '../../../../assets/fonts/LeagueGothic-latin.woff2' });
 
 /**
  * Thank-you for an Austin Soulpreneurs guest host: a Guided (Level 1) session

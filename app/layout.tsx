@@ -1,29 +1,36 @@
 import type { Metadata } from "next";
-import { Fraunces, Karla, Source_Sans_3 } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { PRODUCTION_URL } from "@/lib/site-url";
 import { SITE_DESCRIPTION } from "@/lib/home-heading";
 
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  weight: ["300", "400", "600"],
-  style: ["normal", "italic"],
+// Self-hosted (assets/fonts: Google Fonts' latin files, each a variable font
+// covering every weight used): next/font/google downloads them during the
+// build, and a failed download fails the whole Vercel build.
+const fraunces = localFont({
+  src: [
+    { path: "../assets/fonts/Fraunces-latin.woff2", weight: "300 600", style: "normal" },
+    { path: "../assets/fonts/Fraunces-Italic-latin.woff2", weight: "300 600", style: "italic" },
+  ],
   variable: "--font-display",
   display: "swap",
+  adjustFontFallback: "Times New Roman",
 });
 
-const karla = Karla({
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
-  style: ["normal", "italic"],
+const karla = localFont({
+  src: [
+    { path: "../assets/fonts/Karla-latin.woff2", weight: "300 600", style: "normal" },
+    { path: "../assets/fonts/Karla-Italic-latin.woff2", weight: "300 600", style: "italic" },
+  ],
   variable: "--font-body",
   display: "swap",
 });
 
-const sourceSans = Source_Sans_3({
-  subsets: ["latin"],
-  weight: ["400", "600"],
-  style: ["normal", "italic"],
+const sourceSans = localFont({
+  src: [
+    { path: "../assets/fonts/SourceSans3-latin.woff2", weight: "400 600", style: "normal" },
+    { path: "../assets/fonts/SourceSans3-Italic-latin.woff2", weight: "400 600", style: "italic" },
+  ],
   variable: "--font-narrative",
   display: "swap",
 });

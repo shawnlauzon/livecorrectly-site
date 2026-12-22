@@ -2,10 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { existsSync } from 'node:fs';
 
 // next/font only works inside Next's compiler; the layout only needs a class name from it.
-vi.mock('next/font/google', () => {
-  const font = () => ({ variable: 'font' });
-  return { Fraunces: font, Karla: font, Source_Sans_3: font };
-});
+vi.mock('next/font/local', () => ({ default: () => ({ variable: 'font' }) }));
 import { OG_SIZE, renderOgImage } from '@/lib/og-image';
 import { HOME_HEADING, HOME_PREVIEW_TITLE, SITE_DESCRIPTION } from '@/lib/home-heading';
 import { LANDING_PREVIEW_TITLE } from '@/lib/landing/content';

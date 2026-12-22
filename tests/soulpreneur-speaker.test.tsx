@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import fakeResponse from '@/public/fake-mmi-response.json';
 
 vi.mock('@/lib/analytics', () => ({ track: vi.fn() }));
-vi.mock('next/font/google', () => ({ League_Gothic: () => ({ className: 'league-gothic' }) }));
+vi.mock('next/font/local', () => ({ default: () => ({ className: 'league-gothic' }) }));
 vi.mock('@/components/site-nav', () => ({ default: () => null }));
 vi.mock('@/components/site-footer', () => ({ default: () => null }));
 vi.mock('@/components/remember-subscriber', () => ({ default: ({ id }: { id: string }) => <i data-remember={id} /> }));
