@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { LANDING, howItWorks, landingMetadata } from '@/lib/landing/content';
+import { LANDING, LANDING_PREVIEW_TITLE, howItWorks, landingMetadata } from '@/lib/landing/content';
 
 const FORBIDDEN = /human design|reading|chart|profile/i;
 
@@ -13,12 +13,13 @@ describe('landing content', () => {
       }
     });
 
-    it(`${page}: metadata uses the heading and opening`, () => {
+    it(`${page}: metadata uses the heading and opening; the link preview's title is the free guide's`, () => {
       const m = landingMetadata(page);
       expect(m.title).toBe(`${LANDING[page].heading} — Live Correctly`);
       expect(m.description).toBe(LANDING[page].opening);
-      expect(m.openGraph).toMatchObject({ title: LANDING[page].heading, description: LANDING[page].opening });
-      expect(m.twitter).toMatchObject({ title: LANDING[page].heading, description: LANDING[page].opening });
+      // The preview image shows the home heading, so the title under it says something else
+      expect(m.openGraph).toMatchObject({ title: LANDING_PREVIEW_TITLE, description: LANDING[page].opening });
+      expect(m.twitter).toMatchObject({ title: LANDING_PREVIEW_TITLE, description: LANDING[page].opening });
     });
   }
 

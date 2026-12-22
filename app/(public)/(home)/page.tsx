@@ -11,6 +11,14 @@ import ClosingCta from "@/components/closing-cta";
 import SiteFooter from "@/components/site-footer";
 import SectionTracker from "@/components/section-tracker";
 import { getRememberedSubscriberId } from "@/lib/subscriber-cookie-server";
+import type { Metadata } from "next";
+import { HOME_PREVIEW_TITLE, SITE_DESCRIPTION } from "@/lib/home-heading";
+
+// The link preview's image shows the heading, so its title says something else
+export const metadata: Metadata = {
+  openGraph: { title: HOME_PREVIEW_TITLE, description: SITE_DESCRIPTION },
+  twitter: { card: "summary_large_image", title: HOME_PREVIEW_TITLE, description: SITE_DESCRIPTION },
+};
 
 export default async function Home() {
   const subscriberId = await getRememberedSubscriberId();

@@ -96,12 +96,15 @@ export const FAQS: { q: string; a: string }[] = [
   },
 ];
 
+/** The landing pages' link-preview title, printed under the shared image (which shows the home heading). */
+export const LANDING_PREVIEW_TITLE = 'Get your free guide to discover the advice that works for you.';
+
 export function landingMetadata(page: LandingPage): Metadata {
   const { heading, opening } = LANDING[page];
   return {
     title: `${heading} — Live Correctly`,
     description: opening,
-    openGraph: { title: heading, description: opening },
-    twitter: { card: 'summary_large_image', title: heading, description: opening },
+    openGraph: { title: LANDING_PREVIEW_TITLE, description: opening },
+    twitter: { card: 'summary_large_image', title: LANDING_PREVIEW_TITLE, description: opening },
   };
 }

@@ -7,8 +7,9 @@ vi.mock('next/font/google', () => {
   return { Fraunces: font, Karla: font, Source_Sans_3: font };
 });
 import { OG_SIZE, renderOgImage } from '@/lib/og-image';
-import { HOME_HEADING } from '@/lib/home-heading';
-import { LANDING } from '@/lib/landing/content';
+import { HOME_HEADING, HOME_PREVIEW_TITLE, SITE_DESCRIPTION } from '@/lib/home-heading';
+import { LANDING_PREVIEW_TITLE } from '@/lib/landing/content';
+import { metadata as homeMetadata } from '@/app/(public)/(home)/page';
 import { PRODUCTION_URL } from '@/lib/site-url';
 import { metadata } from '@/app/layout';
 import * as home from '@/app/(public)/(home)/opengraph-image';
@@ -29,26 +30,39 @@ describe('link previews', () => {
   });
 
   const cases = [
-    ['home', home, homeTwitter, `${HOME_HEADING.first} ${HOME_HEADING.turn}`],
-    ['work', work, workTwitter, LANDING.work.heading],
-    ['design', design, designTwitter, LANDING.design.heading],
+    ['home', home, homeTwitter],
+    ['work', work, workTwitter],
+    ['design', design, designTwitter],
   ] as const;
 
-  for (const [name, og, tw, heading] of cases) {
-    it(`${name}: image carries its heading at the right size`, () => {
+  for (const [name, og, tw] of cases) {
+    it(`${name}: shares the home image (heading beside the hero photo) at the right size`, () => {
       for (const mod of [og, tw]) {
         expect(mod.size).toEqual(OG_SIZE);
         expect(mod.contentType).toBe('image/png');
-        expect(mod.alt).toBe(heading);
+        expect(mod.alt).toBe(`${HOME_HEADING.first} ${HOME_HEADING.turn}`);
       }
     });
   }
+
+  it('titles each preview with words other than the image’s', () => {
+    const imageWords = `${HOME_HEADING.first} ${HOME_HEADING.turn}`;
+    expect(homeMetadata.openGraph).toMatchObject({ title: HOME_PREVIEW_TITLE, description: SITE_DESCRIPTION });
+    expect(homeMetadata.twitter).toMatchObject({ title: HOME_PREVIEW_TITLE, description: SITE_DESCRIPTION });
+    expect(HOME_PREVIEW_TITLE).not.toBe(imageWords);
+    expect(LANDING_PREVIEW_TITLE).not.toBe(imageWords);
+  });
 
   it('keeps the home image to the home page, so other pages don’t inherit it', () => {
     // An image file in app/(public)/ would apply to every public page (newsletter issues, /privacy…)
     for (const f of ['opengraph-image.tsx', 'twitter-image.tsx']) {
       expect(existsSync(`app/(public)/${f}`)).toBe(false);
     }
+  });
+
+  it('renders the shared image as a PNG', async () => {
+    const res = await home.default();
+    expect(res.headers.get('content-type')).toBe('image/png');
   });
 
   it('renders a PNG', async () => {

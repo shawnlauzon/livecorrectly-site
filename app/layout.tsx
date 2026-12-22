@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Fraunces, Karla, Source_Sans_3 } from "next/font/google";
 import "./globals.css";
 import { PRODUCTION_URL } from "@/lib/site-url";
+import { SITE_DESCRIPTION } from "@/lib/home-heading";
 
 const fraunces = Fraunces({
   subsets: ["latin"],
@@ -31,18 +32,15 @@ export const metadata: Metadata = {
   // Makes link-preview image addresses absolute, which LinkedIn and others need
   metadataBase: new URL(PRODUCTION_URL),
   title: "Live Correctly — Human Design",
-  description:
-    "Advice built for someone else's wiring won't hold. Human Design shows you how yours actually works.",
+  description: SITE_DESCRIPTION,
   openGraph: {
     title: "You've tried it their way. Now do it yours",
-    description:
-      "Advice built for someone else's wiring won't hold. Human Design shows you how yours actually works.",
+    description: SITE_DESCRIPTION,
   },
   twitter: {
     card: "summary_large_image",
     title: "Live Correctly — Human Design",
-    description:
-      "Advice built for someone else's wiring won't hold. Human Design shows you how yours actually works.",
+    description: SITE_DESCRIPTION,
   },
   verification: {
     google: process.env.GOOGLE_SITE_VERIFICATION,

@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { ImageResponse } from 'next/og';
+import { HOME_HEADING } from './home-heading';
 
 /** LinkedIn's recommended link-preview size. */
 export const OG_SIZE = { width: 1200, height: 627 };
@@ -31,6 +32,19 @@ export function headingFontSize(
   const fit = Math.sqrt((0.8 * width * height) / (0.5 * 1.08 * ems));
   return Math.max(28, Math.min(max, Math.floor(fit)));
 }
+
+/**
+ * The link-preview image the home page, /work and /design share: the home
+ * heading beside the hero photo. The photo is read from disk as a data URI
+ * (the image renderer can't load a site path).
+ */
+export async function renderSiteOgImage(): Promise<ImageResponse> {
+  const photo = await readFile(path.join(process.cwd(), 'public/hero-photo.jpg'));
+  return renderOgImage(SITE_OG_ALT, { photo: `data:image/jpeg;base64,${photo.toString('base64')}` });
+}
+
+/** The shared image's words, also its alt text. */
+export const SITE_OG_ALT = `${HOME_HEADING.first} ${HOME_HEADING.turn}`;
 
 /**
  * A link-preview image: the page's heading in Fraunces, with the wordmark.
