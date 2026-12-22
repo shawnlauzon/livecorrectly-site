@@ -81,7 +81,7 @@ export function signatureFragment(appUrl: string): string {
 /**
  * Generate postscript prefix: P.S., P.P.S., P.P.P.S., etc.
  */
-function getPostscriptPrefix(index: number): string {
+export function getPostscriptPrefix(index: number): string {
   if (index === 0) return 'P.S.';
   return 'P.' + 'P.'.repeat(index) + 'S.';
 }

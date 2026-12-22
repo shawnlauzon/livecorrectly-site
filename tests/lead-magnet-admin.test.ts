@@ -310,3 +310,39 @@ describe('POST /api/admin/newsletters/preview for a lead magnet', () => {
     expect(res.status).toBe(404);
   });
 });
+
+describe('POST /api/admin/newsletters/preview with no reader (web version)', () => {
+  it('renders the body and P.S.s as an unknown visitor sees them, with no subscriber', async () => {
+    vi.mocked(getDbNewsletterIssueFull).mockResolvedValue(issue({ number: 11, leadMagnet: false, slug: 'eleven' }));
+    vi.mocked(getSubscriberById).mockClear();
+
+    const res = await PREVIEW(request('POST', '/api/admin/newsletters/preview', {
+      html: '<p>{% if personalized == "yes" %}Yours{% else %}Example{% endif %} for {{ career_type }}</p>',
+      noReader: true,
+      newsletterNumber: 11,
+      postscripts: ['<p>{% if personalized == "no" %}Sign up{% endif %}</p>', ''],
+      slug: 'eleven',
+    }));
+
+    expect(res.status).toBe(200);
+    const { html, ps, noteDate } = await res.json();
+    expect(html).toContain('Example');
+    expect(html).not.toContain('Yours');
+    expect(html).toContain('sample-value'); // the sample chart's values, marked as on the page
+    expect(html.toLowerCase()).not.toContain('unsubscribe');
+    expect(ps).toHaveLength(1);
+    expect(ps[0]).toContain('Sign up');
+    expect(noteDate).toBeNull();
+    expect(getSubscriberById).not.toHaveBeenCalled();
+  });
+
+  it('is 404 for a lead magnet (its no-reader view is the landing page)', async () => {
+    vi.mocked(getDbNewsletterIssueFull).mockResolvedValue(issue({}));
+    const res = await PREVIEW(request('POST', '/api/admin/newsletters/preview', {
+      html: '<p>x</p>',
+      noReader: true,
+      newsletterNumber: NUM,
+    }));
+    expect(res.status).toBe(404);
+  });
+});

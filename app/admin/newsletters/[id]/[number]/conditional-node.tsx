@@ -30,10 +30,12 @@ import {
   NEWSLETTER_ENGAGEMENT_PROPERTIES,
   NEWSLETTER_FIELDS,
   MODE_VALUES,
+  PERSONALIZED_VALUES,
   parseCondition,
   composeCondition,
   composeNewsletterCondition,
   composeModeCondition,
+  composePersonalizedCondition,
   LIST_FIELDS,
   DURATION_OPERATORS,
   DURATION_UNITS,
@@ -332,15 +334,17 @@ function EngagementConditionSelectors({
   );
 }
 
-/** Rendering-mode condition selectors: == / != + web / email. */
-function ModeConditionSelectors({
+/** A Newsletter field with fixed values (Mode: web / email; Personalized: yes / no): == / != + value. */
+function FixedValueConditionSelectors({
   op,
   value,
+  values,
   colors,
   onUpdate,
 }: {
   op: string;
   value: string;
+  values: readonly string[];
   colors: { border: string };
   onUpdate: (op: string, value: string) => void;
 }) {
@@ -363,7 +367,7 @@ function ModeConditionSelectors({
         onMouseDown={(e) => e.stopPropagation()}
         style={selectStyle(colors.border)}
       >
-        {MODE_VALUES.map((v) => (
+        {values.map((v) => (
           <option key={v} value={v}>{v}</option>
         ))}
       </select>
@@ -392,8 +396,8 @@ function ConditionRow({
   onChange: (condition: string) => void;
 }) {
   const parsed = parseCondition(condition);
-  const conditionType = parsed?.type === 'newsletter' || parsed?.type === 'mode' ? 'newsletter' : 'chart';
-  const newsletterField = parsed?.type === 'mode' ? 'mode' : 'issue';
+  const conditionType = parsed && parsed.type !== 'chart' ? 'newsletter' : 'chart';
+  const newsletterField = parsed?.type === 'mode' || parsed?.type === 'personalized' ? parsed.type : 'issue';
 
   const chartField = parsed?.type === 'chart' ? parsed.field : CONDITION_FIELDS[0].key;
   const chartOp = parsed?.type === 'chart' ? parsed.op : '==';
@@ -403,6 +407,8 @@ function ConditionRow({
   const nlNegated = parsed?.type === 'newsletter' ? parsed.negated : false;
   const modeOp = parsed?.type === 'mode' ? parsed.op : '==';
   const modeValue = parsed?.type === 'mode' ? parsed.value : MODE_VALUES[0];
+  const personalizedOp = parsed?.type === 'personalized' ? parsed.op : '==';
+  const personalizedValue = parsed?.type === 'personalized' ? parsed.value : PERSONALIZED_VALUES[0];
 
   return (
     <>
@@ -436,12 +442,13 @@ function ConditionRow({
         />
       ) : (
         <>
-          {/* Newsletter field: issue engagement or rendering mode */}
+          {/* Newsletter field: issue engagement, rendering mode or personalized */}
           <select
             value={newsletterField}
-            onChange={(e) => onChange(e.target.value === 'mode'
-              ? composeModeCondition('==', MODE_VALUES[0])
-              : composeNewsletterCondition(0, NEWSLETTER_ENGAGEMENT_PROPERTIES[0], false))}
+            onChange={(e) => onChange(
+              e.target.value === 'mode' ? composeModeCondition('==', MODE_VALUES[0])
+                : e.target.value === 'personalized' ? composePersonalizedCondition('==', PERSONALIZED_VALUES[0])
+                  : composeNewsletterCondition(0, NEWSLETTER_ENGAGEMENT_PROPERTIES[0], false))}
             onMouseDown={(e) => e.stopPropagation()}
             style={selectStyle(colors.border)}
           >
@@ -451,11 +458,20 @@ function ConditionRow({
           </select>
 
           {newsletterField === 'mode' ? (
-            <ModeConditionSelectors
+            <FixedValueConditionSelectors
               op={modeOp}
               value={modeValue}
+              values={MODE_VALUES}
               colors={colors}
               onUpdate={(o, v) => onChange(composeModeCondition(o, v))}
+            />
+          ) : newsletterField === 'personalized' ? (
+            <FixedValueConditionSelectors
+              op={personalizedOp}
+              value={personalizedValue}
+              values={PERSONALIZED_VALUES}
+              colors={colors}
+              onUpdate={(o, v) => onChange(composePersonalizedCondition(o, v))}
             />
           ) : (
             <EngagementConditionSelectors
@@ -736,6 +752,10 @@ function ConditionalBlockView({ node, editor, deleteNode, getPos }: ReactNodeVie
         const currentIdx = MODE_VALUES.indexOf(parsed.value as typeof MODE_VALUES[number]);
         const nextIdx = currentIdx === -1 ? 0 : (currentIdx + 1) % MODE_VALUES.length;
         condition = composeModeCondition(parsed.op, MODE_VALUES[nextIdx]);
+      } else if (parsed?.type === 'personalized') {
+        // Same operator, the other answer
+        const currentIdx = PERSONALIZED_VALUES.indexOf(parsed.value as typeof PERSONALIZED_VALUES[number]);
+        condition = composePersonalizedCondition(parsed.op, PERSONALIZED_VALUES[(currentIdx + 1) % PERSONALIZED_VALUES.length]);
       } else if (parsed?.type === 'chart') {
         const fieldDef = FIELD_BY_KEY.get(parsed.field);
         if (fieldDef?.values && fieldDef.values.length > 0) {

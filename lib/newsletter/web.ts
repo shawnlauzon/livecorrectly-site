@@ -102,6 +102,18 @@ export function joinAdjacentLists(html: string): string {
   return html.replace(LIST_SEAM_RE, '');
 }
 
+/** An issue's postscripts as its web page shows them to `reader` (see renderIssueBodyForWeb()). */
+export async function renderPostscriptsForWeb(
+  raw: RawNewsletterIssue,
+  reader: WebReader,
+  options: { useSampleChart?: boolean; engagement?: EngagementData | null } = {},
+): Promise<string[]> {
+  const engagement = options.engagement !== undefined ? options.engagement : await loadEngagement(reader);
+  return Promise.all(raw.rawPs.map(ps =>
+    resolveNewsletterHtml(ps, resolveOptions(raw, reader, options.useSampleChart ?? false, engagement)),
+  ));
+}
+
 /** Opened/sent data for engagement conditionals; null without a subscriber. */
 async function loadEngagement(reader: WebReader): Promise<EngagementData | null> {
   if (!reader.subscriberId) return null;
@@ -161,9 +173,7 @@ async function renderForWeb(
     publishedAt,
     published,
     bodyHtml: await renderIssueBodyForWeb(raw, reader, { useSampleChart, engagement }),
-    ps: await Promise.all(raw.rawPs.map(ps =>
-      resolveNewsletterHtml(ps, resolveOptions(raw, reader, useSampleChart, engagement)),
-    )),
+    ps: await renderPostscriptsForWeb(raw, reader, { useSampleChart, engagement }),
     usesSampleChart: useSampleChart,
   };
 }

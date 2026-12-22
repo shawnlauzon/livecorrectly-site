@@ -13,6 +13,7 @@ import NewsletterTracker from './NewsletterTracker';
 import PersonalizationCallout from './PersonalizationCallout';
 import SampleValueTooltip from './SampleValueTooltip';
 import { SAMPLE_CHART } from '@/lib/newsletter/sample-chart';
+import { getPostscriptPrefix } from '@/lib/newsletter/chrome-fragments';
 import AdminEditLink from '../AdminEditLink';
 import RememberSubscriber from '@/components/remember-subscriber';
 import { isSubscriberId } from '@/lib/subscriber-cookie';
@@ -71,11 +72,6 @@ function formatDate(iso: string): string {
     month: 'long',
     day: 'numeric',
   });
-}
-
-function getPostscriptPrefix(index: number): string {
-  if (index === 0) return 'P.S.';
-  return 'P.' + 'P.'.repeat(index) + 'S.';
 }
 
 export default async function NewsletterIssuePage({

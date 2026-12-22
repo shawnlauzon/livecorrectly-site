@@ -514,6 +514,9 @@ function formatNoteDate(sendDate: string): string {
   return new Date(year, month - 1, day).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
+/** The Preview menu's choice for the web version a visitor the site doesn't know sees (issues only). */
+const NO_READER = 'no-reader';
+
 function PreviewPane({
   scrollRef,
   editorRef,
@@ -540,6 +543,8 @@ function PreviewPane({
   const [subscribers, setSubscribers] = useState<Subscriber[]>([]);
   const [selectedId, setSelectedId] = useState<string>('');
   const [previewHtml, setPreviewHtml] = useState<string>('');
+  // The web version's P.S.s (NO_READER), laid out as the issue page does
+  const [previewPs, setPreviewPs] = useState<string[] | null>(null);
   const [chartOpen, setChartOpen] = useState(false);
   const closeChart = useCallback(() => setChartOpen(false), []);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -577,8 +582,9 @@ function PreviewPane({
   useEffect(() => {
     if (!selectedId || !editorRef.current) return;
 
+    const noReader = selectedId === NO_READER && !leadMagnet;
     const subscriber = subscribers.find(s => s.id === selectedId);
-    if (!subscriber) return;
+    if (!subscriber && !noReader) return;
 
     let cancelled = false;
     const timer = setTimeout(async () => {
@@ -595,13 +601,16 @@ function PreviewPane({
             'Content-Type': 'application/json',
             ...(pwd ? { Authorization: `Bearer ${pwd}` } : {}),
           },
-          body: JSON.stringify({ html, subscriberId: subscriber.id, newsletterNumber: num, postscripts, slug, oneOff, leadMagnet }),
+          body: JSON.stringify(noReader
+            ? { html, noReader: true, newsletterNumber: num, postscripts, slug }
+            : { html, subscriberId: subscriber!.id, newsletterNumber: num, postscripts, slug, oneOff, leadMagnet }),
         });
         if (cancelled) return;
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         if (!cancelled) {
           setPreviewHtml(data.html);
+          setPreviewPs(noReader ? data.ps ?? [] : null);
           setNoteDate(data.noteDate ?? null);
         }
       } catch (err) {
@@ -648,6 +657,9 @@ function PreviewPane({
             {subscribers.length === 0 && (
               <option value="">Loading subscribers...</option>
             )}
+            {!leadMagnet && subscribers.length > 0 && (
+              <option value={NO_READER}>No reader (web version)</option>
+            )}
             {subscribers.map(s => (
               <option key={s.id} value={s.id}>
                 {subscriberLabel(s)}
@@ -680,7 +692,7 @@ function PreviewPane({
           // Lightbox links open as on the web issue page, instead of the
           // image replacing the editor (and its unsaved changes)
           <LightboxLinks imageHosts={browserImageHosts(window.location.origin)}>
-            <PreviewBody html={previewHtml} leadMagnet={leadMagnet} />
+            <PreviewBody html={previewHtml} leadMagnet={leadMagnet} webPs={previewPs} />
           </LightboxLinks>
         )}
       </div>

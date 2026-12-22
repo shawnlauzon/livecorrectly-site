@@ -8,6 +8,8 @@
  *                 defined_functions contains "Willpower"  (list fields, see LIST_FIELDS)
  * - engagement:   newsletter_7.opened  /  newsletter_7.opened == false
  * - mode:         mode == "web"  (web vs email rendering context)
+ * - personalized: personalized == "yes"  (written for a known reader: every
+ *                 email; on the web, only when the site knows the reader)
  */
 
 import { bridgeShadowVariants } from '@/lib/hd-chart/constants';
@@ -146,10 +148,18 @@ export type NewsletterEngagementProperty = typeof NEWSLETTER_ENGAGEMENT_PROPERTI
 export const NEWSLETTER_FIELDS = [
   { key: 'issue', label: 'Issue' },
   { key: 'mode', label: 'Mode' },
+  { key: 'personalized', label: 'Personalized' },
 ] as const;
 
 /** Rendering contexts for the `mode` condition. */
 export const MODE_VALUES = ['web', 'email'] as const;
+
+/**
+ * Values of `personalized` (buildLiquidContext(), resolveLiquid()): "yes" for
+ * a known reader (every email; the web when the site knows who's reading),
+ * "no" for the example version the web shows everyone else.
+ */
+export const PERSONALIZED_VALUES = ['yes', 'no'] as const;
 
 /** Parsed newsletter condition: newsletter_7.opened or newsletter_7.opened == false */
 export interface ParsedNewsletterCondition {
@@ -174,7 +184,18 @@ export interface ParsedModeCondition {
   value: string;
 }
 
-export type ParsedCondition = ParsedChartCondition | ParsedNewsletterCondition | ParsedModeCondition;
+/** Parsed personalized condition: personalized == "yes" */
+export interface ParsedPersonalizedCondition {
+  type: 'personalized';
+  op: string;
+  value: string;
+}
+
+export type ParsedCondition =
+  | ParsedChartCondition
+  | ParsedNewsletterCondition
+  | ParsedModeCondition
+  | ParsedPersonalizedCondition;
 
 /**
  * Parse a Liquid condition string into structured parts.
@@ -198,6 +219,12 @@ export function parseCondition(condition: string): ParsedCondition | null {
   const modeMatch = condition.match(/^mode\s*(==|!=)\s*"([^"]*)"$/);
   if (modeMatch) {
     return { type: 'mode', op: modeMatch[1], value: modeMatch[2] };
+  }
+
+  // Personalized: `personalized == "yes"` / `personalized != "no"`
+  const personalizedMatch = condition.match(/^personalized\s*(==|!=)\s*"([^"]*)"$/);
+  if (personalizedMatch) {
+    return { type: 'personalized', op: personalizedMatch[1], value: personalizedMatch[2] };
   }
 
   // Duration: `nearest_milestone_months < 6` → time_to_nearest_milestone < "6 months"
@@ -275,6 +302,11 @@ export function composeNewsletterCondition(num: number, property: string, negate
 /** Compose a rendering-mode condition: mode == "web" */
 export function composeModeCondition(op: string, value: string): string {
   return `mode ${op} "${value}"`;
+}
+
+/** Compose a personalized condition: personalized == "yes" */
+export function composePersonalizedCondition(op: string, value: string): string {
+  return `personalized ${op} "${value}"`;
 }
 
 // ---------------------------------------------------------------------------

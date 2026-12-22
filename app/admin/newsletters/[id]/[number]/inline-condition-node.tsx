@@ -3,7 +3,7 @@
 import React from 'react';
 import { EmailNode } from '@react-email/editor/core';
 import { useCurrentEditor, useEditorState } from '@tiptap/react';
-import { parseCondition, parseConditionRows } from '@/lib/newsletter/condition-syntax';
+import { NEWSLETTER_FIELDS, parseCondition, parseConditionRows } from '@/lib/newsletter/condition-syntax';
 import { BRANCH_COLORS, CONDITION_FIELDS, ConditionRowsEditor } from './conditional-node';
 
 /**
@@ -39,6 +39,10 @@ function conditionText(condition: string): string {
 
 function rowText(condition: string): string {
   const parsed = parseCondition(condition);
+  if (parsed?.type === 'mode' || parsed?.type === 'personalized') {
+    const label = NEWSLETTER_FIELDS.find((f) => f.key === parsed.type)!.label;
+    return `${label} ${OP_WORDS[parsed.op] ?? parsed.op} ${parsed.value}`;
+  }
   if (parsed?.type !== 'chart') return condition;
   const { field, op, value } = parsed;
   const label = LABEL_BY_KEY.get(field) ?? field;

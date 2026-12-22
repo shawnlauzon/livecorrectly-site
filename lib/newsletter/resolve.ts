@@ -647,6 +647,8 @@ export function buildLiquidContext(
 ): Record<string, unknown> {
   const ctx: Record<string, unknown> = {
     mode,
+    // Written for a known reader; resolveLiquid() says "no" for the web's example version
+    personalized: 'yes',
     // Contact property names (snake_case) — canonical names for both nodes
     career_type: chart.careerDesign,
     type: chart.type,
@@ -833,6 +835,12 @@ export async function resolveLiquid(
   if (!options?.chart && options?.engagement) {
     Object.assign(ctx, buildEngagementContext(options.engagement));
   }
+
+  // Every email is written for its reader; the web only when it has the
+  // reader's own chart (not the sample chart the example version uses)
+  const personalized = (options?.mode ?? 'email') === 'email'
+    || (Boolean(options?.chart) && !options?.highlightChartValues);
+  ctx.personalized = personalized ? 'yes' : 'no';
 
   // Identity fields for Variable node output tags (e.g. {{ first_name | default: 'there' }})
   if (options?.firstName !== undefined) {
