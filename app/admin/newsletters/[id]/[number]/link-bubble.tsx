@@ -1,250 +1,101 @@
 'use client';
 
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { PluginKey } from '@tiptap/pm/state';
 import type { Editor } from '@tiptap/core';
 import { useCurrentEditor } from '@tiptap/react';
 import { BubbleMenu, bubbleMenuTriggers, useBubbleMenuContext } from '@react-email/editor/ui';
 import { ImageLinkUpload } from './image-link-upload';
-import styles from './editor.module.css';
 import { validateLinkHref } from './link-href';
 import { applyLinkToRange, applyLinkToSelection, captureLinkTarget, type LinkTarget } from './link-commands';
 import { toast } from 'sonner';
-import {
-  fetchNewsletterIssues,
-  getCachedNewsletterIssues,
-  pageLinkGroups,
-  type EditorIssue,
-  type IssueLinkOption,
-  type PageLinkGroup,
-} from './issue-list';
-import { fetchPlaceableLeadMagnets, type PlaceableLeadMagnet } from './lead-magnet-list';
+import type { IssueLinkOption } from './issue-list';
+import { LinkChoiceForm, PageLinkPicker, RelativeLinkRow, usePageLinkGroups } from './link-choice-form';
 
 const linkBubblePluginKey = new PluginKey('relativeLinkBubbleMenu');
 const textBubblePluginKey = new PluginKey('textBubbleMenu');
+const buttonBubblePluginKey = new PluginKey('buttonLinkBubbleMenu');
+const imageBubblePluginKey = new PluginKey('imageLinkBubbleMenu');
 
 /**
- * The pages a link can point at (see pageLinkGroups()); the issues and lead
- * magnets are loaded the first time a link box opens (`active`) and shared
- * with the editor's other pickers.
- */
-function usePageLinkGroups(currentNumber: number, active: boolean): PageLinkGroup[] {
-  const [issues, setIssues] = useState<EditorIssue[]>(() => getCachedNewsletterIssues() ?? []);
-  const [leadMagnets, setLeadMagnets] = useState<PlaceableLeadMagnet[]>([]);
-
-  useEffect(() => {
-    if (!active) return;
-    let cancelled = false;
-    fetchNewsletterIssues().then((result) => {
-      if (!cancelled) setIssues(result);
-    });
-    fetchPlaceableLeadMagnets().then(
-      (result) => { if (!cancelled) setLeadMagnets(result); },
-      (err: unknown) => {
-        // The picker still offers the pages and issues; the next link box tries again
-        console.error('[link picker] lead magnets failed to load:', err);
-      },
-    );
-    return () => { cancelled = true; };
-  }, [active]);
-
-  return useMemo(() => pageLinkGroups(issues, leadMagnets, currentNumber), [issues, leadMagnets, currentNumber]);
-}
-
-/**
- * "Link to a page" row for a link box: choosing a page hands back its address
- * (see pageLinkGroups()), which becomes the reader's own when the issue is sent.
- */
-function PageLinkPicker({
-  groups,
-  onPick,
-}: {
-  groups: PageLinkGroup[];
-  onPick: (option: IssueLinkOption) => void;
-}) {
-  const options = groups.flatMap((group) => group.options);
-  return (
-    <div className={styles.issueLinkRow}>
-      {/* Always shows its first option: a choice is applied, not kept. Values
-          are indexes: a page's address alone doesn't say whether it's relative. */}
-      <select
-        className={styles.issueLinkSelect}
-        aria-label="Link to a page"
-        value=""
-        onChange={(e) => {
-          const option = options[Number(e.target.value)];
-          if (e.target.value && option) onPick(option);
-        }}
-      >
-        <option value="">Link to a page</option>
-        {groups.map((group) => (
-          <optgroup key={group.label} label={group.label}>
-            {group.options.map((option) => (
-              <option key={`${group.label}:${option.url}`} value={options.indexOf(option)}>
-                {option.label}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-      </select>
-    </div>
-  );
-}
-
-/**
- * Custom link form that adds a "Relative to chart page" checkbox and the
- * "Link to a page" picker.
- *
- * Replaces `BubbleMenu.LinkForm` — reads `href` and `data-relative` from the
- * active link mark, and writes both back via applyLinkToSelection().
+ * The form for a link already in the text (its bubble's Edit): the shared
+ * link box (LinkChoiceForm), filled from the link mark's `href` and
+ * `data-relative`, written back with applyLinkToSelection().
  */
 function LinkFormWithRelative({ currentNumber }: { currentNumber: number }) {
   const { editor, isEditing, setIsEditing } = useBubbleMenuContext();
-
-  const [inputValue, setInputValue] = useState('');
-  const [isRelative, setIsRelative] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const formRef = useRef<HTMLFormElement>(null);
-  const pageGroups = usePageLinkGroups(currentNumber, isEditing);
-
-  // Sync form state from the active link mark when entering edit mode
-  // Uses the derive-during-render pattern to avoid synchronous setState in effects
-  const [prevIsEditing, setPrevIsEditing] = useState(false);
-  if (isEditing !== prevIsEditing) {
-    setPrevIsEditing(isEditing);
-    if (isEditing && editor) {
-      const attrs = editor.getAttributes('link');
-      setInputValue(attrs.href ?? '');
-      setIsRelative(attrs['data-relative'] === 'true');
-    }
-  }
-
-  // Focus the input after a tick so the bubble menu has rendered
-  useEffect(() => {
-    if (!isEditing) return;
-    requestAnimationFrame(() => inputRef.current?.focus());
-  }, [isEditing]);
-
-  const applyLink = useCallback(() => {
-    if (!editor) return;
-    const href = inputValue.trim();
-
-    if (!href) {
-      // Remove the link
-      editor.chain().extendMarkRange('link').unsetLink().run();
-      setIsEditing(false);
-      return;
-    }
-
-    // For non-relative links, auto-prefix https:// if needed
-    let finalHref = href;
-    if (!isRelative) {
-      if (href === '#' || /^(https?:|mailto:|tel:)/i.test(href)) {
-        finalHref = href;
-      } else if (/^[a-z0-9]([a-z0-9-]*\.)+[a-z]{2,}/i.test(href)) {
-        finalHref = `https://${href}`;
-      }
-    }
-
-    // Validate: relative must start with /
-    if (isRelative && !finalHref.startsWith('/')) {
-      finalHref = `/${finalHref}`;
-    }
-
-    applyLinkToSelection(editor, finalHref, isRelative);
-    setIsEditing(false);
-  }, [editor, inputValue, isRelative, setIsEditing]);
-
-  // A link that already has an address shows Remove where Apply would be, so
-  // a chosen issue is applied at once rather than left waiting in the input.
-  const handleIssuePick = useCallback(
-    (option: IssueLinkOption) => {
-      if (!editor) return;
-      applyLinkToSelection(editor, option.url, Boolean(option.relative));
-      setIsEditing(false);
-    },
-    [editor, setIsEditing],
-  );
-
-  // An upload takes seconds: link the words selected when it started
-  const captureTarget = useCallback(() => (editor ? captureLinkTarget(editor) : null), [editor]);
-  const handleImageUploaded = useCallback(
-    (url: string, target: LinkTarget | null) => {
-      if (editor && target) linkUploadedImage(editor, target, url);
-      setIsEditing(false);
-    },
-    [editor, setIsEditing],
-  );
-
-  const handleSubmit = useCallback(
-    (e: React.FormEvent) => {
-      e.preventDefault();
-      applyLink();
-    },
-    [applyLink],
-  );
-
-  const handleUnlink = useCallback(() => {
-    if (!editor) return;
-    editor.chain().extendMarkRange('link').unsetLink().run();
-    setIsEditing(false);
-  }, [editor, setIsEditing]);
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        setIsEditing(false);
-      }
-      // Stop propagation to prevent editor shortcuts from firing
-      e.stopPropagation();
-    },
-    [setIsEditing],
-  );
-
-  if (!isEditing) return null;
-
-  const displayHref = editor?.getAttributes('link').href;
-
+  if (!isEditing || !editor) return null;
+  const attrs = editor.getAttributes('link');
   return (
-    <form
-      ref={formRef}
-      data-re-link-bm-form=""
-      onSubmit={handleSubmit}
-      onKeyDown={handleKeyDown}
-    >
-      <input
-        ref={inputRef}
-        data-re-link-bm-input=""
-        placeholder={isRelative ? '/path-on-chart-page' : 'Paste a link'}
-        value={inputValue}
-        onChange={(e) => setInputValue(e.target.value)}
-        onFocus={(e) => e.stopPropagation()}
-      />
-      <div className={styles.relativeLinkRow}>
-        <input
-          type="checkbox"
-          id="relative-link-checkbox"
-          className={styles.relativeLinkCheckbox}
-          checked={isRelative}
-          onChange={(e) => setIsRelative(e.target.checked)}
-        />
-        <label htmlFor="relative-link-checkbox" className={styles.relativeLinkLabel}>
-          Relative to chart page
-        </label>
-      </div>
-      <PageLinkPicker groups={pageGroups} onPick={handleIssuePick} />
-      <ImageLinkUpload prepare={captureTarget} onUploaded={handleImageUploaded} />
-      {displayHref ? (
-        <button type="button" data-re-link-bm-unlink="" onClick={handleUnlink}>
-          Remove
-        </button>
-      ) : (
-        <button type="submit" data-re-link-bm-apply="">
-          Apply
-        </button>
-      )}
-    </form>
+    <LinkChoiceForm<LinkTarget | null>
+      layout="bubble"
+      initialHref={attrs.href ?? ''}
+      initialRelative={attrs['data-relative'] === 'true'}
+      allowRelative
+      currentNumber={currentNumber}
+      onApply={(href, relative) => applyLinkToSelection(editor, href, relative)}
+      onRemove={() => editor.chain().extendMarkRange('link').unsetLink().run()}
+      onClose={() => setIsEditing(false)}
+      // An upload takes seconds: link the words selected when it started
+      prepareUpload={() => captureLinkTarget(editor)}
+      onUploaded={(url, target) => {
+        if (target) linkUploadedImage(editor, target, url);
+      }}
+    />
+  );
+}
+
+/**
+ * A Button block's or image's link form (their bubble's Edit): the shared
+ * link box, without "Relative to chart page" (their links can't be relative).
+ * Replaces the library's own form, which takes only plain web addresses.
+ */
+function NodeLinkForm({ node, currentNumber }: { node: 'button' | 'image'; currentNumber: number }) {
+  const { editor, isEditing, setIsEditing } = useBubbleMenuContext();
+  if (!isEditing || !editor) return null;
+  const write = (href: string | null) => {
+    if (node === 'button') editor.chain().focus().updateButton({ href: href ?? '#' }).run();
+    else editor.chain().focus().updateAttributes('image', { href }).run();
+  };
+  return (
+    <LinkChoiceForm<null>
+      layout="bubble"
+      initialHref={editor.getAttributes(node).href ?? ''}
+      allowRelative={false}
+      currentNumber={currentNumber}
+      onApply={(href) => write(href)}
+      onRemove={() => write(null)}
+      onClose={() => setIsEditing(false)}
+      // The node stays selected while its bubble is open
+      prepareUpload={() => null}
+      onUploaded={(url) => write(url)}
+    />
+  );
+}
+
+/** A Button block's bubble: Edit link / Remove link, then the shared link box. */
+export function ButtonLinkBubble({ currentNumber }: { currentNumber: number }) {
+  return (
+    <BubbleMenu.Root pluginKey={buttonBubblePluginKey} trigger={bubbleMenuTriggers.node('button')} placement="top">
+      <BubbleMenu.ButtonToolbar>
+        <BubbleMenu.ButtonEditLink />
+        <BubbleMenu.ButtonUnlink />
+      </BubbleMenu.ButtonToolbar>
+      <NodeLinkForm node="button" currentNumber={currentNumber} />
+    </BubbleMenu.Root>
+  );
+}
+
+/** An image's bubble: Edit link / Remove link, then the shared link box. */
+export function ImageLinkBubble({ currentNumber }: { currentNumber: number }) {
+  return (
+    <BubbleMenu.Root pluginKey={imageBubblePluginKey} trigger={bubbleMenuTriggers.node('image')} placement="top">
+      <BubbleMenu.ImageToolbar>
+        <BubbleMenu.ImageEditLink />
+        <BubbleMenu.ImageUnlink />
+      </BubbleMenu.ImageToolbar>
+      <NodeLinkForm node="image" currentNumber={currentNumber} />
+    </BubbleMenu.Root>
   );
 }
 
@@ -356,18 +207,7 @@ export function TextBubbleMenu({ currentNumber }: { currentNumber: number }) {
         onLinkApply={handleLinkApply}
         onOpenChange={handleOpenChange}
       >
-        <div className={styles.relativeLinkRow}>
-          <input
-            type="checkbox"
-            id="text-relative-link-checkbox"
-            className={styles.relativeLinkCheckbox}
-            checked={isRelative}
-            onChange={(e) => setIsRelative(e.target.checked)}
-          />
-          <label htmlFor="text-relative-link-checkbox" className={styles.relativeLinkLabel}>
-            Relative to chart page
-          </label>
-        </div>
+        <RelativeLinkRow id="text-relative-link-checkbox" checked={isRelative} onChange={setIsRelative} />
         <PageLinkPicker groups={pageGroups} onPick={handleIssuePick} />
         <ImageLinkUpload prepare={captureTarget} onUploaded={handleImageUploaded} />
       </BubbleMenu.LinkSelector>

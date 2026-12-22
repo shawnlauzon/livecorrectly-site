@@ -1,6 +1,7 @@
 import { loadNewsletterIssue } from '@/lib/newsletter/loader';
 import { hasLiquidConditionals, hasLiquidOutputTags } from '@/lib/newsletter/resolve';
 import { injectEmailChrome } from './inject-chrome';
+import { resolveSubscriberLinks } from './email-loader';
 import type { SharedIssue } from './share';
 
 interface RenderNewsletterEmailOptions {
@@ -9,7 +10,10 @@ interface RenderNewsletterEmailOptions {
   ps: string[];
   /** Issue preview text, rendered as the hidden inbox preheader */
   preview?: string;
-  /** Shared note shown above the issue body */
+  /**
+   * Shared note shown above the issue body. Its links are filled in for the
+   * reader `library` names, for issue `share`, like a P.S.'s.
+   */
   note?: string;
   /**
    * A one-off isn't an issue of the series, so it goes without the Permission
@@ -83,7 +87,11 @@ export function renderNewsletterEmail({
     unsubscribeUrl,
     postscripts: ps,
     preheader: preview,
-    note,
+    note: note && resolveSubscriberLinks(note, {
+      subscriberId: library?.subscriberId,
+      slug: share?.slug ?? null,
+      newsletterNumber: share?.newsletterNumber ?? library?.newsletterNumber ?? 0,
+    }),
     masthead: !oneOff,
     library: oneOff ? undefined : library ?? undefined,
     share: share ?? undefined,

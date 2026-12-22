@@ -248,3 +248,17 @@ describe('note lookup by send day', () => {
     expect(getNext).toHaveBeenCalledWith(1, '2026-09-30');
   });
 });
+
+describe('links in a note', () => {
+  it('turns the link buttons’ <a href> into a styled link, keeping other markup escaped', () => {
+    const html = noteFragment('See <a href="https://example.com/x?a=1&b=2">this page</a> and <b>that</b>.');
+    expect(html).toMatch(/<a href="https:\/\/example\.com\/x\?a=1&amp;b=2" style="[^"]*text-decoration:underline;">this page<\/a>/);
+    expect(html).toContain('&lt;b&gt;that&lt;/b&gt;');
+  });
+
+  it('leaves a link that isn’t to a web or mail address as text', () => {
+    const html = noteFragment('<a href="javascript:alert(1)">x</a>');
+    expect(html).not.toContain('<a ');
+  });
+
+});

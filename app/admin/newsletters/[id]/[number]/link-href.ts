@@ -31,11 +31,3 @@ export function validateLinkHref(value: string, isRelative: boolean): string | n
   return null;
 }
 
-/**
- * Validate a Button block's link address: the same addresses as a text link
- * (a web address, or a link variable such as `{{year_ahead_url}}`). The
- * editor's own button check accepts only plain web addresses.
- */
-export function validateButtonHref(value: string): string | null {
-  return validateLinkHref(value, false);
-}

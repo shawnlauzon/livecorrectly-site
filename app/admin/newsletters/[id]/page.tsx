@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import { Toaster } from 'sonner';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
@@ -9,6 +10,10 @@ import type { ScheduleStepId, ScheduleEvent, ScheduleCompleteEvent } from '@/lib
 import { clearAdminPassword, getAdminPassword } from '@/lib/admin-client-auth';
 import { ONE_OFF_NUMBER_BASE } from '@/lib/newsletter/one-off';
 import { issuesToScheduleAll } from './schedule-all';
+import { LinkedTextBox, LinkedTextView } from './[number]/linked-text-box';
+import { linkedTextWords } from '@/lib/newsletter/linked-text';
+// The shared link box's look (the editor's pop-up)
+import '@react-email/editor/themes/default.css';
 
 /** All pipeline steps in display order. */
 const SCHEDULE_STEPS: { id: ScheduleStepId; label: string }[] = [
@@ -855,7 +860,7 @@ export default function AdminNewsletterDetailPage() {
                 color: 'var(--grape)',
                 fontWeight: 600,
               }}
-              title={note.body}
+              title={linkedTextWords(note.body)}
             >
               Includes note for {formatNoteDate(note.sendDate)}
             </div>
@@ -1411,6 +1416,8 @@ export default function AdminNewsletterDetailPage() {
 
   return (
     <div className={styles.container}>
+      {/* The note link buttons report "select the words first" and upload failures as toasts */}
+      <Toaster position="top-center" richColors />
       <div className={styles.header}>
         <h1 className={styles.title}>Newsletters</h1>
         <p className={styles.subtitle}>
@@ -1637,21 +1644,14 @@ export default function AdminNewsletterDetailPage() {
                 }}
               />
             </label>
-            <textarea
+            {/* Links show as linked words, as in a P.S.: select words, then link them in the shared link box */}
+            <LinkedTextBox
               value={noteBody}
-              onChange={(e) => setNoteBody(e.target.value)}
-              rows={3}
+              onChange={setNoteBody}
+              multiline
+              currentNumber={null}
               placeholder="Shown above the issue. Blank line = new paragraph."
-              style={{
-                fontFamily: 'var(--body)',
-                fontSize: '0.875rem',
-                color: 'var(--ink)',
-                padding: '0.5rem',
-                border: '1px solid var(--line)',
-                borderRadius: '4px',
-                background: '#fff',
-                resize: 'vertical',
-              }}
+              ariaLabel="Note"
             />
             <div style={{ display: 'flex', gap: '0.375rem' }}>
               <button
@@ -1712,7 +1712,7 @@ export default function AdminNewsletterDetailPage() {
             <span style={{ fontWeight: 600, color: 'var(--ink)', whiteSpace: 'nowrap', width: '9rem', flexShrink: 0 }}>
               {formatNoteDate(note.sendDate)}
             </span>
-            <span style={{ flex: 1, color: 'var(--ink)', whiteSpace: 'pre-wrap' }}>{note.body}</span>
+            <span style={{ flex: 1, color: 'var(--ink)', whiteSpace: 'pre-wrap' }}><LinkedTextView value={note.body} /></span>
             <div style={{ display: 'flex', gap: '0.375rem', flexShrink: 0 }}>
               <button
                 onClick={() => openNoteForm(note)}

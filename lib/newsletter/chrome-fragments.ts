@@ -42,8 +42,18 @@ export function preheaderFragment(text: string): string {
 }
 
 /**
+ * A note's links: `<a href="…">words</a>` as the notes form's link buttons
+ * write them, after escapeHtml(). Only this exact shape is turned back into
+ * a link; any other markup stays escaped text.
+ */
+const ESCAPED_NOTE_LINK_RE = /&lt;a href=&quot;((?:(?!&quot;|&lt;|&gt;).)*)&quot;&gt;((?:(?!&lt;).)*?)&lt;\/a&gt;/g;
+
+/**
  * Shared note shown above the issue body (e.g. explaining a skipped week).
- * Plain text: blank lines separate paragraphs, single newlines become <br />.
+ * Plain text: blank lines separate paragraphs, single newlines become <br />,
+ * and `<a href="…">words</a>` (the notes form's link buttons) are links,
+ * styled like a P.S.'s. Fill in per-reader link addresses ({{local_url}}, …)
+ * before calling (renderNewsletterEmail()).
  * Wrapped in the same max-width table as the logo, with a divider below to set
  * it apart from the issue itself.
  */
@@ -55,7 +65,15 @@ export function noteFragment(text: string): string {
     .filter(Boolean);
   if (!paragraphs.length) return '';
   const body = paragraphs
-    .map(p => `<p style="margin:0 0 16px;font-size:16px;line-height:24px;color:#292524;">${escapeHtml(p).replace(/\r?\n/g, '<br />')}</p>`)
+    .map(p => {
+      const html = escapeHtml(p)
+        // Only a web or mail address (per-reader addresses are filled in by now)
+        .replace(ESCAPED_NOTE_LINK_RE, (match, href: string, words: string) => (/^(https?:\/\/|mailto:)/i.test(href)
+          ? `<a href="${href}" style="color:${EMAIL_COLORS.action};text-decoration:underline;">${words}</a>`
+          : match))
+        .replace(/\r?\n/g, '<br />');
+      return `<p style="margin:0 0 16px;font-size:16px;line-height:24px;color:#292524;">${html}</p>`;
+    })
     .join('\n');
   return `<table data-newsletter-note align="center" width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation" style="max-width:600px;margin:0 auto;"><tr><td style="font-family:${EMAIL_BODY_FONT};font-size:16px;padding:0 0 8px;">${body}<hr style="margin:8px 0 0;border:none;border-top:1px solid #C9C2B4;" /></td></tr></table>`;
 }

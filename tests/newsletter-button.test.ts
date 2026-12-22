@@ -9,7 +9,7 @@ import { NewsletterButton, NEWSLETTER_THEME } from '@/app/admin/newsletters/[id]
 import { EMAIL_COLORS } from '@/lib/email/colors';
 import { injectEmailChrome } from '@/lib/newsletter/inject-chrome';
 import { resolveSubscriberLinks } from '@/lib/newsletter/email-loader';
-import { validateButtonHref } from '@/app/admin/newsletters/[id]/[number]/link-href';
+import { validateLinkHref } from '@/app/admin/newsletters/[id]/[number]/link-href';
 import { PRODUCTION_URL } from '@/lib/site-url';
 
 const extensions = [
@@ -110,10 +110,10 @@ describe('renaming a button in the editor', () => {
 
 describe('a button linking to a link variable', () => {
   it('the button link form accepts {{year_ahead_url}} and the other link variables', () => {
-    expect(validateButtonHref(' {{ year_ahead_url }} ')).toBe('{{year_ahead_url}}');
-    expect(validateButtonHref('{{local_url}}')).toBe('{{local_url}}');
-    expect(validateButtonHref('https://example.com/x')).toBe('https://example.com/x');
-    expect(validateButtonHref('not a link')).toBeNull();
+    expect(validateLinkHref(' {{ year_ahead_url }} ', false)).toBe('{{year_ahead_url}}');
+    expect(validateLinkHref('{{local_url}}', false)).toBe('{{local_url}}');
+    expect(validateLinkHref('https://example.com/x', false)).toBe('https://example.com/x');
+    expect(validateLinkHref('not a link', false)).toBeNull();
   });
 
   it('becomes the reader\'s own link in the email', async () => {

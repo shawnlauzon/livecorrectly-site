@@ -15,12 +15,11 @@ import { BubbleMenu, SlashCommand, defaultSlashCommands } from '@react-email/edi
 import { composeReactEmail } from '@react-email/editor/core';
 import { toast, Toaster } from 'sonner';
 import { PreviewBody } from './preview-body';
-import { LinkBubble, TextBubbleMenu } from './link-bubble';
+import { ButtonLinkBubble, ImageLinkBubble, LinkBubble, TextBubbleMenu } from './link-bubble';
 import { RelativeLink } from './relative-link';
 import '@react-email/editor/themes/default.css';
 import styles from './editor.module.css';
 import { NEWSLETTER_THEME, NewsletterButton } from './newsletter-theme';
-import { validateButtonHref } from './link-href';
 import { EMAIL_BODY_FONT_SIZE } from '@/lib/email/fonts';
 import adminStyles from '../../../admin.module.css';
 import { VariableNode, VariableEditForm, VARIABLE, VARIABLE_BUBBLE_KEY } from './variable-node';
@@ -42,11 +41,9 @@ import { useFocusMode } from './focus-mode';
 import { adminEditorRedirect, LEAD_MAGNETS_ADMIN_PATH } from '@/lib/newsletter/lead-magnet';
 import { elementSide, syncScroll } from './scroll-sync';
 import { uploadNewsletterImage } from './upload-image-client';
-import { PostscriptImageButton, type PostscriptSelection } from './postscript-image-button';
-import { PostscriptLinkButton } from './postscript-link-button';
+import { LinkedTextBox } from './linked-text-box';
 import LightboxLinks from '@/components/lightbox-links';
 import { browserImageHosts } from '@/lib/newsletter/image-link';
-import { linkPostscript } from '@/lib/newsletter/postscript-link';
 import { ContentBlockNode } from './content-block-node';
 import { LeadMagnetCardNode, LEAD_MAGNET_CARD_COMMAND } from './lead-magnet-card-node';
 import { ContentBlockTrigger, filterSlashItems } from './content-block-trigger';
@@ -458,9 +455,9 @@ function EditorPanel({
           <RefBridge editorRef={editorRef} onUpdate={() => { setDirty(true); onEditorUpdate(); }} />
           <TextBubbleMenu currentNumber={num} />
           <LinkBubble currentNumber={num} />
-          {/* Our address check, so buttons can link to {{year_ahead_url}} and the other link variables */}
-          <BubbleMenu.ButtonDefault validateUrl={validateButtonHref} />
-          <BubbleMenu.ImageDefault />
+          {/* The shared link box (LinkChoiceForm), as for text links */}
+          <ButtonLinkBubble currentNumber={num} />
+          <ImageLinkBubble currentNumber={num} />
           <BubbleMenu
             pluginKey={VARIABLE_BUBBLE_KEY}
             trigger={({ editor: e }: { editor: Editor }) => e.isActive('variableNode')}
@@ -728,7 +725,6 @@ export default function NewsletterEditorPage() {
   const [description, setDescription] = useState('');
   const [postscripts, setPostscripts] = useState<string[]>([]);
   // Each P.S. text box, so its image button can read the selected words
-  const postscriptInputs = useRef<(HTMLInputElement | null)[]>([]);
   const [oneOff, setOneOff] = useState(false);
   const [leadMagnet, setLeadMagnet] = useState(false);
   const [metadata, setMetadata] = useState<LeadMagnetMetadata>({});
@@ -849,16 +845,7 @@ export default function NewsletterEditorPage() {
   };
 
   const handlePostscriptChange = (index: number, value: string) => {
-    const updated = [...postscripts];
-    updated[index] = value;
-    setPostscripts(updated);
-    setDirty(true);
-  };
-
-  // Runs when an upload finishes, seconds after it started: read the list as
-  // it is then, so P.S. edits made meanwhile are kept.
-  const handlePostscriptLinked = (index: number, sel: PostscriptSelection, url: string) => {
-    setPostscripts((prev) => linkPostscript(prev, index, sel.original, sel.start, sel.end, url) ?? prev);
+    setPostscripts((prev) => prev.map((ps, i) => (i === index ? value : ps)));
     setDirty(true);
   };
 
@@ -1083,21 +1070,11 @@ export default function NewsletterEditorPage() {
             {postscripts.map((ps, i) => (
               <div key={i} className={styles.postscriptRow}>
                 <span className={styles.postscriptLabel}>P.{i > 0 ? 'P.'.repeat(i) : ''}S.</span>
-                <input
-                  ref={(el) => { postscriptInputs.current[i] = el; }}
-                  type="text"
+                <LinkedTextBox
                   value={ps}
-                  onChange={(e) => handlePostscriptChange(i, e.target.value)}
-                  className={styles.fieldInput}
-                  style={{ flex: 1 }}
-                />
-                <PostscriptLinkButton
-                  getInput={() => postscriptInputs.current[i]}
-                  onLinked={(href, sel) => handlePostscriptLinked(i, sel, href)}
-                />
-                <PostscriptImageButton
-                  getInput={() => postscriptInputs.current[i]}
-                  onLinked={(url, sel) => handlePostscriptLinked(i, sel, url)}
+                  onChange={(value) => handlePostscriptChange(i, value)}
+                  currentNumber={num}
+                  ariaLabel={`P.${'P.'.repeat(i)}S.`}
                 />
                 <button
                   onClick={() => handleRemovePostscript(i)}

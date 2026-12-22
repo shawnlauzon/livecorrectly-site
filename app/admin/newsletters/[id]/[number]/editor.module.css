@@ -615,10 +615,26 @@
   min-width: 0;
 }
 
+/* The shared link box (LinkChoiceForm) wraps the same way, with or
+   without the checkbox row (a button's or image's link has none) */
+.linkChoiceForm {
+  flex-wrap: wrap;
+  width: 18rem;
+  min-width: 0;
+}
+
 .relativeLinkRow,
-.issueLinkRow {
+.issueLinkRow,
+.linkChoiceError {
   order: 1;
   flex-basis: 100%;
+}
+
+.linkChoiceError {
+  margin: 2px 0;
+  font-family: var(--body);
+  font-size: 0.6875rem;
+  color: var(--plum);
 }
 
 /* Relative-link checkbox row inside custom link bubble */
@@ -719,36 +735,76 @@
 }
 
 /* P.S. link button and its address box, which opens under it */
+/* A P.S. or note box that shows links as linked words (LinkedTextBox) */
+.linkedTextRow {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.linkedTextContent {
+  flex: 1;
+  min-width: 0;
+}
+
+.linkedTextBox {
+  font-family: var(--body);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--ink);
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--stone-line);
+  border-radius: 4px;
+  background: #fff;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  outline: none;
+}
+
+.linkedTextBox:focus {
+  border-color: var(--action);
+}
+
+.linkedTextBoxMultiline {
+  min-height: 4.5rem;
+}
+
+.linkedTextBox p {
+  margin: 0;
+}
+
+.linkedTextBox a {
+  color: var(--action);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.linkedTextBox :global(p.is-editor-empty:first-child)::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  color: var(--ink-soft);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.linkedTextViewLink {
+  color: var(--action);
+  text-decoration: underline;
+}
+
 .postscriptLinkWrap {
   position: relative;
   display: inline-flex;
 }
 
-.postscriptLinkForm {
-  position: absolute;
-  top: calc(100% + 6px);
+.postscriptLinkWrap > .linkChoiceForm {
+  /* The P.S. and note buttons sit at the right edge: open leftwards */
+  left: auto;
   right: 0;
   z-index: 20;
-  width: 20rem;
-  padding: 0.625rem;
-  background: #fff;
-  border: 1px solid var(--stone-line);
-  border-radius: 6px;
-  box-shadow: 0 6px 18px color-mix(in srgb, var(--ink) 14%, transparent);
-}
-
-.postscriptLinkActions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  margin-top: 0.5rem;
-}
-
-.postscriptLinkError {
-  margin: 0.5rem 0 0;
-  font-family: var(--body);
-  font-size: 0.75rem;
-  color: var(--plum);
 }
 
 /* A lead magnet's preview: the web page's ground and margins around its reading layout */
