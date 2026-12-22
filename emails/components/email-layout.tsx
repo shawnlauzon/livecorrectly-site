@@ -67,7 +67,7 @@ export function EmailLayout({
 
             <Section>
               <Text className="m-0 text-[12px] leading-[18px] text-[#45585B]">
-                Live Correctly
+                Live Correctly LLC
                 <br />
                 5305 Indio Drive, Austin, TX 78745
               </Text>

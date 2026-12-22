@@ -3,7 +3,7 @@
 ## What this is
 Live Correctly is a **Human Design practice for solopreneurs** — the individual-facing sibling of Work Correctly (which is for teams). This repo is the marketing site + a lead-magnet flow (free chart) + a personalized email pipeline.
 
-Legal entity: Lauzon Consulting LLC. Brand/DBA: Live Correctly. Contact: shawn@livecorrectly.com · Austin, TX.
+Legal entity: Live Correctly LLC (the footer's copyright, the privacy page and the email footer's address use it). Brand: Live Correctly. Contact: shawn@livecorrectly.com · Austin, TX.
 
 ## ⚠️ Guardrails — read first
 This is a **deliberate rebuild that is simpler than the old app**. The old app was over-engineered; we are not recreating it. Do **not** introduce, and actively push back if asked to add:

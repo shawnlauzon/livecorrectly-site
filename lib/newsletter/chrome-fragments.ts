@@ -114,6 +114,6 @@ export function postscriptFragments(ps: string[]): string {
  */
 export function footerFragment(unsubscribeUrl: string): string {
   return `<hr style="margin:24px 0;border:none;border-top:1px solid #C9C2B4;" />
-<p style="margin:0;font-size:12px;line-height:18px;color:#45585B;">Live Correctly<br />5305 Indio Drive, Austin, TX 78745</p>
+<p style="margin:0;font-size:12px;line-height:18px;color:#45585B;">Live Correctly LLC<br />5305 Indio Drive, Austin, TX 78745</p>
 <p style="margin-top:8px;margin-bottom:0;font-size:12px;line-height:18px;color:#45585B;"><a href="${unsubscribeUrl}" style="color:#45585B;text-decoration:underline;">Unsubscribe</a></p>`;
 }

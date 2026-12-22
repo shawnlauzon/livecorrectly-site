@@ -18,6 +18,8 @@ export default function SiteFooter() {
       <Link className={styles.footerLink} href="/privacy">
         Privacy
       </Link>
+      <span className={styles.sep}>&middot;</span>
+      <span>&copy; 2026 Live Correctly LLC</span>
     </Wrap>
   );
 }

@@ -12,13 +12,13 @@ export default function PrivacyPage() {
     <>
       <main className={styles.page}>
         <h1 className={styles.h1}>Privacy Policy</h1>
-        <p className={styles.updated}>Last updated: August 18, 2026</p>
+        <p className={styles.updated}>Last updated: December 22, 2026</p>
 
         <div className={styles.body}>
           <h2 className={styles.h2}>Who we are</h2>
           <p>
-            Live Correctly is a Human Design practice operated by Lauzon
-            Consulting LLC, based in Austin, TX. You can reach us at{" "}
+            Live Correctly is a Human Design practice operated by Live
+            Correctly LLC, based in Austin, TX. You can reach us at{" "}
             <a href="mailto:shawn@livecorrectly.com">
               shawn@livecorrectly.com
             </a>
@@ -145,7 +145,7 @@ export default function PrivacyPage() {
 
           <h2 className={styles.h2}>Contact</h2>
           <p>
-            Lauzon Consulting LLC
+            Live Correctly LLC
             <br />
             Austin, TX
             <br />
