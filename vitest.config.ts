@@ -11,6 +11,7 @@ export default defineConfig({
   test: {
     globals: true,
     env: checkedInEnv,
+    setupFiles: ['./tests/setup/admin-session-fetch.ts'],
   },
   resolve: {
     alias: {

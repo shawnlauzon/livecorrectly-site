@@ -191,9 +191,12 @@ export interface WebReader {
  * sorted newest-first (one-offs are placed among the series issues by send date). In development, also includes unsent newsletters with
  * `published: false` so they can be previewed during authoring.
  */
-export async function getWebNewsletters(): Promise<WebNewsletter[]> {
+export async function getWebNewsletters(
+  /** Unsent issues (with a slug) too, marked unpublished: the admin session (lib/admin-session.ts) */
+  options: { includeDrafts?: boolean } = {},
+): Promise<WebNewsletter[]> {
   const sendDates = await getNewsletterSendDates();
-  const isDev = process.env.NODE_ENV === 'development';
+  const showDrafts = process.env.NODE_ENV === 'development' || options.includeDrafts === true;
   const all = await loadAllNewsletterIssues();
 
   const series: WebNewsletter[] = [];
@@ -201,7 +204,7 @@ export async function getWebNewsletters(): Promise<WebNewsletter[]> {
   for (const [num, raw] of all) {
     const sentAt = sendDates.get(num);
 
-    if (!sentAt && !isDev) continue;
+    if (!sentAt && !showDrafts) continue;
 
     try {
       const publishedAt = sentAt ?? new Date().toISOString();
@@ -238,15 +241,17 @@ export async function getWebNewsletters(): Promise<WebNewsletter[]> {
 export async function getWebNewsletter(
   slug: string,
   reader: WebReader = {},
+  /** An unsent issue too, marked unpublished: the admin session (lib/admin-session.ts) */
+  options: { includeDrafts?: boolean } = {},
 ): Promise<WebNewsletter | null> {
   const sendDates = await getNewsletterSendDates();
-  const isDev = process.env.NODE_ENV === 'development';
+  const showDrafts = process.env.NODE_ENV === 'development' || options.includeDrafts === true;
   const all = await loadAllNewsletterIssues();
 
   for (const [num, raw] of all) {
     if (raw.slug !== slug) continue;
     const sentAt = sendDates.get(num);
-    if (!sentAt && !isDev) return null;
+    if (!sentAt && !showDrafts) return null;
     const publishedAt = sentAt ?? new Date().toISOString();
     try {
       return await renderForWeb(raw, publishedAt, !!sentAt, reader, !reader.chart);

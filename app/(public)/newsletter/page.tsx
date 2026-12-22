@@ -13,6 +13,7 @@ import AdminEditLink from "./AdminEditLink";
 import RememberSubscriber from "@/components/remember-subscriber";
 import { isSubscriberId } from "@/lib/subscriber-cookie";
 import { getRememberedSubscriberId } from "@/lib/subscriber-cookie-server";
+import { isAdminSession } from "@/lib/admin-session";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = {
@@ -39,8 +40,10 @@ export default async function NewsletterIndexPage({
   // An email link's ?s= wins; otherwise fall back to the id remembered in the cookie.
   const subscriberParam = isSubscriberId(resolvedSearchParams.s) ? resolvedSearchParams.s : null;
   const subscriberId = subscriberParam ?? (await getRememberedSubscriberId());
+  // The admin sees unsent issues too, marked Draft
+  const includeDrafts = await isAdminSession();
   const [issues, publication, subscriber] = await Promise.all([
-    getWebNewsletters(),
+    getWebNewsletters({ includeDrafts }),
     getNewsletterPublication(1),
     subscriberId ? getSubscriberById(subscriberId) : null,
   ]);

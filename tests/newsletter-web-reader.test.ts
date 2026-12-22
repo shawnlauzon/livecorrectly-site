@@ -152,3 +152,23 @@ describe('the issue thumbnail', () => {
     expect(thumb).toBe('https://www.livecorrectly.com/i/a.jpg');
   });
 });
+
+describe('draft issues (the admin session)', () => {
+  beforeEach(() => {
+    const draft = { ...issue, number: 4, slug: 'issue-four', subject: 'Issue four' };
+    vi.mocked(loadAllNewsletterIssues).mockResolvedValue(new Map([[3, issue], [4, draft]]));
+    vi.mocked(getNewsletterSendDates).mockResolvedValue(new Map([[3, '2026-09-30T13:00:00.000Z']]));
+    vi.mocked(getNewsletterEngagement).mockResolvedValue(new Map());
+  });
+
+  it('leaves unsent issues out for everyone else', async () => {
+    expect((await getWebNewsletters()).map(n => n.slug)).toEqual(['issue-three']);
+    expect(await getWebNewsletter('issue-four')).toBeNull();
+  });
+
+  it('shows them to the admin, unpublished', async () => {
+    const list = await getWebNewsletters({ includeDrafts: true });
+    expect(list.map(n => [n.slug, n.published])).toEqual([['issue-four', false], ['issue-three', true]]);
+    expect((await getWebNewsletter('issue-four', {}, { includeDrafts: true }))?.published).toBe(false);
+  });
+});

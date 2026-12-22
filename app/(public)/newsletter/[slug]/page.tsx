@@ -18,6 +18,7 @@ import AdminEditLink from '../AdminEditLink';
 import RememberSubscriber from '@/components/remember-subscriber';
 import { isSubscriberId } from '@/lib/subscriber-cookie';
 import { getRememberedSubscriberId } from '@/lib/subscriber-cookie-server';
+import { isAdminSession } from '@/lib/admin-session';
 import { carryQuery, ownHosts } from '@/lib/newsletter/issue-link';
 import LightboxLinks from '@/components/lightbox-links';
 import styles from './page.module.css';
@@ -35,7 +36,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const issue = await getWebNewsletter(slug);
+  const issue = await getWebNewsletter(slug, {}, { includeDrafts: await isAdminSession() });
   if (!issue) {
     const redirectSlug = (await getSlugRedirects()).get(slug);
     // Same target as the page's own redirect, whichever the browser gets first
@@ -49,6 +50,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     title: `${issue.title} — Live Correctly`,
     description: issue.description,
     alternates: { canonical: url },
+    // A draft is shown only to the admin
+    ...(issue.published ? {} : { robots: { index: false, follow: false } }),
     openGraph: {
       type: 'article',
       title: issue.title,
@@ -109,7 +112,11 @@ export default async function NewsletterIssuePage({
   }
 
   // Load newsletter with chart so markdown conditionals are evaluated
-  const issue = await getWebNewsletter(slug, { chart, subscriberId: foundId, firstName, lastName });
+  const issue = await getWebNewsletter(
+    slug,
+    { chart, subscriberId: foundId, firstName, lastName },
+    { includeDrafts: await isAdminSession() },
+  );
   if (!issue) {
     // Check if this is an old slug that should redirect
     const redirectSlug = (await getSlugRedirects()).get(slug);

@@ -156,14 +156,22 @@
   opacity: 1;
 }
 
+/* Indented: the bullet sits inside the text's left edge, the words further in */
 .body ul,
 .body ol {
-  margin: 0 0 1rem 1.25rem;
-  padding: 0;
+  margin: 0 0 1rem;
+  padding: 0 0 0 2.5rem;
 }
 
 .body li {
   margin-bottom: 0.35rem;
+}
+
+/* The editor puts each item's words in a paragraph: its gap (.body p) would
+   space the items a paragraph apart, so the last paragraph in an item has
+   none and items sit at the list's own spacing. */
+.body li > p:last-child {
+  margin-bottom: 0;
 }
 
 .body img {
