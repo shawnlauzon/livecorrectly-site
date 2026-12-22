@@ -48,6 +48,49 @@ p.done {
   margin-bottom: 1.5rem;
 }
 
+/* The answer already given: a quiet panel, so it reads as settled, not as a question */
+.answered {
+  border: 1px solid var(--stone-line);
+  border-left: 4px solid var(--action);
+  border-radius: 4px;
+  background: #fff;
+  padding: 1.25rem 1.5rem;
+}
+.answered[data-answer='no'] {
+  border-left-color: var(--stone-line);
+}
+
+.answeredText {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  color: var(--ink);
+  margin: 0 0 0.75rem;
+}
+
+.answeredMark {
+  font-weight: 700;
+  color: var(--action);
+}
+.answered[data-answer='no'] .answeredMark {
+  color: var(--ink-soft);
+}
+
+.change {
+  font-family: var(--body);
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+  background: none;
+  border: none;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.change:hover {
+  color: var(--ink);
+}
+
 .error {
   color: var(--plum);
   margin-top: 1rem;

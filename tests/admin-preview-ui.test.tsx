@@ -67,7 +67,7 @@ describe('in the admin browser', () => {
 
   it('the Austin page says nothing was saved', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ ok: true, adminPreview: true })));
-    act(() => root.render(<AustinAnswer subscriberId={ID} />));
+    act(() => root.render(<AustinAnswer subscriberId={ID} saved={null} />));
     await press(AUSTIN_COPY.yes);
     expect(container.textContent).toContain(ADMIN_PREVIEW_COPY.notSaved);
     expect(container.textContent).not.toContain(AUSTIN_COPY.yesThanks);
@@ -89,7 +89,7 @@ describe('for a real reader', () => {
     act(() => root.unmount());
     root = createRoot(container);
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ ok: true })));
-    act(() => root.render(<AustinAnswer subscriberId={ID} />));
+    act(() => root.render(<AustinAnswer subscriberId={ID} saved={null} />));
     await press(AUSTIN_COPY.yes);
     expect(container.textContent).toContain(AUSTIN_COPY.yesThanks);
   });

@@ -27,7 +27,7 @@ describe('AustinAnswer', () => {
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
-    act(() => root.render(<AustinAnswer subscriberId={ID} />));
+    act(() => root.render(<AustinAnswer subscriberId={ID} saved={null} />));
   });
   afterEach(() => {
     act(() => root.unmount());
@@ -79,5 +79,55 @@ describe('AustinAnswer', () => {
     expect(button(AUSTIN_COPY.yes)).toBeTruthy();
     expect(track).not.toHaveBeenCalled();
     expect(console.error).toHaveBeenCalled();
+  });
+
+  it('after answering, offers to change it, and saves the new answer', async () => {
+    await press(AUSTIN_COPY.yes);
+    await press(AUSTIN_COPY.change);
+    await press(AUSTIN_COPY.no);
+    expect(fetchMock).toHaveBeenLastCalledWith(`/api/subscribers/${ID}/austin`, expect.objectContaining({
+      body: JSON.stringify({ local: false }),
+    }));
+    expect(container.textContent).toContain(AUSTIN_COPY.noThanks);
+  });
+});
+
+describe('AustinAnswer with an answer already saved', () => {
+  let container: HTMLDivElement;
+  let root: Root;
+  let fetchMock: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    fetchMock = vi.fn(async () => new Response('{"ok":true}'));
+    vi.stubGlobal('fetch', fetchMock);
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+  afterEach(() => {
+    act(() => root.unmount());
+    container.remove();
+    vi.unstubAllGlobals();
+  });
+
+  const render = (saved: boolean) => act(() => root.render(<AustinAnswer subscriberId={ID} saved={saved} />));
+  const buttons = () => [...container.querySelectorAll('button')].map((b) => b.textContent);
+
+  it('shows a saved yes, without the question buttons', () => {
+    render(true);
+    expect(container.textContent).toContain(AUSTIN_COPY.answeredYes);
+    expect(buttons()).toEqual([AUSTIN_COPY.change]);
+  });
+
+  it('shows a saved no', () => {
+    render(false);
+    expect(container.textContent).toContain(AUSTIN_COPY.answeredNo);
+  });
+
+  it('"Change my answer" brings the buttons back, saving nothing yet', async () => {
+    render(true);
+    await act(async () => [...container.querySelectorAll('button')][0].click());
+    expect(buttons()).toEqual([AUSTIN_COPY.yes, AUSTIN_COPY.no]);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

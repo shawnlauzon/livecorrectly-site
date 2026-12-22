@@ -32,13 +32,14 @@ export default async function AustinPage({
 
   return (
     <>
-      <SiteNav subscriberId={subscriber?.id} />
+      {/* Just the logo, like the site's other single-purpose pages */}
+      <SiteNav variant="logo" />
       <main className={styles.page}>
         <h1 className={styles.h1}>{AUSTIN_COPY.heading}</h1>
         {subscriber ? (
           <>
             <p className={styles.intro}>{AUSTIN_COPY.intro}</p>
-            <AustinAnswer subscriberId={subscriber.id} />
+            <AustinAnswer subscriberId={subscriber.id} saved={subscriber.austin_local} />
           </>
         ) : (
           <p className={styles.intro}>{AUSTIN_COPY.noReader}</p>

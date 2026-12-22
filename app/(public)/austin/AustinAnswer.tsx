@@ -6,16 +6,22 @@ import { AUSTIN_COPY } from './copy';
 import { ADMIN_PREVIEW_COPY } from '@/lib/admin-marker';
 import styles from './page.module.css';
 
-type Status = 'idle' | 'saving' | 'yes' | 'no' | 'error' | 'adminPreview';
+type Status = 'idle' | 'saving' | 'error' | 'adminPreview';
 
 /**
- * The two answer buttons. Nothing is saved until one is pressed: email link
- * scanners open every link, so opening the page can't count as an answer.
+ * The reader's answer: the one already saved (`saved`, null when they haven't
+ * answered), with "Change my answer" to show the buttons again, or the two
+ * answer buttons. Nothing is saved until one is pressed: email link scanners
+ * open every link, so opening the page can't count as an answer.
  */
-export default function AustinAnswer({ subscriberId }: { subscriberId: string }) {
+export default function AustinAnswer({ subscriberId, saved }: { subscriberId: string; saved: boolean | null }) {
   const [status, setStatus] = useState<Status>('idle');
+  // The answer shown: the saved one, then one just given
+  const [answer, setAnswer] = useState<boolean | null>(saved);
+  const [justAnswered, setJustAnswered] = useState(false);
+  const [changing, setChanging] = useState(false);
 
-  async function answer(local: boolean) {
+  async function save(local: boolean) {
     setStatus('saving');
     try {
       const res = await fetch(`/api/subscribers/${subscriberId}/austin`, {
@@ -30,7 +36,10 @@ export default function AustinAnswer({ subscriberId }: { subscriberId: string })
         return;
       }
       track('austin_local_answer', { local });
-      setStatus(local ? 'yes' : 'no');
+      setAnswer(local);
+      setJustAnswered(true);
+      setChanging(false);
+      setStatus('idle');
     } catch (err) {
       console.error('Saving the Austin answer failed:', err);
       setStatus('error');
@@ -40,20 +49,31 @@ export default function AustinAnswer({ subscriberId }: { subscriberId: string })
   if (status === 'adminPreview') {
     return <p className={styles.done}>{ADMIN_PREVIEW_COPY.notSaved}</p>;
   }
-  if (status === 'yes') {
-    return <p className={styles.done}>{AUSTIN_COPY.yesThanks}</p>;
-  }
-  if (status === 'no') {
-    return <p className={styles.done}>{AUSTIN_COPY.noThanks}</p>;
+
+  if (answer !== null && !changing) {
+    const text = justAnswered
+      ? (answer ? AUSTIN_COPY.yesThanks : AUSTIN_COPY.noThanks)
+      : (answer ? AUSTIN_COPY.answeredYes : AUSTIN_COPY.answeredNo);
+    return (
+      <div className={styles.answered} data-answer={answer ? 'yes' : 'no'}>
+        <p className={styles.answeredText}>
+          <span className={styles.answeredMark} aria-hidden="true">{answer ? '✓' : '–'}</span>
+          {text}
+        </p>
+        <button type="button" className={styles.change} onClick={() => setChanging(true)}>
+          {AUSTIN_COPY.change}
+        </button>
+      </div>
+    );
   }
 
   return (
     <div>
       <div className={styles.buttons}>
-        <button className="btn" type="button" disabled={status === 'saving'} onClick={() => void answer(true)}>
+        <button className="btn" type="button" disabled={status === 'saving'} onClick={() => void save(true)}>
           {AUSTIN_COPY.yes}
         </button>
-        <button className={styles.secondary} type="button" disabled={status === 'saving'} onClick={() => void answer(false)}>
+        <button className={styles.secondary} type="button" disabled={status === 'saving'} onClick={() => void save(false)}>
           {AUSTIN_COPY.no}
         </button>
       </div>
