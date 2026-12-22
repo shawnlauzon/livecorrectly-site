@@ -37,6 +37,7 @@ import { SectionSelect } from './section-select';
 import { byFirstName } from './subscriber-order';
 import { LeadMagnetImageField } from './lead-magnet-image-field';
 import { joinOneParagraphs } from '@/lib/newsletter/one-paragraph';
+import { slugFromSubject } from '@/lib/newsletter/slugify';
 import { useFocusMode } from './focus-mode';
 import { adminEditorRedirect, LEAD_MAGNETS_ADMIN_PATH } from '@/lib/newsletter/lead-magnet';
 import { elementSide, syncScroll } from './scroll-sync';
@@ -708,6 +709,10 @@ export default function NewsletterEditorPage() {
   const [subject, setSubject] = useState('');
   const [preview, setPreview] = useState('');
   const [slug, setSlug] = useState('');
+  // An issue opened without a slug takes one from its subject: each subject
+  // edit makes it again, replacing any edit to the slug. One opened with a
+  // slug keeps it (its address may already be out there)
+  const [slugFollowsSubject, setSlugFollowsSubject] = useState(false);
   const [description, setDescription] = useState('');
   const [postscripts, setPostscripts] = useState<string[]>([]);
   // Each P.S. text box, so its image button can read the selected words
@@ -766,6 +771,7 @@ export default function NewsletterEditorPage() {
       setSubject(json.subject);
       setPreview(json.preview);
       setSlug(json.slug ?? '');
+      setSlugFollowsSubject(!json.leadMagnet && !json.slug);
       setDescription(json.description);
       setPostscripts(json.postscripts ?? []);
       setOneOff(json.oneOff);
@@ -900,7 +906,11 @@ export default function NewsletterEditorPage() {
             <input
               type="text"
               value={subject}
-              onChange={(e) => { setSubject(e.target.value); setDirty(true); }}
+              onChange={(e) => {
+                setSubject(e.target.value);
+                if (slugFollowsSubject) setSlug(slugFromSubject(e.target.value));
+                setDirty(true);
+              }}
               className={styles.fieldInput}
             />
           </label>

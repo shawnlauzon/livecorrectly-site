@@ -11,7 +11,7 @@ import {
   updateNewsletterIssue,
   deleteNewsletterIssue,
 } from '@/lib/db';
-import { clearNewsletterIssueCache, type RawNewsletterIssue } from '@/lib/newsletter/loader';
+import { type RawNewsletterIssue } from '@/lib/newsletter/loader';
 import { leadMagnetSlugError } from '@/lib/newsletter/lead-magnet-slug';
 
 /**
@@ -228,7 +228,6 @@ export async function DELETE(
     if (result !== 'deleted') {
       return NextResponse.json({ error: result.blocked }, { status: 409 });
     }
-    clearNewsletterIssueCache();
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error(`[admin/newsletters/${num}] DELETE error:`, error);

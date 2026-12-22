@@ -61,19 +61,14 @@ export interface LiquidSectionMap {
   nextIndex: number;
 }
 
-/** Cached raw newsletter issues loaded from DB, keyed by number */
-let nlCache: Map<number, RawNewsletterIssue> | null = null;
-
 /**
- * Load all newsletter issues from the DB.
- * In production, results are cached for the process lifetime.
- * In development, DB is re-queried on every call so edits are reflected.
+ * Load all newsletter issues from the DB, on every call. Nothing is kept
+ * between requests: the site runs on several server instances, and a copy
+ * kept by one is never told about an edit saved through another (the editor
+ * autosaves mid-typing, so a kept copy can even hold a half-typed subject).
  */
 async function loadAll(): Promise<Map<number, RawNewsletterIssue>> {
-  if (nlCache && process.env.NODE_ENV === 'production') return nlCache;
-
-  nlCache = await getDbNewsletterIssues();
-  return nlCache;
+  return getDbNewsletterIssues();
 }
 
 /**
@@ -109,9 +104,4 @@ export async function getMaxNewsletterIssueNumber(): Promise<number> {
 export async function getNewsletterIssueNumbers(): Promise<number[]> {
   const all = await loadAll();
   return [...all.keys()].sort((a, b) => a - b);
-}
-
-/** Clear the cache (useful for tests). */
-export function clearNewsletterIssueCache(): void {
-  nlCache = null;
 }

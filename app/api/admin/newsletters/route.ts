@@ -8,7 +8,7 @@ import {
   getNewsletterSegments,
   createNewsletterIssue,
 } from '@/lib/db';
-import { getNewsletterIssueNumbers, clearNewsletterIssueCache } from '@/lib/newsletter/email-loader';
+import { getNewsletterIssueNumbers } from '@/lib/newsletter/email-loader';
 import { loadNewsletterIssue } from '@/lib/newsletter/loader';
 import { WELCOME_SERIES_LENGTH } from '@/lib/email/welcome';
 import { finalizeDueSchedules } from '@/lib/newsletter/finalize';
@@ -148,7 +148,6 @@ export async function POST(request: NextRequest) {
 
   try {
     const number = await createNewsletterIssue(1, { oneOff });
-    clearNewsletterIssueCache();
     return NextResponse.json({ number });
   } catch (error) {
     console.error('[admin/newsletters] Error creating newsletter issue:', error);

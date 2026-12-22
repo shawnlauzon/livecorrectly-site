@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { leadMagnetCardToken, replaceLeadMagnetCards } from '@/lib/newsletter/lead-magnet-card';
 import { resolveSubscriberLinks } from '@/lib/newsletter/email-loader';
 import { resolveNewsletterHtml } from '@/lib/newsletter/resolve';
+import { injectEmailChrome } from '@/lib/newsletter/inject-chrome';
 
 const ID = '11111111-1111-4111-8111-111111111111';
 const token = leadMagnetCardToken('attract-clients', 'The Correct* Guide to Attracting Clients');
@@ -88,6 +89,18 @@ describe('replaceLeadMagnetCards', () => {
   it('keeps a quote in the title from breaking the alt attribute', () => {
     const html = replaceLeadMagnetCards(`<p>${leadMagnetCardToken('x', 'Say "yes"')}</p>`, ID, 1, 'email');
     expect(parts(html).alt).toBe('Say "yes"');
+  });
+});
+
+describe('treated as an image in email', () => {
+  it('gets the room above images and the caption spacing an editor image gets', () => {
+    const withCaption = `<p>Before</p><p>${token}</p><p style="margin:0"><em>Your guide</em></p>`;
+    const sent = injectEmailChrome(
+      `<html><body>${replaceLeadMagnetCards(withCaption, ID, 12, 'email')}</body></html>`,
+      { unsubscribeUrl: 'https://x/u', postscripts: [] },
+    );
+    expect(sent).toMatch(/<img [^>]*style="margin-top:32px;/);
+    expect(sent).toContain('style="margin:0;margin-bottom:24px"><em>Your guide</em>');
   });
 });
 

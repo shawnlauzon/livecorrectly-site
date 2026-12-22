@@ -126,3 +126,29 @@ describe('one-off issues', () => {
     expect((await getSlugRedirects()).get('old-one-off')).toBe('one-off');
   });
 });
+
+describe('the issue thumbnail', () => {
+  beforeEach(() => {
+    vi.mocked(getNewsletterSendDates).mockResolvedValue(new Map([[3, '2026-09-30T13:00:00.000Z']]));
+    vi.mocked(getNewsletterEngagement).mockResolvedValue(new Map());
+  });
+
+  const thumbnailOf = async (bodyHtml: string) => {
+    vi.mocked(loadAllNewsletterIssues).mockResolvedValue(new Map([[3, { ...issue, bodyHtml }]]));
+    return (await getWebNewsletter('issue-three'))?.thumbnailUrl;
+  };
+
+  it('is a lead magnet placed before any other image (its plain address’s image)', async () => {
+    const thumb = await thumbnailOf(
+      '<p>Hi</p><p>\n  [[lead-magnet attract-clients|Guide]]\n</p><img src="https://www.livecorrectly.com/i/a.jpg" />',
+    );
+    expect(thumb).toBe('/api/lead-magnet-image/attract-clients');
+  });
+
+  it('is still the first image when that comes before the lead magnet', async () => {
+    const thumb = await thumbnailOf(
+      '<img src="https://www.livecorrectly.com/i/a.jpg" /><p>[[lead-magnet attract-clients|Guide]]</p>',
+    );
+    expect(thumb).toBe('https://www.livecorrectly.com/i/a.jpg');
+  });
+});

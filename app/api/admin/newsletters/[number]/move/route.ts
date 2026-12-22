@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkAdminPassword } from '@/lib/admin-auth';
 import { swapNewsletterIssues } from '@/lib/db';
-import { clearNewsletterIssueCache } from '@/lib/newsletter/loader';
 import { WELCOME_SERIES_LENGTH } from '@/lib/email/welcome';
 
 /**
@@ -53,7 +52,6 @@ export async function POST(
     if (result !== 'swapped') {
       return NextResponse.json({ error: result.blocked }, { status: 409 });
     }
-    clearNewsletterIssueCache();
     return NextResponse.json({ ok: true, number: target });
   } catch (error) {
     console.error(`[admin/newsletters/${num}/move] POST error:`, error);

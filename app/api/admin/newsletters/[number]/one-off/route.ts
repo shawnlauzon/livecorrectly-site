@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkAdminPassword } from '@/lib/admin-auth';
 import { setNewsletterIssueOneOff } from '@/lib/db';
-import { clearNewsletterIssueCache } from '@/lib/newsletter/loader';
 
 /**
  * POST /api/admin/newsletters/[number]/one-off
@@ -49,7 +48,6 @@ export async function POST(
     if ('blocked' in result) {
       return NextResponse.json({ error: result.blocked }, { status: 409 });
     }
-    clearNewsletterIssueCache();
     return NextResponse.json({ ok: true, number: result.number });
   } catch (error) {
     console.error(`[admin/newsletters/${num}/one-off] POST error:`, error);

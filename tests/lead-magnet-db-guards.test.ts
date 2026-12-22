@@ -16,11 +16,10 @@ vi.mock('../lib/db', () => ({
 }));
 vi.mock('../lib/newsletter/loader', () => ({
   loadNewsletterIssue: vi.fn(),
-  clearNewsletterIssueCache: vi.fn(),
 }));
 
 import { swapNewsletterIssues, setNewsletterIssueOneOff, getNewsletterPublication } from '../lib/db';
-import { clearNewsletterIssueCache, loadNewsletterIssue } from '../lib/newsletter/loader';
+import { loadNewsletterIssue } from '../lib/newsletter/loader';
 import { LEAD_MAGNET_NUMBER_BASE } from '../lib/newsletter/lead-magnet';
 import { POST as MOVE } from '../app/api/admin/newsletters/[number]/move/route';
 import { POST as SET_ONE_OFF } from '../app/api/admin/newsletters/[number]/one-off/route';
@@ -55,7 +54,6 @@ describe('lead magnets are not newsletter issues to the admin routes', () => {
 
     expect(res.status).toBe(404);
     expect(setNewsletterIssueOneOff).toHaveBeenCalledWith(LEAD_MAGNET, true);
-    expect(clearNewsletterIssueCache).not.toHaveBeenCalled();
   });
 
   it('making a lead magnet a series issue is 404', async () => {
@@ -67,7 +65,6 @@ describe('lead magnets are not newsletter issues to the admin routes', () => {
     );
 
     expect(res.status).toBe(404);
-    expect(clearNewsletterIssueCache).not.toHaveBeenCalled();
   });
 
   it('moving a lead magnet is 404', async () => {
@@ -80,7 +77,6 @@ describe('lead magnets are not newsletter issues to the admin routes', () => {
 
     expect(res.status).toBe(404);
     expect(swapNewsletterIssues).toHaveBeenCalledWith(LEAD_MAGNET, LEAD_MAGNET - 1);
-    expect(clearNewsletterIssueCache).not.toHaveBeenCalled();
   });
 
   it('scheduling a number the loader does not return is 404', async () => {

@@ -36,6 +36,18 @@ export function leadMagnetCardImagePath(slug: string): string {
   return `/api/lead-magnet-image/${slug}`;
 }
 
+/**
+ * The issue's first image, a lead magnet placed in it counting as one: an
+ * uploaded image's address, or a lead magnet's image path on the site (a
+ * site path, so the image optimizer serves it as a local image anywhere).
+ */
+export function firstIssueImage(html: string): string | null {
+  const img = /<img[^>]+src=["']([^"']+)["']/i.exec(html);
+  const card = new RegExp(CARD_PARAGRAPH_RE.source, 'i').exec(html);
+  if (card && (!img || card.index < img.index)) return leadMagnetCardImagePath(card[1]);
+  return img?.[1] ?? null;
+}
+
 /** The image's full address, the reader's own with their id. */
 export function leadMagnetCardImageUrl(slug: string, subscriberId?: string): string {
   const base = `${process.env.APP_URL ?? PRODUCTION_URL}${leadMagnetCardImagePath(slug)}`;
@@ -44,7 +56,9 @@ export function leadMagnetCardImageUrl(slug: string, subscriberId?: string): str
 
 /**
  * Replace each lead magnet token paragraph with its image, linked to the
- * lead magnet. In email the image and the link are the reader's own (`?s=`):
+ * lead magnet, written as the editor writes a linked image (a bare `<img>` in
+ * an `<a>`, no paragraph), so it's treated as one: the email's image spacing
+ * and caption rules, the web's image styles. In email the image and the link are the reader's own (`?s=`):
  * the image says "for <name>", the page opens as theirs. On the web there's no
  * reader to name, and a shared one (reader's own link turned off) is for
  * passing on, so both are the plain address's image and page (a shared one in
@@ -63,11 +77,10 @@ export function replaceLeadMagnetCards(
     const href = subscriberPageUrl(`/${slug}`, reader, newsletterNumber, mode);
     const src = leadMagnetCardImageUrl(slug, reader);
     return (
-      `<p style="margin:24px 0">` +
       `<a href="${escapeAttr(href)}" style="display:block;text-decoration:none">` +
       `<img src="${escapeAttr(src)}" alt="${escapeAttr(title)}" width="600" ` +
-      `style="display:block;width:100%;max-width:600px;height:auto;border:1px solid ${EMAIL_COLORS.stone};border-radius:8px">` +
-      `</a></p>`
+      `style="display:block;width:100%;max-width:600px;height:auto;border:1px solid ${EMAIL_COLORS.stone};border-radius:8px" />` +
+      `</a>`
     );
   });
 }

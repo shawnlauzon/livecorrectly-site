@@ -20,7 +20,6 @@ vi.mock('../lib/db', () => ({
 }));
 vi.mock('../lib/newsletter/loader', () => ({
   loadAllNewsletterIssues: vi.fn(),
-  clearNewsletterIssueCache: vi.fn(),
 }));
 
 import {

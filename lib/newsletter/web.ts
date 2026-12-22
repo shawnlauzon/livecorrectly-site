@@ -4,6 +4,8 @@ import { resolveNewsletterHtml } from './resolve';
 import type { EngagementData } from './resolve';
 import type { EmailChartData } from '@/lib/hd-chart/parse-for-email';
 import { SAMPLE_CHART } from './sample-chart';
+import { slugify } from './slugify';
+import { firstIssueImage } from './lead-magnet-card';
 
 export interface WebNewsletter {
   slug: string;
@@ -29,12 +31,6 @@ export interface WebNewsletter {
   usesSampleChart: boolean;
 }
 
-/** Extract the first <img> src from an HTML string, or null if none. */
-function extractFirstImageUrl(html: string): string | null {
-  const match = html.match(/<img[^>]+src=["']([^"']+)["']/i);
-  return match?.[1] ?? null;
-}
-
 /**
  * Editor HTML is a complete email document (doctype, <html>, <head>, <body>).
  * Return only the <body> contents so the page doesn't nest a second
@@ -53,17 +49,6 @@ function stripInlineStyles(html: string): string {
     const padding = tag?.toLowerCase() === '<td' ? style.match(/(?:^|;)\s*(padding\s*:[^;]*)/i)?.[1].trim() : undefined;
     return `${tag ?? ''}${padding ? ` style="${padding}"` : ''}`;
   });
-}
-
-/** Slugify text into a URL-safe anchor id. */
-function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/<[^>]*>/g, '')            // strip HTML tags
-    .replace(/[^a-z0-9 -]/g, '')       // strip non-alphanumeric except spaces/hyphens
-    .replace(/\s+/g, '-')              // spaces → hyphens
-    .replace(/-+/g, '-')               // collapse consecutive hyphens
-    .replace(/^-|-$/g, '');            // trim leading/trailing hyphens
 }
 
 /** Add id attributes to h2/h3/h4 tags for anchor linking. */
@@ -159,8 +144,9 @@ async function renderForWeb(
 ): Promise<WebNewsletter | null> {
   if (!raw.slug) return null;
 
-  // Extract thumbnail from original editor HTML (before style stripping)
-  const thumbnailUrl = extractFirstImageUrl(raw.bodyHtml);
+  // Extract thumbnail from original editor HTML (before style stripping); a
+  // lead magnet placed in the issue counts as an image (its plain address's)
+  const thumbnailUrl = firstIssueImage(raw.bodyHtml);
 
   const engagement = await loadEngagement(reader);
 

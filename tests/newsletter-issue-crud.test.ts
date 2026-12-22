@@ -20,14 +20,12 @@ vi.mock('../lib/db', () => ({
 }));
 vi.mock('../lib/newsletter/loader', () => ({
   loadNewsletterIssue: vi.fn(),
-  clearNewsletterIssueCache: vi.fn(),
 }));
 vi.mock('../lib/newsletter/finalize', () => ({
   finalizeDueSchedules: vi.fn(),
 }));
 vi.mock('../lib/newsletter/email-loader', () => ({
   getNewsletterIssueNumbers: vi.fn(),
-  clearNewsletterIssueCache: vi.fn(),
 }));
 
 import {
@@ -43,9 +41,8 @@ import {
   updateNewsletterIssue,
   setNewsletterIssueOneOff,
 } from '../lib/db';
-import { clearNewsletterIssueCache as clearLoaderCache, loadNewsletterIssue } from '../lib/newsletter/loader';
+import { loadNewsletterIssue } from '../lib/newsletter/loader';
 import {
-  clearNewsletterIssueCache as clearEmailLoaderCache,
   getNewsletterIssueNumbers,
 } from '../lib/newsletter/email-loader';
 import { GET as LIST, POST } from '../app/api/admin/newsletters/route';
@@ -188,7 +185,6 @@ describe('POST /api/admin/newsletters', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ number: 9 });
     expect(createNewsletterIssue).toHaveBeenCalledWith(1, { oneOff: false });
-    expect(clearEmailLoaderCache).toHaveBeenCalled();
   });
 
   it('creates a one-off issue when asked', async () => {
@@ -223,7 +219,6 @@ describe('POST /api/admin/newsletters/[number]/one-off', () => {
     vi.mocked(setNewsletterIssueOneOff).mockResolvedValue('not_found');
     const res = await SET_ONE_OFF(jsonRequest({ oneOff: true }, 'secret'), params('42'));
     expect(res.status).toBe(404);
-    expect(clearLoaderCache).not.toHaveBeenCalled();
   });
 
   it('returns 409 with the reason when the change is blocked', async () => {
@@ -231,7 +226,6 @@ describe('POST /api/admin/newsletters/[number]/one-off', () => {
     const res = await SET_ONE_OFF(jsonRequest({ oneOff: true }, 'secret'), params('10'));
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ error: 'Newsletter #10 has been sent' });
-    expect(clearLoaderCache).not.toHaveBeenCalled();
   });
 
   it('returns the issue\'s new number and clears the cache', async () => {
@@ -240,7 +234,6 @@ describe('POST /api/admin/newsletters/[number]/one-off', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, number: 10002 });
     expect(setNewsletterIssueOneOff).toHaveBeenCalledWith(10, true);
-    expect(clearLoaderCache).toHaveBeenCalled();
   });
 });
 
@@ -261,7 +254,6 @@ describe('DELETE /api/admin/newsletters/[number]', () => {
     vi.mocked(deleteNewsletterIssue).mockResolvedValue('not_found');
     const res = await DELETE(request('DELETE', 'secret'), params('42'));
     expect(res.status).toBe(404);
-    expect(clearLoaderCache).not.toHaveBeenCalled();
   });
 
   it('returns 409 with the reason when the issue is blocked', async () => {
@@ -269,7 +261,6 @@ describe('DELETE /api/admin/newsletters/[number]', () => {
     const res = await DELETE(request('DELETE', 'secret'), params('8'));
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ error: 'Newsletter #8 has schedule history' });
-    expect(clearLoaderCache).not.toHaveBeenCalled();
   });
 
   it('deletes the issue and clears the cache', async () => {
@@ -277,7 +268,6 @@ describe('DELETE /api/admin/newsletters/[number]', () => {
     const res = await DELETE(request('DELETE', 'secret'), params('10'));
     expect(res.status).toBe(200);
     expect(deleteNewsletterIssue).toHaveBeenCalledWith(10);
-    expect(clearLoaderCache).toHaveBeenCalled();
   });
 });
 
@@ -316,7 +306,6 @@ describe('POST /api/admin/newsletters/[number]/move', () => {
     vi.mocked(swapNewsletterIssues).mockResolvedValue('not_found');
     const res = await MOVE(moveRequest({ direction: 'down' }, 'secret'), params('42'));
     expect(res.status).toBe(404);
-    expect(clearLoaderCache).not.toHaveBeenCalled();
   });
 
   it('returns 409 with the reason when the move is blocked', async () => {
@@ -324,7 +313,6 @@ describe('POST /api/admin/newsletters/[number]/move', () => {
     const res = await MOVE(moveRequest({ direction: 'up' }, 'secret'), params('10'));
     expect(res.status).toBe(409);
     expect(await res.json()).toEqual({ error: 'Newsletter #9 has been sent' });
-    expect(clearLoaderCache).not.toHaveBeenCalled();
   });
 
   it('moves up by swapping with the previous issue', async () => {
@@ -333,7 +321,6 @@ describe('POST /api/admin/newsletters/[number]/move', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, number: 10 });
     expect(swapNewsletterIssues).toHaveBeenCalledWith(11, 10);
-    expect(clearLoaderCache).toHaveBeenCalled();
   });
 
   it('moves down by swapping with the next issue', async () => {
@@ -342,7 +329,6 @@ describe('POST /api/admin/newsletters/[number]/move', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, number: 11 });
     expect(swapNewsletterIssues).toHaveBeenCalledWith(10, 11);
-    expect(clearLoaderCache).toHaveBeenCalled();
   });
 });
 

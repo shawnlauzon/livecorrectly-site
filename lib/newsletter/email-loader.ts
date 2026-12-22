@@ -19,7 +19,6 @@ export {
   getNewsletterIssueCount,
   getMaxNewsletterIssueNumber,
   getNewsletterIssueNumbers,
-  clearNewsletterIssueCache,
 } from '@/lib/newsletter/loader';
 
 export interface NewsletterIssue {
