@@ -8,6 +8,7 @@ import styles from '../../admin.module.css';
 import type { ScheduleStepId, ScheduleEvent, ScheduleCompleteEvent } from '@/lib/types/schedule-progress';
 import { clearAdminPassword, getAdminPassword } from '@/lib/admin-client-auth';
 import { ONE_OFF_NUMBER_BASE } from '@/lib/newsletter/one-off';
+import { issuesToScheduleAll } from './schedule-all';
 
 /** All pipeline steps in display order. */
 const SCHEDULE_STEPS: { id: ScheduleStepId; label: string }[] = [
@@ -30,6 +31,9 @@ interface ProgressStepState {
   current?: number;
   total?: number;
 }
+
+/** How one handleSchedule() call ended: scheduled, failed, or a merge the admin declined. */
+type ScheduleOutcome = 'scheduled' | 'failed' | 'declined';
 
 interface ScheduleProgress {
   newsletterNumber: number;
@@ -230,6 +234,8 @@ export default function AdminNewsletterDetailPage() {
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [expandedReady, setExpandedReady] = useState<number | null>(null);
   const [confirmSchedule, setConfirmSchedule] = useState<number | null>(null);
+  // Schedule all's send-time choice is open (it shares scheduleMode and the custom time with the rows)
+  const [scheduleAllOpen, setScheduleAllOpen] = useState(false);
   const [scheduleMode, setScheduleMode] = useState<'choose' | 'custom'>('choose');
   const [customSendAt, setCustomSendAt] = useState<string>('');
   const [customTimezone, setCustomTimezone] = useState<string>('America/Chicago');
@@ -418,9 +424,11 @@ export default function AdminNewsletterDetailPage() {
     newsletterNumber: number,
     sendAt?: string | null,
     options?: { test?: boolean; confirmMerge?: boolean; segmentIds?: number[]; everyone?: boolean },
-  ): Promise<void> => {
+  ): Promise<ScheduleOutcome> => {
     const pwd = getAdminPassword();
-    if (!pwd) return;
+    if (!pwd) return 'failed';
+    // Scheduled only once the stream says complete; an error event or a cut-off stream is a failure
+    let outcome: ScheduleOutcome = 'failed';
 
     const isTest = !!options?.test;
 
@@ -469,14 +477,14 @@ export default function AdminNewsletterDetailPage() {
             return handleSchedule(newsletterNumber, sendAt, { ...options, confirmMerge: true });
           }
           setScheduleProgress(null);
-          return;
+          return 'declined';
         }
         setScheduleProgress(prev => prev ? {
           ...prev,
           error: data.error ?? 'Unknown error',
           done: true,
         } : null);
-        return;
+        return 'failed';
       }
 
       // NDJSON stream
@@ -487,7 +495,7 @@ export default function AdminNewsletterDetailPage() {
           error: 'No response body',
           done: true,
         } : null);
-        return;
+        return 'failed';
       }
 
       const decoder = new TextDecoder();
@@ -511,6 +519,7 @@ export default function AdminNewsletterDetailPage() {
             console.warn('[schedule] Failed to parse NDJSON line:', line);
             continue;
           }
+          if (event.step === 'complete') outcome = 'scheduled';
           handleProgressEvent(event);
         }
       }
@@ -518,7 +527,9 @@ export default function AdminNewsletterDetailPage() {
       // Process any remaining data in buffer
       if (buffer.trim()) {
         try {
-          handleProgressEvent(JSON.parse(buffer));
+          const event: ScheduleEvent = JSON.parse(buffer);
+          if (event.step === 'complete') outcome = 'scheduled';
+          handleProgressEvent(event);
         } catch {
           // Incomplete trailing data — ignore
         }
@@ -526,15 +537,45 @@ export default function AdminNewsletterDetailPage() {
 
       // Refresh the newsletter table
       await fetchNewsletters();
+      return outcome;
     } catch (err) {
       setScheduleProgress(prev => prev ? {
         ...prev,
         error: err instanceof Error ? err.message : 'Unknown error',
         done: true,
       } : null);
+      return 'failed';
     } finally {
       setActionLoading(false);
     }
+  };
+
+  /**
+   * Schedule all: each series issue its own Schedule button could schedule
+   * (issuesToScheduleAll()), one by one at the time chosen (regular or
+   * custom, the same choice as each row's), exactly as each row's Schedule
+   * would (merge prompts included). Stops at the first that fails or whose
+   * merge is declined, with that one's progress shown.
+   */
+  const handleScheduleAll = async (sendAt: string) => {
+    setScheduleAllOpen(false);
+    const issues = issuesToScheduleAll(newsletters);
+    if (issues.length === 0) return;
+    const names = issues.map(nl => `#${nl.number}`).join(', ');
+
+    const done: number[] = [];
+    for (const nl of issues) {
+      const outcome = await handleSchedule(nl.number, sendAt, {});
+      if (outcome !== 'scheduled') {
+        const stopped = outcome === 'declined' ? 'not scheduled (merge declined)' : 'failed';
+        setActionMessage(
+          `${done.length ? `Scheduled ${done.map(n => `#${n}`).join(', ')}; ` : ''}#${nl.number} ${stopped}, so the rest weren't scheduled.`,
+        );
+        return;
+      }
+      done.push(nl.number);
+    }
+    setActionMessage(`Scheduled ${names}.`);
   };
 
   /** Map each incoming NDJSON event to a progress state update. */
@@ -786,6 +827,174 @@ export default function AdminNewsletterDetailPage() {
   /** A one-off can't be scheduled until it has an audience. */
   function audienceMissing(nl: NewsletterInfo): boolean {
     return nl.oneOff && !oneOffEveryone && oneOffSegmentIds.length === 0;
+  }
+
+  /**
+   * The send-time choice every Schedule button opens: the note that would go
+   * with it, then Regular time / Custom time / Cancel, or the custom date,
+   * time and timezone. Used by each row and by Schedule all.
+   */
+  function renderSendTimeChooser(
+    onSchedule: (sendAt: string) => void,
+    onCancel: () => void,
+    /** Something else is missing (a one-off's audience) */
+    blocked = false,
+  ) {
+    return (
+      <>
+        {(() => {
+          const sendAt = scheduleMode === 'choose'
+            ? nextRegularSendAt
+            : customSendAt ? localToUtcIso(customSendAt, customTimezone) : null;
+          const note = noteForSendAt(sendAt);
+          return note && (
+            <div
+              style={{
+                fontFamily: 'var(--body)',
+                fontSize: '0.75rem',
+                color: 'var(--grape)',
+                fontWeight: 600,
+              }}
+              title={note.body}
+            >
+              Includes note for {formatNoteDate(note.sendDate)}
+            </div>
+          );
+        })()}
+
+        {scheduleMode === 'choose' ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
+            <div style={{ display: 'flex', gap: '0.375rem' }}>
+              <button
+                onClick={() => nextRegularSendAt && onSchedule(nextRegularSendAt)}
+                disabled={actionLoading || !nextRegularSendAt || blocked}
+                style={{
+                  fontFamily: 'var(--body)',
+                  fontSize: '0.75rem',
+                  fontWeight: 600,
+                  padding: '4px 10px',
+                  background: 'var(--grape)',
+                  color: '#fff',
+                  border: 'none',
+                  borderRadius: '4px',
+                  cursor: actionLoading ? 'wait' : 'pointer',
+                  opacity: actionLoading ? 0.6 : 1,
+                }}
+                title={nextRegularSendAt ? formatDateTime(nextRegularSendAt, timezone) : 'Set the weekly send day and time first'}
+              >
+                {actionLoading ? 'Scheduling...' : `Regular time${nextRegularSendAt ? ` \u2014 ${formatDateTime(nextRegularSendAt, timezone)}` : ''}`}
+              </button>
+            </div>
+            <div style={{ display: 'flex', gap: '0.375rem' }}>
+              <button
+                onClick={() => {
+                  setCustomTimezone(timezone);
+                  setCustomSendAt(nextRegularSendAt ? toDatetimeLocal(nextRegularSendAt, timezone) : '');
+                  setScheduleMode('custom');
+                }}
+                style={{
+                  fontFamily: 'var(--body)',
+                  fontSize: '0.75rem',
+                  fontWeight: 600,
+                  padding: '4px 10px',
+                  background: 'none',
+                  color: 'var(--grape)',
+                  border: '1px solid var(--grape)',
+                  borderRadius: '4px',
+                  cursor: 'pointer',
+                }}
+              >
+                Custom time
+              </button>
+              <button
+                onClick={onCancel}
+                style={{
+                  fontFamily: 'var(--body)',
+                  fontSize: '0.75rem',
+                  padding: '4px 10px',
+                  background: 'none',
+                  color: 'var(--muted)',
+                  border: '1px solid var(--line)',
+                  borderRadius: '4px',
+                  cursor: 'pointer',
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
+            <input
+              type="datetime-local"
+              value={customSendAt}
+              onChange={(e) => setCustomSendAt(e.target.value)}
+              style={{
+                fontFamily: 'var(--body)',
+                fontSize: '0.75rem',
+                color: 'var(--ink)',
+                padding: '3px 6px',
+                border: '1px solid var(--line)',
+                borderRadius: '4px',
+                background: '#fff',
+              }}
+            />
+            <select
+              value={customTimezone}
+              onChange={(e) => setCustomTimezone(e.target.value)}
+              style={{
+                fontFamily: 'var(--body)',
+                fontSize: '0.75rem',
+                color: 'var(--ink)',
+                padding: '3px 6px',
+                border: '1px solid var(--line)',
+                borderRadius: '4px',
+                background: '#fff',
+              }}
+            >
+              {TIMEZONE_OPTIONS.map(tz => (
+                <option key={tz} value={tz}>{formatTimezone(tz)}</option>
+              ))}
+            </select>
+            <div style={{ display: 'flex', gap: '0.375rem' }}>
+              <button
+                onClick={() => onSchedule(localToUtcIso(customSendAt, customTimezone))}
+                disabled={actionLoading || !customSendAt || blocked}
+                style={{
+                  fontFamily: 'var(--body)',
+                  fontSize: '0.75rem',
+                  fontWeight: 600,
+                  padding: '4px 10px',
+                  background: customSendAt ? 'var(--grape)' : 'var(--line)',
+                  color: customSendAt ? '#fff' : 'var(--muted)',
+                  border: 'none',
+                  borderRadius: '4px',
+                  cursor: actionLoading || !customSendAt ? 'default' : 'pointer',
+                  opacity: actionLoading ? 0.6 : 1,
+                }}
+              >
+                {actionLoading ? 'Scheduling...' : 'Schedule'}
+              </button>
+              <button
+                onClick={() => setScheduleMode('choose')}
+                style={{
+                  fontFamily: 'var(--body)',
+                  fontSize: '0.75rem',
+                  padding: '4px 10px',
+                  background: 'none',
+                  color: 'var(--muted)',
+                  border: '1px solid var(--line)',
+                  borderRadius: '4px',
+                  cursor: 'pointer',
+                }}
+              >
+                Back
+              </button>
+            </div>
+          </div>
+        )}
+      </>
+    );
   }
 
   /** "Newsletter #12" or "One-off 1", for messages. */
@@ -1605,14 +1814,91 @@ export default function AdminNewsletterDetailPage() {
 
       <table className={styles.table}>
         <thead>
-          <tr>
+          {/* Labels on one line at the top: Schedule all sits under Actions */}
+          <tr style={{ verticalAlign: 'top' }}>
             <th style={{ width: '3rem', textAlign: 'center' }}>#</th>
             <th>Subject</th>
             <th style={{ width: '5.5rem', textAlign: 'center' }}>Received</th>
             <th style={{ textAlign: 'center' }}>Next</th>
             <th style={{ width: '13rem', textAlign: 'center' }}>Status</th>
             <th style={{ width: '10rem' }}>Last sent</th>
-            <th style={{ width: '18rem' }}>Actions</th>
+            <th style={{ width: '18rem' }}>
+              {/* Schedule all under the heading, with its card opening below it */}
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.375rem', position: 'relative', width: '100%' }}>
+                Actions
+                {(() => {
+                  const toSchedule = issuesToScheduleAll(newsletters);
+                  const names = toSchedule.map(nl => `#${nl.number}`).join(', ');
+                  const open = scheduleAllOpen && toSchedule.length > 0;
+                  const disabled = actionLoading || toSchedule.length === 0;
+                  return (
+                    <>
+                      <button
+                        onClick={() => {
+                          setScheduleAllOpen(prev => !prev);
+                          setConfirmSchedule(null);
+                          setScheduleMode('choose');
+                          setActionMessage(null);
+                        }}
+                        disabled={disabled}
+                        aria-expanded={open}
+                        title={toSchedule.length === 0
+                          ? 'No series issue has subscribers ready and no schedule'
+                          : `Schedule ${names}, one by one`}
+                        style={{
+                          fontFamily: 'var(--body)',
+                          fontSize: '0.75rem',
+                          fontWeight: 600,
+                          padding: '4px 12px',
+                          background: open ? 'var(--grape)' : 'none',
+                          color: disabled ? 'var(--muted)' : open ? '#fff' : 'var(--grape)',
+                          border: `1px solid ${disabled ? 'var(--line)' : 'var(--grape)'}`,
+                          borderRadius: '4px',
+                          cursor: actionLoading ? 'wait' : disabled ? 'default' : 'pointer',
+                        }}
+                      >
+                        Schedule all
+                      </button>
+                      {open && (
+                        // A card under the button, so the header row keeps its height
+                        <div
+                          role="dialog"
+                          aria-label="Schedule all"
+                          style={{
+                            position: 'absolute',
+                            top: 'calc(100% + 6px)',
+                            // Lined up with the column's right edge: the last column, so it stays on screen
+                            right: 0,
+                            zIndex: 20,
+                            width: '20rem',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '0.5rem',
+                            padding: '0.75rem',
+                            background: '#fff',
+                            border: '1px solid var(--line)',
+                            borderRadius: '6px',
+                            boxShadow: '0 6px 20px rgba(18, 38, 42, 0.12)',
+                            fontWeight: 400,
+                            textTransform: 'none',
+                            letterSpacing: 'normal',
+                            textAlign: 'left',
+                          }}
+                        >
+                          <div style={{ fontFamily: 'var(--body)', fontSize: '0.75rem', color: 'var(--muted)' }}>
+                            One by one: {names}
+                          </div>
+                          {renderSendTimeChooser(
+                            (sendAt) => { void handleScheduleAll(sendAt); },
+                            () => setScheduleAllOpen(false),
+                          )}
+                        </div>
+                      )}
+                    </>
+                  );
+                })()}
+              </div>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -1878,162 +2164,17 @@ export default function AdminNewsletterDetailPage() {
                               </>
                             )}
                           </div>
-                          {(() => {
-                            const sendAt = scheduleMode === 'choose'
-                              ? nextRegularSendAt
-                              : customSendAt ? localToUtcIso(customSendAt, customTimezone) : null;
-                            const note = noteForSendAt(sendAt);
-                            return note && (
-                              <div
-                                style={{
-                                  fontFamily: 'var(--body)',
-                                  fontSize: '0.75rem',
-                                  color: 'var(--grape)',
-                                  fontWeight: 600,
-                                }}
-                                title={note.body}
-                              >
-                                Includes note for {formatNoteDate(note.sendDate)}
-                              </div>
-                            );
-                          })()}
-
-                          {scheduleMode === 'choose' ? (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
-                              <div style={{ display: 'flex', gap: '0.375rem' }}>
-                                <button
-                                  onClick={() => handleSchedule(nl.number, nextRegularSendAt, audienceOptions(nl))}
-                                  disabled={actionLoading || !nextRegularSendAt || audienceMissing(nl)}
-                                  style={{
-                                    fontFamily: 'var(--body)',
-                                    fontSize: '0.75rem',
-                                    fontWeight: 600,
-                                    padding: '4px 10px',
-                                    background: 'var(--grape)',
-                                    color: '#fff',
-                                    border: 'none',
-                                    borderRadius: '4px',
-                                    cursor: actionLoading ? 'wait' : 'pointer',
-                                    opacity: actionLoading ? 0.6 : 1,
-                                  }}
-                                  title={nextRegularSendAt ? formatDateTime(nextRegularSendAt, timezone) : 'Set the weekly send day and time first'}
-                                >
-                                  {actionLoading ? 'Scheduling...' : `Regular time${nextRegularSendAt ? ` \u2014 ${formatDateTime(nextRegularSendAt, timezone)}` : ''}`}
-                                </button>
-                              </div>
-                              <div style={{ display: 'flex', gap: '0.375rem' }}>
-                                <button
-                                  onClick={() => {
-                                    setCustomTimezone(timezone);
-                                    setCustomSendAt(nextRegularSendAt ? toDatetimeLocal(nextRegularSendAt, timezone) : '');
-                                    setScheduleMode('custom');
-                                  }}
-                                  style={{
-                                    fontFamily: 'var(--body)',
-                                    fontSize: '0.75rem',
-                                    fontWeight: 600,
-                                    padding: '4px 10px',
-                                    background: 'none',
-                                    color: 'var(--grape)',
-                                    border: '1px solid var(--grape)',
-                                    borderRadius: '4px',
-                                    cursor: 'pointer',
-                                  }}
-                                >
-                                  Custom time
-                                </button>
-                                <button
-                                  onClick={() => setConfirmSchedule(null)}
-                                  style={{
-                                    fontFamily: 'var(--body)',
-                                    fontSize: '0.75rem',
-                                    padding: '4px 10px',
-                                    background: 'none',
-                                    color: 'var(--muted)',
-                                    border: '1px solid var(--line)',
-                                    borderRadius: '4px',
-                                    cursor: 'pointer',
-                                  }}
-                                >
-                                  Cancel
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.375rem' }}>
-                              <input
-                                type="datetime-local"
-                                value={customSendAt}
-                                onChange={(e) => setCustomSendAt(e.target.value)}
-                                style={{
-                                  fontFamily: 'var(--body)',
-                                  fontSize: '0.75rem',
-                                  color: 'var(--ink)',
-                                  padding: '3px 6px',
-                                  border: '1px solid var(--line)',
-                                  borderRadius: '4px',
-                                  background: '#fff',
-                                }}
-                              />
-                              <select
-                                value={customTimezone}
-                                onChange={(e) => setCustomTimezone(e.target.value)}
-                                style={{
-                                  fontFamily: 'var(--body)',
-                                  fontSize: '0.75rem',
-                                  color: 'var(--ink)',
-                                  padding: '3px 6px',
-                                  border: '1px solid var(--line)',
-                                  borderRadius: '4px',
-                                  background: '#fff',
-                                }}
-                              >
-                                {TIMEZONE_OPTIONS.map(tz => (
-                                  <option key={tz} value={tz}>{formatTimezone(tz)}</option>
-                                ))}
-                              </select>
-                              <div style={{ display: 'flex', gap: '0.375rem' }}>
-                                <button
-                                  onClick={() => handleSchedule(nl.number, localToUtcIso(customSendAt, customTimezone), audienceOptions(nl))}
-                                  disabled={actionLoading || !customSendAt || audienceMissing(nl)}
-                                  style={{
-                                    fontFamily: 'var(--body)',
-                                    fontSize: '0.75rem',
-                                    fontWeight: 600,
-                                    padding: '4px 10px',
-                                    background: customSendAt ? 'var(--grape)' : 'var(--line)',
-                                    color: customSendAt ? '#fff' : 'var(--muted)',
-                                    border: 'none',
-                                    borderRadius: '4px',
-                                    cursor: actionLoading || !customSendAt ? 'default' : 'pointer',
-                                    opacity: actionLoading ? 0.6 : 1,
-                                  }}
-                                >
-                                  {actionLoading ? 'Scheduling...' : 'Schedule'}
-                                </button>
-                                <button
-                                  onClick={() => setScheduleMode('choose')}
-                                  style={{
-                                    fontFamily: 'var(--body)',
-                                    fontSize: '0.75rem',
-                                    padding: '4px 10px',
-                                    background: 'none',
-                                    color: 'var(--muted)',
-                                    border: '1px solid var(--line)',
-                                    borderRadius: '4px',
-                                    cursor: 'pointer',
-                                  }}
-                                >
-                                  Back
-                                </button>
-                              </div>
-                            </div>
+                          {renderSendTimeChooser(
+                            (sendAt) => handleSchedule(nl.number, sendAt, audienceOptions(nl)),
+                            () => setConfirmSchedule(null),
+                            audienceMissing(nl),
                           )}
                         </div>
                       ) : (
                         <button
                           onClick={() => {
                             setConfirmSchedule(nl.number);
+                            setScheduleAllOpen(false);
                             setScheduleMode('choose');
                             setOneOffSegmentIds([]);
                             setOneOffEveryone(false);
