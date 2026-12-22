@@ -7,6 +7,7 @@ export const EMAIL_COLORS = {
   card: '#FFFFFF', // --card
   ink: '#12262A', // --ink
   inkSoft: '#45585B', // --ink-soft
+  stone: '#D8D2C6', // --stone
   plum: '#8C4A6B', // --plum
   plumSoft: '#F0E6EB', // --plum-soft
   action: '#0F6F65', // --action

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getLeadMagnetBySlug, getSubscriberById } from '@/lib/db';
+import { getLeadMagnetByOldSlug, getLeadMagnetBySlug, getSubscriberById } from '@/lib/db';
 import { renderOgImage } from '@/lib/og-image';
 import { leadMagnetImage, pitchPreviewLines } from '@/lib/newsletter/lead-magnet-image';
 import { resolveLeadMagnetReader } from '@/lib/newsletter/lead-magnet-reader';
@@ -18,7 +18,10 @@ export const dynamic = 'force-dynamic';
  * file-based opengraph-image can't do that: it never sees the page's query. The page's metadata points here (generateMetadata).
  */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
-  const leadMagnet = await getLeadMagnetBySlug((await params).slug);
+  const { slug } = await params;
+  // A renamed lead magnet keeps its old address, and issues already sent
+  // still ask for their image there
+  const leadMagnet = (await getLeadMagnetBySlug(slug)) ?? (await getLeadMagnetByOldSlug(slug));
   if (!leadMagnet) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
   const s = request.nextUrl.searchParams.get('s');

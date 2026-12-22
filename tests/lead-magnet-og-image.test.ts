@@ -3,14 +3,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 import fakeResponse from '@/public/fake-mmi-response.json';
 
-vi.mock('@/lib/db', () => ({ getLeadMagnetBySlug: vi.fn(), getSubscriberById: vi.fn() }));
+vi.mock('@/lib/db', () => ({ getLeadMagnetBySlug: vi.fn(), getLeadMagnetByOldSlug: vi.fn(), getSubscriberById: vi.fn() }));
 vi.mock('@/lib/og-image', () => ({
   OG_SIZE: { width: 1200, height: 627 },
   renderOgImage: vi.fn(async (heading: string, options?: { subheading?: string; forName?: string; photo?: string }) =>
     new Response(JSON.stringify({ heading, ...options }))),
 }));
 
-import { getLeadMagnetBySlug, getSubscriberById } from '@/lib/db';
+import { getLeadMagnetByOldSlug, getLeadMagnetBySlug, getSubscriberById } from '@/lib/db';
 import { GET } from '@/app/api/lead-magnet-image/[slug]/route';
 
 const ID = '11111111-1111-4111-8111-111111111111';
@@ -27,6 +27,7 @@ const withMetadata = (metadata: Record<string, string>) =>
 describe("a lead magnet's link-preview image", () => {
   beforeEach(() => {
     vi.mocked(getLeadMagnetBySlug).mockReset();
+    vi.mocked(getLeadMagnetByOldSlug).mockReset().mockResolvedValue(null);
     vi.mocked(getSubscriberById).mockReset().mockResolvedValue(
       { id: ID, first_name: 'Jane', last_name: 'Doe', email_status: 'active', chart: fakeResponse } as never,
     );
@@ -68,6 +69,12 @@ describe("a lead magnet's link-preview image", () => {
   it("keeps the title on a reader's own link, with their name under it", async () => {
     withMetadata({ landingPitch: 'You\'ve read all the books.' });
     expect(await get(`?s=${ID}`)).toEqual({ heading: 'Your guide', forName: 'Jane Doe' });
+  });
+
+  it('is still drawn at an address the lead magnet was renamed from (issues already sent ask there)', async () => {
+    vi.mocked(getLeadMagnetBySlug).mockResolvedValue(null);
+    vi.mocked(getLeadMagnetByOldSlug).mockResolvedValue({ subject: 'Renamed guide', slug: 'new-address', metadata: {} } as never);
+    expect(await get()).toEqual({ heading: 'Renamed guide' });
   });
 
   it('is not found for a slug that is no lead magnet', async () => {

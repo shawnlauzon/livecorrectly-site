@@ -9,6 +9,7 @@ import { replaceLibraryBlock, replaceLibraryUrl } from '@/lib/newsletter/library
 import { replaceShareUrl } from '@/lib/newsletter/share';
 import { replaceLocalUrl } from '@/lib/newsletter/local-link';
 import { replaceYearAheadUrl } from '@/lib/newsletter/year-ahead-link';
+import { replaceLeadMagnetCards } from '@/lib/newsletter/lead-magnet-card';
 import { boxJustForYouBlocks } from '@/lib/newsletter/just-for-you';
 import type { EngagementData } from '@/lib/newsletter/resolve';
 import type { EmailChartData } from '@/lib/hd-chart/parse-for-email';
@@ -55,7 +56,8 @@ function renderForEmail(raw: RawNewsletterIssue): NewsletterIssue {
 /**
  * Resolve every subscriber-specific link in email body HTML: {{chart:/path}},
  * data-relative links, links to other issues, {{designed:…}} CTAs,
- * {{library_url}}, {{share_url}} and the [[newsletter-library]] block; and
+ * {{library_url}}, {{share_url}}, the [[newsletter-library]] block and lead
+ * magnets placed in the issue ([[lead-magnet …]]); and
  * box the editor's "Just for you" blocks.
  *
  * Shared by direct sends and both broadcast paths so none of them can skip a step.
@@ -80,6 +82,7 @@ export function resolveSubscriberLinks(
   result = replaceYearAheadUrl(result, subscriberId, newsletterNumber, 'email');
   result = replaceShareUrl(result, { slug, newsletterNumber });
   result = replaceLibraryBlock(result, subscriberId, newsletterNumber, 'email');
+  result = replaceLeadMagnetCards(result, subscriberId, newsletterNumber, 'email');
   return boxJustForYouBlocks(result, 'email');
 }
 

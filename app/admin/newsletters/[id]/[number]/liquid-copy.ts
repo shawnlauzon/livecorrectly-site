@@ -12,6 +12,7 @@ import { liquidTag } from './variable-node';
 import { branchOpenTag, ENDIF_TAG } from './conditional-node';
 import { inlineTagText } from './inline-condition-node';
 import { LIBRARY_BLOCK_TOKEN } from '@/lib/newsletter/library-block';
+import { cardToken } from './lead-magnet-card-node';
 
 function convert(fragment: Fragment, schema: Schema): PMNode[] {
   const out: PMNode[] = [];
@@ -94,6 +95,7 @@ export function sliceToLiquid(slice: Slice, schema: Schema): Fragment {
 function leafText(leaf: PMNode): string {
   if (leaf.type.name === 'hardBreak') return '\n';
   if (leaf.type.name === 'contentBlock') return LIBRARY_BLOCK_TOKEN;
+  if (leaf.type.name === 'leadMagnetCard' && leaf.attrs.slug) return cardToken(leaf.attrs);
   return '';
 }
 

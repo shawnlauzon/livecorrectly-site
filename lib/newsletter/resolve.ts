@@ -9,6 +9,7 @@ import { LIBRARY_URL_VAR, replaceLibraryBlock, replaceLibraryUrl } from './libra
 import { SHARE_URL_VAR, replaceShareUrl } from './share';
 import { LOCAL_URL_VAR, replaceLocalUrl } from './local-link';
 import { YEAR_AHEAD_URL_VAR, replaceYearAheadUrl } from './year-ahead-link';
+import { replaceLeadMagnetCards } from './lead-magnet-card';
 import { replaceIssueLinks } from './issue-link';
 import { boxConditionalSections, boxJustForYouBlocks } from './just-for-you';
 import type { NewsletterEngagementFlags } from '@/lib/db';
@@ -1093,6 +1094,13 @@ export async function resolveNewsletterHtml(
   });
 
   result = replaceLibraryBlock(
+    result,
+    options.subscriberId,
+    options.newsletterNumber ?? 0,
+    options.mode ?? 'email',
+  );
+
+  result = replaceLeadMagnetCards(
     result,
     options.subscriberId,
     options.newsletterNumber ?? 0,

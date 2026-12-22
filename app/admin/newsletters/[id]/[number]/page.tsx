@@ -47,6 +47,7 @@ import LightboxLinks from '@/components/lightbox-links';
 import { browserImageHosts } from '@/lib/newsletter/image-link';
 import { linkPostscript } from '@/lib/newsletter/postscript-link';
 import { ContentBlockNode } from './content-block-node';
+import { LeadMagnetCardNode, LEAD_MAGNET_CARD_COMMAND } from './lead-magnet-card-node';
 import { ContentBlockTrigger, filterSlashItems } from './content-block-trigger';
 import { orderForSlashMenu } from './slash-menu-order';
 import hdChart from '@/lib/hd-chart';
@@ -160,7 +161,7 @@ function injectRelativeAttrs(html: string, json: JSONContent): string {
 }
 
 const slashCommandItems = orderForSlashMenu([
-  ...defaultSlashCommands, imageSlashCommand, VARIABLE, IF_THEN_ELSE, JUST_FOR_YOU_COMMAND, ONE_PARAGRAPH_COMMAND, NEWSLETTER_LIBRARY, SHARE_LINK,
+  ...defaultSlashCommands, imageSlashCommand, VARIABLE, IF_THEN_ELSE, JUST_FOR_YOU_COMMAND, ONE_PARAGRAPH_COMMAND, NEWSLETTER_LIBRARY, LEAD_MAGNET_CARD_COMMAND, SHARE_LINK,
 ]);
 
 
@@ -260,6 +261,7 @@ function EditorPanel({
     VariableNode,
     InlineConditionNode,
     ContentBlockNode,
+    LeadMagnetCardNode,
     ContentBlockTrigger,
     ConditionalBlockNode,
     ConditionalBranchNode,
